@@ -126,6 +126,7 @@ module Kettle
       RESUME_COMMAND_SECRET_ENV_KEY_RE = /PASSPHRASE|PASSWORD|SECRET|TOKEN|OTP|CREDENTIAL/i
       RESUME_COMMAND_SECRET_ENV_KEY_EXCLUDE_RE = /(?:_SOURCE|_PROVIDER|_BROKER|_FIELD)\z/i
       RELEASE_START_STEP_PATTERN = /\bkettle-release\b[^\n]*?(?:--start-step(?:=|\s+)|\bstart_step=)(\d+)\b/
+      README_KLOC_BADGE_PATTERN = /(\[🧮kloc-img\]:\s*https?:\/\/img\.shields\.io\/badge\/KLOC-)(\d+(?:\.\d+)?)(-[^\s]*)/
 
       class << self
         def release_event_resume_step(event)
@@ -4265,7 +4266,64 @@ module Kettle
           env: family_changelog_env
         )
         memo << result
-        commit_family_changelog(member: member, runner: runner, memo: memo, before_dirty: before_dirty) if execute && commit && result.ok?
+        return unless execute && result.ok?
+
+        update_shared_changelog_member_kloc_badges
+        commit_family_changelog(member: member, runner: runner, memo: memo, before_dirty: before_dirty) if commit
+      end
+
+      def update_shared_changelog_member_kloc_badges
+        return unless config.shared_changelog?
+
+        coverage_path = File.join(File.expand_path(config.root), "coverage", "coverage.json")
+        return unless File.file?(coverage_path)
+
+        member_roots = shared_changelog_members_for_kloc.map(&:root)
+        return if member_roots.empty?
+
+        if defined?(Kettle::Dev::KlocBadge)
+          Kettle::Dev::KlocBadge.update_members_from_coverage_json(
+            member_roots: member_roots,
+            coverage_path: coverage_path
+          )
+          return
+        end
+
+        update_member_kloc_badges_fallback(member_roots: member_roots, coverage_path: coverage_path)
+      end
+
+      def shared_changelog_members_for_kloc
+        members.reject { |member| config.member_local_changelog?(member) || independent_version_series_member?(member) }
+      end
+
+      def update_member_kloc_badges_fallback(member_roots:, coverage_path:)
+        data = JSON.parse(File.read(coverage_path))
+        files = data.is_a?(Hash) ? data["coverage"] : nil
+        return unless files.is_a?(Hash)
+
+        coverage_root = File.dirname(File.expand_path(coverage_path), 2)
+        member_roots.each do |member_root|
+          scoped_root = Paths.canonical(member_root)
+          total_lines = 0
+          files.each do |file_path, entry|
+            next unless entry.is_a?(Hash) && Paths.within?(file_path.to_s, scoped_root, base: coverage_root)
+            next unless entry["lines"].is_a?(Array)
+
+            total_lines += entry["lines"].count { |value| value.is_a?(Integer) }
+          end
+          next unless total_lines.positive?
+
+          kloc_str = format("%.3f", total_lines.to_f / 1000.0)
+          [File.join(member_root, "README.md"), File.join(member_root, "README.md.example")].each do |path|
+            next unless File.file?(path)
+
+            content = File.read(path)
+            updated = content.gsub(README_KLOC_BADGE_PATTERN, "\\1#{kloc_str}\\3")
+            File.write(path, updated) if updated != content
+          end
+        end
+      rescue JSON::ParserError, SystemCallError
+        nil
       end
 
       def commit_family_changelog(member:, runner:, memo:, before_dirty: [])

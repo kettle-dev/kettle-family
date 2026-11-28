@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `release`: update shared-changelog monorepo member README KLOC badges from member-scoped root `coverage/coverage.json` after `family_changelog` and include updated member READMEs in the changelog commit
+
 ### Security
 
 ## [1.3.55] - 2026-11-28
