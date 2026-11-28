@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- remotes: report stale `.gemspec` URLs cleanly (without suggesting a backwards `git remote set-url`) when the git remote already matches the configured org or family majority and only the gemspec org disagrees (#96)
+
 ### Security
 
 ## [1.3.54] - 2026-11-28

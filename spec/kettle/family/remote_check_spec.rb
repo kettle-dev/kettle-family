@@ -274,6 +274,36 @@ RSpec.describe Kettle::Family::RemoteCheck do
       url, _err, _st = Open3.capture3("git", "remote", "get-url", "origin", chdir: stale.root)
       expect(url.strip).to eq("git@github.com:kettle-dev/kettle-paths.git")
     end
+
+    it "reports a stale gemspec instead of suggesting a backwards git remote set-url when the remote matches the family majority" do
+      config = build_config
+      alpha = create_git_member("alpha", origin: "git@github.com:kettle-dev/alpha.git")
+      beta = create_git_member("beta", origin: "git@github.com:kettle-dev/beta.git")
+      stale_spec = create_git_member(
+        "kettle-paths",
+        origin: "git@github.com:kettle-dev/kettle-paths.git",
+        gemspec_homepage: "https://github.com/pboling/kettle-paths"
+      )
+      probe = ->(owner:, repo:) { {status: :ok, canonical_owner: owner, canonical_repo: repo} }
+
+      inspection = described_class.inspect_family(config: config, members: [alpha, beta, stale_spec])
+      issue = inspection[:members]["kettle-paths"][:issues].first
+      expect(issue).to include(
+        "stale_gemspec" => true,
+        "gemspec_org" => "pboling",
+        "expected_org" => "kettle-dev",
+        "recommended_command" => nil
+      )
+      expect(issue["reason"]).to include("gemspec org 'pboling' disagrees with remote and family majority org 'kettle-dev'", "kettle-paths.gemspec")
+
+      results = described_class.fix(config: config, members: [alpha, beta, stale_spec], execute: true, probe: probe)
+      result = results.find { |r| r.member_name == "kettle-paths" }
+      expect(result).to be_ok
+      expect(result.stdout).to include("gemspec org 'pboling' disagrees with remote and family majority org 'kettle-dev'", "kettle-paths.gemspec")
+      expect(result.stdout).not_to include("git remote set-url")
+      url, _err, _st = Open3.capture3("git", "remote", "get-url", "origin", chdir: stale_spec.root)
+      expect(url.strip).to eq("git@github.com:kettle-dev/kettle-paths.git")
+    end
   end
 
   describe ".probe_github_repo_http" do

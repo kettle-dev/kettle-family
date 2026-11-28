@@ -279,7 +279,8 @@ module Kettle
               entry: entry,
               expected_org_by_host: expected_org_by_host,
               gemspec_owners: gemspec_owners,
-              allowed_orgs: allowed_orgs
+              allowed_orgs: allowed_orgs,
+              gemspec_path: member.respond_to?(:gemspec_path) ? member.gemspec_path : nil
             )
             issues << issue if issue
           end
@@ -531,20 +532,42 @@ module Kettle
         ].compact
       end
 
-      def evaluate_remote_offline(entry:, expected_org_by_host:, gemspec_owners:, allowed_orgs:)
+      def evaluate_remote_offline(entry:, expected_org_by_host:, gemspec_owners:, allowed_orgs:, gemspec_path: nil)
         owner = entry[:owner]
         host = entry[:host]
         return nil if allowed_orgs.include?(owner.downcase)
 
         explicit = explicit_expected_org
-        expected = explicit || gemspec_owners[host] || expected_org_by_host[host]
+        family_org = expected_org_by_host[host]
+        gemspec_org = gemspec_owners[host]
+        authoritative_org = explicit || family_org
+
+        if authoritative_org && owner.casecmp(authoritative_org).zero? && gemspec_org && !gemspec_org.casecmp(owner).zero?
+          gemspec_label = gemspec_path ? File.basename(gemspec_path) : "#{entry[:repo]}.gemspec"
+          source_label = explicit ? "configured" : "family majority"
+          return {
+            "remote" => entry[:remote],
+            "host" => host,
+            "url" => entry[:url],
+            "owner" => owner,
+            "repo" => entry[:repo],
+            "expected_org" => owner,
+            "gemspec_org" => gemspec_org,
+            "explicit" => false,
+            "stale_gemspec" => true,
+            "reason" => "gemspec org '#{gemspec_org}' disagrees with remote and #{source_label} org '#{owner}' (update #{gemspec_label} URLs to '#{owner}' if the repo moved)",
+            "recommended_command" => nil
+          }
+        end
+
+        expected = explicit || gemspec_org || family_org
         return nil unless expected
         return nil if owner.casecmp(expected).zero?
 
         reason = if explicit
           "remote org '#{owner}' does not match configured org '#{explicit}'"
-        elsif gemspec_owners[host] && gemspec_owners[host].casecmp(owner) != 0
-          "remote org '#{owner}' does not match gemspec org '#{gemspec_owners[host]}'"
+        elsif gemspec_org && gemspec_org.casecmp(owner) != 0
+          "remote org '#{owner}' does not match gemspec org '#{gemspec_org}'"
         else
           "remote org '#{owner}' differs from family majority '#{expected}' on #{host}"
         end
@@ -558,6 +581,7 @@ module Kettle
           "repo" => entry[:repo],
           "expected_org" => expected,
           "explicit" => !explicit.nil?,
+          "stale_gemspec" => false,
           "reason" => reason,
           "recommended_command" => "git remote set-url #{entry[:remote]} #{suggested_url}"
         }
@@ -613,13 +637,26 @@ module Kettle
             diagnostic: issue.merge("status" => "redirect", "canonical_url" => canonical_url, "recommended_command" => fix_cmd, "message" => msg)
           }
         when :not_found
-          msg = "#{member.name}: remote '#{remote}' (#{url}) returned HTTP 404; check repository URL/access or run `#{issue.fetch("recommended_command")}`"
+          recommended = issue["recommended_command"]
+          suffix = recommended ? " or run `#{recommended}`" : ""
+          msg = "#{member.name}: remote '#{remote}' (#{url}) returned HTTP 404; check repository URL/access#{suffix}"
           {
             action: :error,
             message: msg,
             diagnostic: issue.merge("status" => "not_found", "message" => msg)
           }
         else
+          if issue["stale_gemspec"]
+            return nil unless report_planned
+
+            msg = "#{member.name}: #{issue.fetch("reason")} (remote left untouched)"
+            return {
+              action: :warning,
+              message: msg,
+              diagnostic: issue.merge("status" => "stale_gemspec", "message" => msg)
+            }
+          end
+
           if explicit
             msg = "#{member.name}: #{issue.fetch("reason")} (#{url}); run `#{issue.fetch("recommended_command")}`"
             return {
