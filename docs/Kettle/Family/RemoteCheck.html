@@ -1389,7 +1389,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-301
 302
 303
 304
@@ -1445,10 +1444,11 @@ intentional multi-org repo.</li>
 354
 355
 356
-357</pre>
+357
+358</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 301</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 302</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='id identifier rubyid_started'>started</span> <span class='op'>=</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span>
@@ -1527,7 +1527,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-359
 360
 361
 362
@@ -1604,10 +1603,11 @@ intentional multi-org repo.</li>
 433
 434
 435
-436</pre>
+436
+437</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 359</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 360</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fix'>fix</span>
   <span class='id identifier rubyid_inspection'>inspection</span> <span class='op'>=</span> <span class='id identifier rubyid_inspect_family'>inspect_family</span>
@@ -1747,7 +1747,8 @@ intentional multi-org repo.</li>
 296
 297
 298
-299</pre>
+299
+300</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 259</span>
@@ -1775,7 +1776,8 @@ intentional multi-org repo.</li>
         <span class='label'>entry:</span> <span class='id identifier rubyid_entry'>entry</span><span class='comma'>,</span>
         <span class='label'>expected_org_by_host:</span> <span class='id identifier rubyid_expected_org_by_host'>expected_org_by_host</span><span class='comma'>,</span>
         <span class='label'>gemspec_owners:</span> <span class='id identifier rubyid_gemspec_owners'>gemspec_owners</span><span class='comma'>,</span>
-        <span class='label'>allowed_orgs:</span> <span class='id identifier rubyid_allowed_orgs'>allowed_orgs</span>
+        <span class='label'>allowed_orgs:</span> <span class='id identifier rubyid_allowed_orgs'>allowed_orgs</span><span class='comma'>,</span>
+        <span class='label'>gemspec_path:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:gemspec_path</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_gemspec_path'>gemspec_path</span> <span class='op'>:</span> <span class='kw'>nil</span>
       <span class='rparen'>)</span>
       <span class='id identifier rubyid_issues'>issues</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_issue'>issue</span> <span class='kw'>if</span> <span class='id identifier rubyid_issue'>issue</span>
     <span class='kw'>end</span>

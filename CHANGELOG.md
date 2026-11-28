@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- remotes: report stale `.gemspec` URLs cleanly (without suggesting a backwards `git remote set-url`) when the git remote already matches the configured org or family majority and only the gemspec org disagrees (#96)
-
 ### Security
+
+## [1.3.55] - 2026-11-28
+
+- TAG: [v1.3.55][1.3.55t]
+- COVERAGE: 94.26% -- 9378/9949 lines in 50 files
+- BRANCH COVERAGE: 79.47% -- 3967/4992 branches in 50 files
+- 39.94% documented
+
+### Fixed
+
+- remotes: report stale `.gemspec` URLs cleanly (without suggesting a backwards `git remote set-url`) when the git remote already matches the configured org or family majority and only the gemspec org disagrees (#96)
 
 ## [1.3.54] - 2026-11-28
 
@@ -3637,7 +3646,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.54...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.55...HEAD
+[1.3.55]: https://github.com/kettle-dev/kettle-family/compare/v1.3.54...v1.3.55
+[1.3.55t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.55
 [1.3.54]: https://github.com/kettle-dev/kettle-family/compare/v1.3.53...v1.3.54
 [1.3.54t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.54
 [1.3.53]: https://github.com/kettle-dev/kettle-family/compare/v1.3.52...v1.3.53
