@@ -939,6 +939,102 @@ RSpec.describe Kettle::Family::Workflow do
     expect(last_subject).to eq("docs(changelog): 📝 update CHANGELOG.md for v1.2.3")
   end
 
+  it "updates and commits shared-changelog member README KLOC badges from root coverage.json after family_changelog" do
+    system("git", "init", "-q", "-b", "main", @tmpdir, exception: true)
+    system("git", "-C", @tmpdir, "config", "user.email", "test@example.com", exception: true)
+    system("git", "-C", @tmpdir, "config", "user.name", "Test User", exception: true)
+
+    alpha = ready_member("alpha", version: "1.2.3", changelog: false, version_file: File.join(@tmpdir, "alpha", "lib", "alpha", "version.rb"))
+    beta = ready_member("beta", version: "1.2.3", changelog: false, version_file: File.join(@tmpdir, "beta", "lib", "beta", "version.rb"))
+    indy = ready_member("indy", version: "2.0.0", changelog: true, version_file: File.join(@tmpdir, "indy", "lib", "indy", "version.rb"))
+
+    File.write(File.join(@tmpdir, "CHANGELOG.md"), "## [Unreleased]\n")
+    File.write(File.join(alpha.root, "README.md"), "[🧮kloc-img]: https://img.shields.io/badge/KLOC-0.000-FFDD67.svg?style=for-the-badge\n")
+    File.write(File.join(beta.root, "README.md"), "[🧮kloc-img]: https://img.shields.io/badge/KLOC-5.053-FFDD67.svg?style=for-the-badge\n")
+    File.write(File.join(indy.root, "README.md"), "[🧮kloc-img]: https://img.shields.io/badge/KLOC-9.999-FFDD67.svg?style=for-the-badge\n")
+    system("git", "-C", @tmpdir, "add", "CHANGELOG.md", "alpha/README.md", "beta/README.md", "indy/README.md", exception: true)
+    system("git", "-C", @tmpdir, "commit", "-q", "-m", "initial", exception: true)
+
+    changelog_writer = [
+      RbConfig.ruby,
+      "-rjson",
+      "-rfileutils",
+      "-e",
+      <<~RUBY
+        root = ENV.fetch("K_CHANGELOG_COVERAGE_ROOT")
+        File.write(ENV.fetch("K_CHANGELOG_PATH"), "## [Unreleased]\\n\\n## [1.2.3]\\n- COVERAGE: 80.00% -- 4000/5000 lines in 3 files\\n")
+        FileUtils.mkdir_p(File.join(root, "coverage"))
+        File.write(File.join(root, "coverage", "coverage.json"), JSON.generate({
+          "coverage" => {
+            File.join(root, "alpha", "lib", "alpha.rb") => {"lines" => Array.new(1250, 1)},
+            File.join(root, "beta", "lib", "beta.rb") => {"lines" => []},
+            File.join(root, "indy", "lib", "indy.rb") => {"lines" => Array.new(3750, 1)}
+          }
+        }))
+      RUBY
+    ]
+    write_release_config(
+      build_command: [RbConfig.ruby, "-e", "puts 'build'"],
+      family_changelog: {"enabled" => true, "command" => changelog_writer},
+      changelog: {
+        "mode" => "root",
+        "path" => "CHANGELOG.md",
+        "version_file" => "alpha/lib/alpha/version.rb"
+      }
+    )
+    config = Kettle::Family::Config.load(root: @tmpdir)
+
+    workflow = described_class.new(
+      command: "release",
+      config: config,
+      members: [alpha, beta, indy],
+      execute: true,
+      commit: true,
+      publish: false
+    )
+    results = []
+    workflow.send(:append_family_changelog_result, runner: workflow.send(:release_command_runner), memo: results)
+
+    expect(results.map(&:phase)).to eq(%w[family_changelog commit_family_changelog])
+    expect(results).to all(be_ok)
+    expect(File.read(File.join(alpha.root, "README.md"))).to include("KLOC-1.250-FFDD67.svg?style=for-the-badge")
+    # 0 tracked lines for beta must not overwrite its existing badge with 0.000
+    expect(File.read(File.join(beta.root, "README.md"))).to include("KLOC-5.053-FFDD67.svg?style=for-the-badge")
+    # Independent member-local changelog member must not be touched by shared changelog
+    expect(File.read(File.join(indy.root, "README.md"))).to include("KLOC-9.999-FFDD67.svg?style=for-the-badge")
+    committed = `git -C #{Shellwords.escape(@tmpdir)} show --name-only --pretty=format: HEAD`.lines.map(&:strip).reject(&:empty?)
+    expect(committed).to include("CHANGELOG.md", "alpha/README.md")
+    expect(committed).not_to include("beta/README.md", "indy/README.md")
+  end
+
+  it "delegates shared-changelog member KLOC updates to Kettle::Dev::KlocBadge when available" do
+    alpha = ready_member("alpha", version: "1.2.3", changelog: false, version_file: File.join(@tmpdir, "alpha", "lib", "alpha", "version.rb"))
+    indy = ready_member("indy", version: "2.0.0", changelog: true, version_file: File.join(@tmpdir, "indy", "lib", "indy", "version.rb"))
+    coverage_path = File.join(@tmpdir, "coverage", "coverage.json")
+    FileUtils.mkdir_p(File.dirname(coverage_path))
+    File.write(coverage_path, '{"coverage":{}}')
+
+    write_release_config(
+      changelog: {
+        "mode" => "root",
+        "path" => "CHANGELOG.md",
+        "version_file" => "alpha/lib/alpha/version.rb"
+      }
+    )
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    calls = []
+    kloc_badge = Module.new
+    kloc_badge.define_singleton_method(:update_members_from_coverage_json) do |member_roots:, coverage_path:|
+      calls << [member_roots, coverage_path]
+    end
+    stub_const("Kettle::Dev::KlocBadge", kloc_badge)
+
+    workflow = described_class.new(command: "release", config: config, members: [alpha, indy], execute: true)
+    workflow.send(:update_shared_changelog_member_kloc_badges)
+
+    expect(calls).to eq([[[alpha.root], coverage_path]])
+  end
+
   it "skips the shared family changelog for an independent member-local release" do
     write_release_config(
       publish_command: [RbConfig.ruby, "-e", "puts 'publish'"],
