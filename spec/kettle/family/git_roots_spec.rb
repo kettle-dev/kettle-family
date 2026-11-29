@@ -30,6 +30,15 @@ RSpec.describe Kettle::Family::GitRoots do
     expect(described_class.unique(members).map(&:name)).to eq(%w[a solo])
   end
 
+  it "reports whether a path is inside a git work tree" do
+    system("git", "init", "-q", File.join(@tmpdir, "repo"), exception: true)
+    FileUtils.mkdir_p(File.join(@tmpdir, "plain"))
+
+    expect(described_class.repository?(File.join(@tmpdir, "repo"))).to be(true)
+    expect(described_class.repository?(File.join(@tmpdir, "plain"))).to be(false)
+    expect(described_class.repository?(File.join(@tmpdir, "missing"))).to be(false)
+  end
+
   it "falls back to the expanded path outside a git work tree" do
     expect(described_class.root_for(File.join(@tmpdir, "nowhere"))).to eq(File.join(@tmpdir, "nowhere"))
   end
