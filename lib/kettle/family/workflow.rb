@@ -658,7 +658,7 @@ module Kettle
           end
           return results
         end
-        return git_sync_results(workflow_members) if GIT_SYNC_COMMANDS.key?(command)
+        return git_sync_results(unique_git_root_members(workflow_members)) if GIT_SYNC_COMMANDS.key?(command)
 
         member_workflow_results(workflow_members)
       end
@@ -4101,6 +4101,12 @@ module Kettle
       def distinct_git_roots?(release_members)
         roots = release_members.map { |member| git_root_for(member) }
         roots.uniq.length == roots.length
+      end
+
+      # Members of a monorepo share one git root; push/pull/up only need to
+      # run once per distinct repository.
+      def unique_git_root_members(candidates)
+        candidates.uniq { |member| git_root_for(member) }
       end
 
       def git_root_for(member)

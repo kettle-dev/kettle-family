@@ -24,6 +24,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- `push`, `pull`, and `up` now run git once per distinct git root instead of once per member, so monorepo families no longer repeat the same push/pull for every member.
 - Moved canonical family config to `.kettle/family.yml` with one-time automatic migration (`Kettle::Family::Config.migrate!`) that moves/deletes legacy `.kettle-family.yml` and `.structuredmerge/kettle-family.yml` and extracts embedded legacy sponsor entries into `.kettle/sponsors.yml` (#99).
 - Replaced Psych splicing of member `.structuredmerge/kettle-jem.yml` during sponsor sync with slug-based merging into member `.kettle/sponsors.yml` (#99).
 

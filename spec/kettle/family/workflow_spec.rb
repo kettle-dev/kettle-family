@@ -58,6 +58,20 @@ RSpec.describe Kettle::Family::Workflow do
     expect(git.call("-C", seed, "show", "origin/#{branch}:committed.txt")).to eq("local commit\n")
   end
 
+  it "runs push once for members sharing a single git root" do
+    write_config(command: ["ruby", "-e", "true"])
+    repo = File.join(@tmpdir, "mono")
+    FileUtils.mkdir_p(repo)
+    Open3.capture2e("git", "init", repo)
+    alpha = member_at("mono/alpha")
+    beta = member_at("mono/beta")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+
+    results = described_class.new(command: "push", config: config, members: [alpha, beta], execute: false).results
+
+    expect(results.map(&:member_name).uniq).to eq(["mono/alpha"])
+  end
+
   it "uses configured commands and stops on first execution failure" do
     write_config(command: [RbConfig.ruby, "-e", "exit 3"])
     alpha = member_at("alpha")
