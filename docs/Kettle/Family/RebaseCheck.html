@@ -166,8 +166,9 @@ it on execute.</li>
         <dt id="GATED_COMMANDS-constant" class="">GATED_COMMANDS =
           <div class="docstring">
   <div class="discussion">
-    <p>Gated commands. Release is deliberately absent: branch-stack release<br />
-flows sync their target lanes themselves. bupb / update-bundler are<br />
+    <p>Gated commands. Release is not listed because it runs this check as its<br />
+own “upstream sync” preflight phase (Workflow#release_preflight_rebase_results),<br />
+skipped for branch-stack releases that sync their target lanes themselves. bupb / update-bundler are<br />
 absent: they are the remedy for stale bundles, and gating them could<br />
 deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
 
@@ -367,14 +368,14 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-63
 64
 65
 66
-67</pre>
+67
+68</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 63</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 64</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
@@ -408,12 +409,12 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-59
 60
-61</pre>
+61
+62</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 59</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 60</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='id identifier rubyid_event_tape'>event_tape</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
@@ -461,12 +462,12 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-48
 49
-50</pre>
+50
+51</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 48</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 49</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_gated?'>gated?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#GATED_COMMANDS-constant" title="Kettle::Family::RebaseCheck::GATED_COMMANDS (constant)">GATED_COMMANDS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -514,15 +515,15 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-52
 53
 54
 55
 56
-57</pre>
+57
+58</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 52</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 53</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_nested?'>nested?</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>=</span> <span class='const'>ENV</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_env'>env</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#NESTED_ENV-constant" title="Kettle::Family::RebaseCheck::NESTED_ENV (constant)">NESTED_ENV</a></span></span><span class='rbracket'>]</span>
@@ -556,7 +557,6 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-69
 70
 71
 72
@@ -573,10 +573,11 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
 83
 84
 85
-86</pre>
+86
+87</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 69</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 70</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>if</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_nested?'>nested?</span>
@@ -587,7 +588,7 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
     <span class='id identifier rubyid_reporter'>reporter</span><span class='op'>&amp;.</span><span class='id identifier rubyid_start_member'>start_member</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='label'>steps:</span> <span class='int'>1</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_reporter'>reporter</span><span class='op'>&amp;.</span><span class='id identifier rubyid_step_started'>step_started</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#PHASE-constant" title="Kettle::Family::RebaseCheck::PHASE (constant)">PHASE</a></span></span><span class='rparen'>)</span>
     <span class='id identifier rubyid_started'>started</span> <span class='op'>=</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span>
-    <span class='id identifier rubyid_sync'>sync</span> <span class='op'>=</span> <span class='id identifier rubyid_sync_by_root'>sync_by_root</span><span class='lbracket'>[</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_root'>root</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='id identifier rubyid_rebase_for'>rebase_for</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_root'>root</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_sync'>sync</span> <span class='op'>=</span> <span class='id identifier rubyid_sync_by_root'>sync_by_root</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="GitRoots.html" title="Kettle::Family::GitRoots (module)">GitRoots</a></span></span><span class='period'>.</span><span class='id identifier rubyid_root_for'><span class='object_link'><a href="GitRoots.html#root_for-class_method" title="Kettle::Family::GitRoots.root_for (method)">root_for</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_root'>root</span><span class='rparen'>)</span><span class='rbracket'>]</span> <span class='op'>||=</span> <span class='id identifier rubyid_rebase_for'>rebase_for</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_root'>root</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_member_result'>member_result</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='id identifier rubyid_sync'>sync</span><span class='comma'>,</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span> <span class='op'>-</span> <span class='id identifier rubyid_started'>started</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_reporter'>reporter</span><span class='op'>&amp;.</span><span class='id identifier rubyid_step_finished'>step_finished</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="#PHASE-constant" title="Kettle::Family::RebaseCheck::PHASE (constant)">PHASE</a></span></span><span class='comma'>,</span> <span class='label'>ok:</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_ok?'>ok?</span><span class='comma'>,</span> <span class='label'>elapsed_seconds:</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_elapsed_seconds'>elapsed_seconds</span><span class='rparen'>)</span>
     <span class='id identifier rubyid_reporter'>reporter</span><span class='op'>&amp;.</span><span class='id identifier rubyid_finish_member'>finish_member</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='label'>success:</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_ok?'>ok?</span><span class='rparen'>)</span>

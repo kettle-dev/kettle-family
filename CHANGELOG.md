@@ -33,9 +33,9 @@ Please file a bug if you notice a violation of semantic versioning.
 ## [1.3.57] - 2026-11-29
 
 - TAG: [v1.3.57][1.3.57t]
-- COVERAGE: 94.26% -- 9524/10104 lines in 50 files
-- BRANCH COVERAGE: 79.34% -- 4021/5068 branches in 50 files
-- 39.13% documented
+- COVERAGE: 94.30% -- 9577/10156 lines in 51 files
+- BRANCH COVERAGE: 79.39% -- 4033/5080 branches in 51 files
+- 39.41% documented
 
 ### Added
 

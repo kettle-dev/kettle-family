@@ -90,20 +90,26 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 <ul>
   <li>TAG: <a href="https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.57">v1.3.57</a>
 </li>
-  <li>COVERAGE: 94.26% – 9524/10104 lines in 50 files</li>
-  <li>BRANCH COVERAGE: 79.34% – 4021/5068 branches in 50 files</li>
-  <li>39.13% documented</li>
+  <li>COVERAGE: 94.30% – 9577/10156 lines in 51 files</li>
+  <li>BRANCH COVERAGE: 79.39% – 4033/5080 branches in 51 files</li>
+  <li>39.41% documented</li>
 </ul>
 
 <h3 id="added-1">Added</h3>
 
 <ul>
+  <li>
+<code>release</code> now runs an “upstream sync” preflight phase (the existing <code>RebaseCheck</code>) first, so each checkout is rebased onto its upstream before the changelog/release-prep commit is created, instead of conflicting when <code>kettle-release</code> syncs the trunk afterward. Skipped for members outside a git work tree and for branch-stack releases (<code>release.target_branches</code> or member target branches).</li>
   <li>selection: support 1-based wave slicers in <code>--only</code> (for example <code>--only wave1</code>, <code>--only wave2</code>, <code>--only wave1,wave3</code>, <code>--only wave1,member</code>, and <code>--only wave2,pending</code>), resolving against configured <code>release.waves</code> or dependency-inferred waves (#102)</li>
 </ul>
 
 <h3 id="changed-1">Changed</h3>
 
 <ul>
+  <li>
+<code>reset</code> now commits the reset lockfiles once per git root (covering every successfully reset member) instead of making one commit per member in a monorepo.</li>
+  <li>
+<code>push</code>, <code>pull</code>, and <code>up</code> now run git once per distinct git root instead of once per member, labelling the progress row with the number of members the repo covers. The pre-command rebase preflight likewise syncs once per git root, and git root lookups are shared and memoized in <code>Kettle::Family::GitRoots</code>.</li>
   <li>Moved canonical family config to <code>.kettle/family.yml</code> with one-time automatic migration (<code>Kettle::Family::Config.migrate!</code>) that moves/deletes legacy <code>.kettle-family.yml</code> and <code>.structuredmerge/kettle-family.yml</code> and extracts embedded legacy sponsor entries into <code>.kettle/sponsors.yml</code> (#99).</li>
   <li>Replaced Psych splicing of member <code>.structuredmerge/kettle-jem.yml</code> during sponsor sync with slug-based merging into member <code>.kettle/sponsors.yml</code> (#99).</li>
 </ul>
