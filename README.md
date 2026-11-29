@@ -107,14 +107,19 @@ gem install kettle-family
 
 ## ⚙️ Configuration
 
-`kettle-family` reads `.kettle-family.yml` from the family root by default.
-Use `--config PATH` to load a different file.
+`kettle-family` reads `.kettle/family.yml` from the family root by default
+(legacy `.kettle-family.yml` and `.structuredmerge/kettle-family.yml` files are
+migrated automatically on load and removed). Use `--config PATH` to load a
+different file.
 
-Family `readme.corporate_sponsors` entries are seeded into each member's
-`.structuredmerge/kettle-jem.yml` when running `kettle-family template` with
-kettle-jem. Entries are matched by name: existing member entries take precedence,
-and member-only sponsors are retained. Edit the member file to change an
-existing sponsor; standalone kettle-jem runs use that file too.
+Family sponsors live in `.kettle/sponsors.yml` at the family root (any legacy
+embedded `readme.corporate_sponsors` entries in `.kettle-family.yml` are
+extracted there automatically during migration) and are seeded into each
+member's `.kettle/sponsors.yml` when running `kettle-family template` with
+`kettle-jem`. Entries are matched by slug: existing member entries take
+precedence, and member-only sponsors are retained. Edit the member
+`.kettle/sponsors.yml` to customize a sponsor for a single repo; standalone
+`kettle-jem` and `kettle-sponsors` runs read that file too.
 
 Member discovery is recursive under the family member search roots. Discovery
 skips gemspecs ignored by git and any configured `members.exclude` glob patterns
