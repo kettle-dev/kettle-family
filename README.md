@@ -593,6 +593,17 @@ The supported release-state tokens are:
 | `pending` | The member has unreleased changelog work or an unpublished prepared release. |
 | `bump` | The member has unreleased changelog work and still needs a version bump. |
 
+Use 1-based wave slicers (`wave1`, `wave2`, ...) with `--only` to select members
+by their family wave (from configured `release.waves` when present, or inferred
+from dependencies otherwise). Wave slicers can be combined with other waves,
+member names, `--exclude`, or release-state tokens:
+
+```console
+kettle-family plan --only wave1
+kettle-family test --execute --only wave1,wave3
+kettle-family release --execute --only wave2,pending
+```
+
 When `--only` is omitted, `kettle-family bump` defaults to `--only bump` and
 `kettle-family release` defaults to `--only pending`.
 

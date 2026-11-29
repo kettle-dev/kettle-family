@@ -2389,6 +2389,43 @@ RSpec.describe Kettle::Family::CLI do
     expect(payload.fetch("results").first.fetch("phase")).to eq("fix_remotes")
   end
 
+  it "slices members by wave number through --only using configured release.waves" do
+    write_ready_gem("alpha")
+    write_ready_gem("beta")
+    write_ready_gem("gamma")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), <<~YAML)
+      family:
+        name: example
+        mode: sibling_repos
+      release:
+        waves:
+          - [alpha]
+          - [beta]
+          - [gamma]
+    YAML
+    out = StringIO.new
+
+    status = described_class.call(["plan", "--root", @tmpdir, "--only", "wave1,wave3", "--json"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    payload = JSON.parse(out.string)
+    expect(payload.fetch("selected_members")).to eq(%w[alpha gamma])
+  end
+
+  it "slices members by inferred dependency waves through --only when release.waves is unconfigured" do
+    write_ready_gem("alpha")
+    write_ready_gem("beta", dependencies: ["alpha"])
+    write_ready_gem("gamma", dependencies: ["beta"])
+    out = StringIO.new
+
+    status = described_class.call(["plan", "--root", @tmpdir, "--only", "wave2", "--json"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    payload = JSON.parse(out.string)
+    expect(payload.fetch("selected_members")).to eq(["beta"])
+  end
+
   def clean_entrypoint_env
     {
       "DEBUG" => nil,

@@ -12,6 +12,7 @@ module Kettle
         "pend" => "pending_release",
         "bump" => "bump_release_pending"
       }.freeze
+      WAVE_SELECTOR_RE = /\Awave(?:[-_])?(\d+)\z/i
 
       # Commands whose member dispatch is not positional, so `--start-at` cannot
       # express "the members that still need work" for them.
@@ -63,6 +64,24 @@ module Kettle
         STATUS_TOKEN_KEYS.key?(value.to_s)
       end
 
+      def self.wave_selector?(value)
+        WAVE_SELECTOR_RE.match?(value.to_s)
+      end
+
+      def self.wave_selectors?(only)
+        only.to_s.split(",").map(&:strip).any? { |token| wave_selector?(token) }
+      end
+
+      def self.wave_number(value)
+        match = value.to_s.match(WAVE_SELECTOR_RE)
+        return nil unless match
+
+        number = match[1].to_i
+        raise Error, "invalid wave selector #{value.inspect}; wave numbers start at 1 (for example wave1)" if number < 1
+
+        number
+      end
+
       # Defined as a singleton method above the `private` keyword: a `private`
       # instance modifier does not apply to `def self.` definitions.
       #
@@ -97,16 +116,17 @@ module Kettle
         status_tokens = names.select { |name| status_token?(name) }
         return if status_tokens.empty?
 
-        member_names = names - status_tokens
+        member_names = names.reject { |name| status_token?(name) || wave_selector?(name) }
         raise Error, "--only release-state tokens cannot be combined with member names: #{member_names.join(", ")}" unless member_names.empty?
       end
 
-      def initialize(members:, release_state_results: nil)
+      def initialize(members:, release_state_results: nil, waves: nil, **options)
         @members = members
         @release_state_results = release_state_results
+        @waves = waves
       end
 
-      def apply(only: nil, exclude: nil, start_at: nil)
+      def apply(only: nil, exclude: nil, start_at: nil, **options)
         selected = members
         selected = select_only(selected, only) if only
         selected = select_exclude(selected, exclude) if exclude
@@ -121,21 +141,62 @@ module Kettle
       attr_reader :members, :release_state_results
 
       def select_only(selected, only)
-        names = only.split(",").map(&:strip).reject(&:empty?)
-        raise Error, "--only requires at least one member" if names.empty?
+        tokens = only.split(",").map(&:strip).reject(&:empty?)
+        raise Error, "--only requires at least one member" if tokens.empty?
 
-        status_tokens = names.select { |name| self.class.status_token?(name) }
+        status_tokens = tokens.select { |token| self.class.status_token?(token) }
+        member_name_set = members.map(&:name)
+        wave_tokens, plain_tokens = (tokens - status_tokens).partition do |token|
+          self.class.wave_selector?(token) && !member_name_set.include?(token)
+        end
+
         unless status_tokens.empty?
           self.class.validate_release_state_only_filter!(only)
 
-          return select_release_state_status(selected, status_tokens)
+          candidates = wave_tokens.empty? ? selected : select_waves(selected, wave_tokens)
+          return select_release_state_status(candidates, status_tokens)
         end
 
-        unknown = self.class.member_names(only) - members.map(&:name)
+        plain_member_names = plain_tokens.map { |selector| selector.split("@", 2).first }
+        unknown = plain_member_names - member_name_set
         raise Error, "unknown member(s): #{unknown.join(", ")}" unless unknown.empty?
 
-        names = self.class.member_names(only)
+        target_names = plain_member_names + wave_member_names(wave_tokens)
+        selected.select { |candidate| target_names.include?(candidate.name) }
+      end
+
+      def select_waves(selected, wave_tokens)
+        names = wave_member_names(wave_tokens)
         selected.select { |candidate| names.include?(candidate.name) }
+      end
+
+      def wave_member_names(wave_tokens)
+        return [] if wave_tokens.empty?
+
+        planned = resolved_waves
+        unknown = []
+        names = wave_tokens.flat_map do |token|
+          number = self.class.wave_number(token)
+          wave = planned[number - 1]
+          if wave
+            wave.map(&:name)
+          else
+            unknown << token
+            []
+          end
+        end
+        unless unknown.empty?
+          availability = planned.empty? ? "no waves available" : "available: wave1..wave#{planned.length}"
+          raise Error, "unknown wave selector(s): #{unknown.join(", ")} (#{availability})"
+        end
+
+        names.uniq
+      end
+
+      def resolved_waves
+        return @waves unless @waves.nil?
+
+        ReleaseWaves.new(members: members).waves
       end
 
       def select_exclude(selected, exclude)

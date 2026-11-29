@@ -52,7 +52,7 @@ module Kettle
 
       module SelectionOptions
         def self.included(base)
-          base.option :only, value: {type: String, usage: "MEMBERS"}, desc: "Select comma-separated members or branch targets (MEMBER@BRANCH), or release-state tokens: unreleased/unrel, prepared/prep, pending/pend, bump"
+          base.option :only, value: {type: String, usage: "MEMBERS"}, desc: "Select comma-separated members, branch targets (MEMBER@BRANCH), wave slices (wave1, wave2, ...), or release-state tokens: unreleased/unrel, prepared/prep, pending/pend, bump"
           base.option :exclude, value: {type: String, usage: "MEMBERS"}, desc: "Exclude comma-separated members"
           base.option :start_at, long: "--start-at", value: {type: String, usage: "MEMBER[@BRANCH]"}, desc: "Select from member through the end of order"
           base.option :branch, value: {type: String, usage: "MEMBER:BRANCH"}, desc: "Allow MEMBER to run from BRANCH instead of an expected branch (repeatable)" do |value|
@@ -918,7 +918,8 @@ module Kettle
         )
         selected = Selection.new(
           members: ordered,
-          release_state_results: release_state_results
+          release_state_results: release_state_results,
+          waves: selection_waves(members: ordered, config: config, only: effective_only)
         ).apply(only: effective_only, exclude: options[:exclude], start_at: start_at.member)
         planning_progress(command, options, "planning complete in #{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - planning_started)}s; #{selected.size} selected")
         options = options.merge(template_branch_selection: branch_selection)
@@ -1021,9 +1022,19 @@ module Kettle
 
       def direct_member_only_names(only)
         names = only.to_s.split(",").map(&:strip).reject(&:empty?)
-        return nil if names.empty? || names.any? { |name| Selection.status_token?(name) }
+        return nil if names.empty? || names.any? { |name| Selection.status_token?(name) || Selection.wave_selector?(name) }
 
         Selection.member_names(only)
+      end
+
+      def selection_waves(members:, config:, only:)
+        return nil unless Selection.wave_selectors?(only)
+
+        ReleaseWaves.new(
+          members: members,
+          configured_waves: config.release_waves,
+          strict_cycles: false
+        ).waves
       end
 
       def template_branch_selection(command:, config:, members:, only:)
@@ -1436,7 +1447,9 @@ module Kettle
 
       def status_token_only?(only)
         names = only.to_s.split(",").map(&:strip).reject(&:empty?)
-        !names.empty? && names.all? { |name| Selection.status_token?(name) }
+        !names.empty? &&
+          names.any? { |name| Selection.status_token?(name) } &&
+          names.all? { |name| Selection.status_token?(name) || Selection.wave_selector?(name) }
       end
 
       def rediscovered_selected_members(config:, selected_names:, command:)
