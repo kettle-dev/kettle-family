@@ -595,12 +595,26 @@ The supported release-state tokens are:
 
 Use 1-based wave slicers (`wave1`, `wave2`, ...) with `--only` to select members
 by their family wave (from configured `release.waves` when present, or inferred
-from dependencies otherwise). Wave slicers can be combined with other waves,
-member names, `--exclude`, or release-state tokens:
+from dependencies otherwise). `--only` follows one uniform rule across every
+command (`plan`, `release-state`, `test`, `template`, `bump`, `release`, etc.):
+
+- **Membership selectors (`waveN` and member names) are additive (union / OR):**
+  - `--only wave1,wave3` selects all members in wave 1 or wave 3 (in family order).
+  - `--only wave1,alpha` adds `alpha` to wave 1 (if `alpha` is already in wave 1,
+    it is a no-op; it never narrows wave 1 down to `alpha`).
+- **Release-state tokens (`unreleased`, `prepared`, `pending`, `bump`) are
+  filters (intersection / AND)** applied to the selected set:
+  - `--only wave2,pending` selects only the `pending` members in wave 2, in every
+    command (not only `release`).
+  - `--only wave1,wave2,unreleased,pending` selects members in wave 1 or wave 2
+    that are both `unreleased` and `pending`.
+  - Release-state tokens still cannot be combined with individual member names
+    (for example `--only pending,alpha` is rejected).
 
 ```console
 kettle-family plan --only wave1
 kettle-family test --execute --only wave1,wave3
+kettle-family test --execute --only wave1,kettle-jem
 kettle-family release --execute --only wave2,pending
 ```
 

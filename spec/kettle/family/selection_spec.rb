@@ -324,10 +324,13 @@ RSpec.describe Kettle::Family::Selection do
       expect(selection.apply(only: "wave2,wave3").map(&:name)).to eq(%w[beta delta])
     end
 
-    it "combines wave slicers with explicit member names and --exclude" do
+    it "combines wave slicers with explicit member names additively and respects --exclude" do
       selection = described_class.new(members: family)
 
+      # Member outside the wave is added to the wave's members.
       expect(selection.apply(only: "wave1,delta").map(&:name)).to eq(%w[alpha delta])
+      # Member already in the wave is a no-op (never narrows the wave).
+      expect(selection.apply(only: "wave2,beta").map(&:name)).to eq(%w[beta gamma])
       expect(selection.apply(only: "wave2", exclude: "gamma").map(&:name)).to eq(["beta"])
     end
 
