@@ -1,12 +1,21 @@
 # frozen_string_literal: true
 
+require "date"
+require "fileutils"
+require "psych"
 require "yaml"
 require "pathname"
 
 module Kettle
   module Family
     class Config
-      DEFAULT_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
+      CANONICAL_PATH = ".kettle/family.yml"
+      LEGACY_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
+      SPONSORS_PATH = ".kettle/sponsors.yml"
+      DEFAULT_PATHS = [CANONICAL_PATH].freeze
+      SPONSORS_HEADER = "# kettle-sponsors configuration. Managed independently of kettle-jem.\n"
+      LEGACY_SPONSOR_README_KEYS = %w[corporate_sponsors sponsor_theme sponsor_server sponsor_badges].freeze
+      LEGACY_SPONSOR_TOP_KEYS = %w[corporate_sponsors sponsor_theme sponsor_server badge_server sponsor_badges].freeze
       DEFAULT_MEMBER_EXCLUDES = [
         "vendor/**",
         "**/vendor/**",
@@ -22,14 +31,210 @@ module Kettle
 
       attr_reader :data, :path, :root
 
+      def self.config_path_for(root)
+        File.join(File.expand_path(root), CANONICAL_PATH)
+      end
+
+      def self.sponsors_path_for(root)
+        File.join(File.expand_path(root), SPONSORS_PATH)
+      end
+
+      # One-time deterministic migration from legacy root/.structuredmerge family
+      # config files to .kettle/family.yml, deleting legacy paths so stale configs
+      # never linger, and extracting any legacy sponsor settings into
+      # .kettle/sponsors.yml.
+      def self.migrate!(root:, **_options)
+        expanded_root = File.expand_path(root)
+        canonical = config_path_for(expanded_root)
+        migrated_family = false
+
+        LEGACY_PATHS.each do |rel|
+          legacy = File.join(expanded_root, rel)
+          next unless File.file?(legacy)
+
+          if File.file?(canonical)
+            File.delete(legacy)
+          else
+            FileUtils.mkdir_p(File.dirname(canonical))
+            FileUtils.mv(legacy, canonical)
+          end
+          migrated_family = true
+        end
+
+        migrated_sponsors = migrate_legacy_sponsors!(expanded_root, canonical)
+        {migrated: migrated_family || migrated_sponsors, path: canonical, sponsors_path: sponsors_path_for(expanded_root)}
+      end
+
+      def self.migrate_legacy_sponsors!(expanded_root, family_path)
+        return false unless File.file?(family_path)
+
+        data = YAML.safe_load_file(family_path, permitted_classes: [Date], aliases: true)
+        return false unless data.is_a?(Hash) && !data.empty?
+
+        extracted = extract_legacy_sponsors(data)
+        return false if extracted.empty?
+
+        target = sponsors_path_for(expanded_root)
+        existing = File.file?(target) ? (YAML.safe_load_file(target, permitted_classes: [Date], aliases: true) || {}) : {}
+        merged = merge_sponsors_config(existing, extracted)
+        FileUtils.mkdir_p(File.dirname(target))
+        File.write(target, SPONSORS_HEADER + merged.to_yaml.sub(/\A---\s*\n/, ""))
+
+        pruned = remove_legacy_sponsor_keys(File.read(family_path))
+        YAML.safe_load(pruned, permitted_classes: [Date], aliases: true)
+        File.write(family_path, pruned)
+        true
+      end
+
+      def self.extract_legacy_sponsors(data)
+        result = {}
+        raw_sponsors = data.dig("readme", "corporate_sponsors") ||
+          data.dig("sponsorships", "corporate") ||
+          data["corporate_sponsors"]
+        unless raw_sponsors.nil?
+          result["sponsors"] = Array(raw_sponsors).map { |entry| canonicalize_sponsor_entry(entry) }
+        end
+
+        raw_theme = data.dig("readme", "sponsor_theme") || data["sponsor_theme"]
+        result["theme"] = raw_theme.dup if raw_theme.is_a?(Hash) && !raw_theme.empty?
+
+        raw_server = data.dig("readme", "sponsor_server") || data["sponsor_server"] || data["badge_server"]
+        result["server"] = raw_server.dup if raw_server.is_a?(Hash) && !raw_server.empty?
+
+        raw_badges = data.dig("readme", "sponsor_badges") || data["sponsor_badges"]
+        result["readme"] = raw_badges.dup if raw_badges.is_a?(Hash) && !raw_badges.empty?
+
+        result
+      end
+
+      def self.canonicalize_sponsor_entry(entry)
+        raise ArgumentError, "sponsor entries must be mappings with a name" unless entry.is_a?(Hash)
+
+        h = entry.transform_keys(&:to_s)
+        name = h["name"].to_s.strip
+        raise ArgumentError, "sponsor entries require a name" if name.empty?
+
+        target_href = (h["target_href"] || h["url"]).to_s.strip
+        logo = (h["logo"] || h["image_src"] || h["img_src"]).to_s.strip
+        since = h["since"]
+        until_val = h["until"]
+
+        {
+          "name" => name,
+          "target_href" => target_href.empty? ? nil : target_href,
+          "logo" => logo.empty? ? nil : logo,
+          "since" => normalize_sponsor_date_value(since),
+          "until" => normalize_sponsor_date_value(until_val),
+          "description" => normalize_optional_string(h["description"]),
+          "badge" => normalize_optional_string(h["badge"]),
+          "kind" => normalize_optional_string(h["kind"]),
+          "label" => normalize_optional_string(h["label"]),
+          "color" => normalize_optional_string(h["color"]),
+          "logo_background" => normalize_optional_string(h["logo_background"])
+        }.compact
+      end
+
+      def self.normalize_sponsor_date_value(value)
+        return value.iso8601 if value.respond_to?(:iso8601)
+
+        normalize_optional_string(value)
+      end
+
+      def self.normalize_optional_string(value)
+        str = value.to_s.strip
+        str.empty? ? nil : str
+      end
+
+      def self.sponsor_slug(entry)
+        entry.fetch("name").to_s.downcase.gsub(/[^a-z0-9]+/, "-").gsub(/\A-|-\z/, "")
+      end
+
+      def self.merge_sponsors_config(existing, incoming)
+        merged = {}
+        %w[server theme readme].each do |section|
+          ex = existing[section].is_a?(Hash) ? existing[section] : {}
+          inc = incoming[section].is_a?(Hash) ? incoming[section] : {}
+          combined = inc.merge(ex)
+          merged[section] = combined unless combined.empty?
+        end
+
+        ex_list = Array(existing["sponsors"]).map { |e| canonicalize_sponsor_entry(e) }
+        inc_list = Array(incoming["sponsors"]).map { |e| canonicalize_sponsor_entry(e) }
+        by_slug = {}
+        inc_list.each { |e| by_slug[sponsor_slug(e)] = e }
+        ex_list.each do |e|
+          slug = sponsor_slug(e)
+          by_slug[slug] = by_slug.key?(slug) ? by_slug[slug].merge(e) : e
+        end
+        merged["sponsors"] = by_slug.sort.map(&:last) if existing.key?("sponsors") || incoming.key?("sponsors")
+        merged
+      end
+
+      def self.remove_legacy_sponsor_keys(content)
+        doc = Psych.parse(content)
+        root = doc&.root
+        return content unless root.is_a?(Psych::Nodes::Mapping)
+
+        ranges = []
+        root.children.each_slice(2) do |k, v|
+          next unless k.is_a?(Psych::Nodes::Scalar)
+
+          case k.value
+          when *LEGACY_SPONSOR_TOP_KEYS
+            ranges << psych_node_line_range(k, v)
+          when "readme"
+            collect_nested_psych_ranges(k, v, LEGACY_SPONSOR_README_KEYS, ranges)
+          when "sponsorships"
+            collect_nested_psych_ranges(k, v, %w[corporate], ranges)
+          end
+        end
+        return content if ranges.empty?
+
+        delete_indices = {}
+        ranges.each { |s, e| (s..e).each { |idx| delete_indices[idx] = true } }
+        kept = content.lines.each_with_index.reject { |_, idx| delete_indices[idx] }.map(&:first).join
+        kept = "#{kept}\n" if !kept.empty? && !kept.end_with?("\n")
+        kept
+      end
+
+      def self.collect_nested_psych_ranges(parent_key, parent_val, target_keys, ranges)
+        return unless parent_val.is_a?(Psych::Nodes::Mapping)
+
+        pairs = parent_val.children.each_slice(2).to_a
+        matched = pairs.select { |k, _| k.is_a?(Psych::Nodes::Scalar) && target_keys.include?(k.value) }
+        return if matched.empty?
+
+        if matched.size == pairs.size
+          ranges << psych_node_line_range(parent_key, parent_val)
+        else
+          matched.each { |k, v| ranges << psych_node_line_range(k, v) }
+        end
+      end
+
+      def self.psych_node_line_range(key_node, val_node)
+        [key_node.start_line, [key_node.end_line, psych_last_content_line(val_node)].max]
+      end
+
+      def self.psych_last_content_line(node)
+        if node.respond_to?(:children) && node.children && !node.children.empty?
+          return psych_last_content_line(node.children.last)
+        end
+        return node.end_line - 1 if node.end_column.zero? && node.end_line > node.start_line
+
+        node.end_line
+      end
+
       def self.load(root:, path: nil)
         expanded_root = File.expand_path(root)
-        config_path = path && File.expand_path(path, expanded_root)
-        config_path ||= DEFAULT_PATHS
-          .map { |candidate| File.join(expanded_root, candidate) }
-          .find { |candidate| File.file?(candidate) }
+        if path
+          config_path = File.expand_path(path, expanded_root)
+        else
+          migrate!(root: expanded_root)
+          candidate = config_path_for(expanded_root)
+          config_path = File.file?(candidate) ? candidate : nil
+        end
 
-        data = config_path ? YAML.load_file(config_path) : {}
+        data = config_path ? YAML.safe_load_file(config_path, permitted_classes: [Date], aliases: true) : {}
         new(root: expanded_root, path: config_path, data: data || {})
       end
 
@@ -256,10 +461,16 @@ module Kettle
         fetch_path("test", "jobs")
       end
 
+      def sponsors_config
+        path = self.class.sponsors_path_for(root)
+        return {} unless File.file?(path)
+
+        data = YAML.safe_load_file(path, permitted_classes: [Date], aliases: true)
+        data.is_a?(Hash) ? stringify_keys(data) : {}
+      end
+
       def readme_corporate_sponsors
-        raw = fetch_path("readme", "corporate_sponsors") ||
-          fetch_path("sponsorships", "corporate") ||
-          fetch_path("corporate_sponsors")
+        raw = sponsors_config["sponsors"]
         normalize_corporate_sponsors(raw)
       end
 
@@ -516,7 +727,10 @@ module Kettle
       end
 
       def config_dir
-        path ? File.dirname(path) : root
+        return root unless path
+
+        dir = File.dirname(path)
+        %w[.kettle .structuredmerge].include?(File.basename(dir)) ? File.dirname(dir) : dir
       end
 
       def sibling_member_roots
@@ -527,62 +741,8 @@ module Kettle
 
       def normalize_corporate_sponsors(raw)
         Array(raw).filter_map do |entry|
-          unless entry.is_a?(Hash)
-            raise ArgumentError, "corporate sponsor entries must be mappings with name, target_href, and image_src (legacy url and img_src are also accepted)"
-          end
-
-          sponsor = stringify_keys(entry)
-          name = sponsor["name"].to_s.strip
-          target_href = (sponsor["target_href"] || sponsor["url"]).to_s.strip
-          image_src = (sponsor["image_src"] || sponsor["img_src"]).to_s.strip
-          if name.empty? || target_href.empty? || image_src.empty?
-            raise ArgumentError, "corporate sponsor entries require name, target_href, and image_src (legacy url and img_src are also accepted)"
-          end
-
-          sponsor.merge(
-            "name" => name,
-            "target_href" => target_href,
-            "image_src" => image_src,
-            "url" => target_href,
-            "img_src" => image_src,
-            "since" => normalize_sponsor_date(sponsor["since"]),
-            "until" => normalize_sponsor_date(sponsor["until"]),
-            "members" => normalize_corporate_sponsor_members(sponsor["members"], name)
-          ).compact
+          self.class.canonicalize_sponsor_entry(entry)
         end
-      end
-
-      def normalize_corporate_sponsor_members(raw, sponsor_name)
-        return nil if raw.nil?
-
-        Array(raw).filter_map do |entry|
-          unless entry.is_a?(Hash)
-            raise ArgumentError, "corporate sponsor #{sponsor_name.inspect} members must be mappings with name and target_href"
-          end
-          member = stringify_keys(entry)
-          raise ArgumentError, "corporate sponsor #{sponsor_name.inspect} members cannot themselves have members" if member.key?("members")
-
-          name = member["name"].to_s.strip
-          target_href = (member["target_href"] || member["url"]).to_s.strip
-          raise ArgumentError, "corporate sponsor #{sponsor_name.inspect} members require name and target_href" if name.empty? || target_href.empty?
-
-          image_src = (member["image_src"] || member["img_src"]).to_s.strip
-          member.merge(
-            "name" => name,
-            "target_href" => target_href,
-            "url" => target_href,
-            "image_src" => image_src.empty? ? nil : image_src,
-            "img_src" => image_src.empty? ? nil : image_src,
-            "since" => normalize_sponsor_date(member["since"]),
-            "until" => normalize_sponsor_date(member["until"])
-          ).compact
-        end
-      end
-
-      def normalize_sponsor_date(value)
-        return nil if value.nil? || value.to_s.strip.empty?
-
-        value.respond_to?(:iso8601) ? value.iso8601 : value.to_s.strip
       end
 
       def fetch_path(*keys)

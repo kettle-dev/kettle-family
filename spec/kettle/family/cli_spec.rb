@@ -1262,7 +1262,8 @@ RSpec.describe Kettle::Family::CLI do
     write_gem("alpha")
     initialize_git_repo(@tmpdir)
     run_git(@tmpdir, "switch", "--quiet", "-c", "branch-stack-config")
-    File.write(File.join(@tmpdir, "alpha", ".kettle-family.yml"), <<~YAML)
+    FileUtils.mkdir_p(File.join(@tmpdir, "alpha", ".kettle"))
+    File.write(File.join(@tmpdir, "alpha", ".kettle", "family.yml"), <<~YAML)
       release:
         target_branches:
           - r1

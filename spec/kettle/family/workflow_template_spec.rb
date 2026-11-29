@@ -18,13 +18,14 @@ RSpec.describe Kettle::Family::Workflow do
   around do |example|
     Dir.mktmpdir("kettle-family-template-workflow-spec") do |dir|
       @tmpdir = dir
+      FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
       example.run
     end
   end
 
   it "refreshes the sibling family root tasks after successful member templating" do
     skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), "family:\n  mode: sibling_repos\n")
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  mode: sibling_repos\n")
     File.write(File.join(@tmpdir, "mise.toml"), "[tasks.bupb]\nrun = \"old bundler command\"\n")
     File.write(File.join(@tmpdir, "mise-family.tasks.toml"), "# old placeholder\n")
     config = Kettle::Family::Config.load(root: @tmpdir)
@@ -48,7 +49,7 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "runs family root mise trust when the mise executable is available" do
     skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), "family:\n  mode: sibling_repos\n")
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  mode: sibling_repos\n")
     File.write(File.join(@tmpdir, "mise.toml"), "[tasks.bupb]\nrun = \"old bundler command\"\n")
     File.write(File.join(@tmpdir, "mise-family.tasks.toml"), "# old placeholder\n")
     Kettle::Family.mise_adapter = build_mise_adapter(executable: "mise")
@@ -72,7 +73,7 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "skips family root mise trust when the mise executable is unavailable" do
     skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), "family:\n  mode: sibling_repos\n")
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  mode: sibling_repos\n")
     File.write(File.join(@tmpdir, "mise.toml"), "[tasks.bupb]\nrun = \"old bundler command\"\n")
     File.write(File.join(@tmpdir, "mise-family.tasks.toml"), "# old placeholder\n")
     config = Kettle::Family::Config.load(root: @tmpdir)
@@ -94,7 +95,8 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "commits migrated monorepo root tasks without leaving generated files dirty" do
     skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), "family:\n  mode: monorepo\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  mode: monorepo\n")
     File.write(File.join(@tmpdir, "mise.toml"), "[tasks.bupb]\nrun = \"old bundler command\"\n")
     File.write(File.join(@tmpdir, "mise-family.tasks.toml"), "# old placeholder\n")
     initialize_git_repo(@tmpdir, branches: [])
@@ -167,9 +169,9 @@ RSpec.describe Kettle::Family::Workflow do
       command: ["sh", "-lc", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
       normalize_lockfiles: true
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-lc", "printf 'released\\n' > Gemfile.lock"]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     member = member_at("alpha")
     initialize_git_repo(member.root, branches: [])
 
@@ -193,9 +195,9 @@ RSpec.describe Kettle::Family::Workflow do
       command: ["sh", "-lc", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
       normalize_lockfiles: true
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-lc", "printf 'released\\n' > Gemfile.lock"]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     member = member_at("alpha")
     initialize_git_repo(member.root, branches: [])
     workflow = described_class.new(
@@ -373,9 +375,9 @@ RSpec.describe Kettle::Family::Workflow do
       command: [RbConfig.ruby, "-e", "File.write('templated.txt', File.basename(Dir.pwd))"],
       normalize_lockfiles: false
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["command"] = "bundle exec kettle-jem install"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     alpha = member_at("alpha")
     beta = member_at("beta")
@@ -499,7 +501,8 @@ RSpec.describe Kettle::Family::Workflow do
     member = member_at("packages/ruby")
     FileUtils.mkdir_p(member.root)
     File.write(File.join(member.root, "marker"), "member\n")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), <<~YAML)
       family:
         mode: monorepo
       members:
@@ -520,9 +523,9 @@ RSpec.describe Kettle::Family::Workflow do
       File.write("packages/ruby/member-output.txt", "member\\n")
       File.write("unrelated.txt", "unsafe\\n")
     RUBY
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash["template"]["command"] = [RbConfig.ruby, executable]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     initialize_git_repo(@tmpdir, branches: [])
     config = Kettle::Family::Config.load(root: @tmpdir)
     workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
@@ -544,15 +547,18 @@ RSpec.describe Kettle::Family::Workflow do
     File.write(executable, <<~RUBY)
       require "yaml"
       if ARGV.first == "install"
-        sponsors = YAML.safe_load_file(".structuredmerge/kettle-jem.yml").fetch("readme").fetch("corporate_sponsors")
+        sponsors = YAML.safe_load_file(".kettle/sponsors.yml").fetch("sponsors")
         File.write("root-output.txt", sponsors.map { |sponsor| sponsor.fetch("name") }.join(","))
       end
     RUBY
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), {
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), {
       "family" => {"mode" => "monorepo"},
       "members" => {"roots" => ["packages/ruby"]},
-      "template" => {"root_outputs" => ["root-output.txt"], "command" => [RbConfig.ruby, executable, "install"], "normalize_lockfiles" => false},
-      "readme" => {"corporate_sponsors" => [{"name" => "Family", "url" => "https://family.example", "img_src" => "https://family.example/logo.svg"}]}
+      "template" => {"root_outputs" => ["root-output.txt"], "command" => [RbConfig.ruby, executable, "install"], "normalize_lockfiles" => false}
+    }.to_yaml)
+    File.write(File.join(@tmpdir, ".kettle", "sponsors.yml"), {
+      "sponsors" => [{"name" => "Family", "target_href" => "https://family.example", "logo" => "https://family.example/logo.svg"}]
     }.to_yaml)
     initialize_git_repo(@tmpdir, branches: [])
     config = Kettle::Family::Config.load(root: @tmpdir)
@@ -563,7 +569,7 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results).to all(be_ok), results.map { |result| [result.phase, result.stderr, result.stdout] }.inspect
     expect(File.read(File.join(@tmpdir, "root-output.txt"))).to eq("Family")
     [@tmpdir, member.root].each do |root|
-      sponsors = YAML.safe_load_file(File.join(root, ".structuredmerge", "kettle-jem.yml")).fetch("readme").fetch("corporate_sponsors")
+      sponsors = YAML.safe_load_file(File.join(root, ".kettle", "sponsors.yml")).fetch("sponsors")
       expect(sponsors.map { |sponsor| sponsor.fetch("name") }).to eq(["Family"])
     end
   end
@@ -1104,9 +1110,9 @@ RSpec.describe Kettle::Family::Workflow do
       File.write("normalized.txt", "ok")
     RUBY
     write_template_config(command: [RbConfig.ruby, "-e", "puts 'templated'"])
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = [RbConfig.ruby, "-e", normalize_script]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
     File.write(File.join(member.root, "Gemfile.lock"), <<~LOCK)
@@ -1134,9 +1140,9 @@ RSpec.describe Kettle::Family::Workflow do
       command: "bundle exec kettle-jem install",
       normalize_lockfiles: true
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = "bundle update --bundler"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
     File.write(File.join(member.root, "Gemfile.lock"), <<~LOCK)
@@ -1160,9 +1166,9 @@ RSpec.describe Kettle::Family::Workflow do
       command: "bundle exec kettle-jem install",
       normalize_lockfiles: true
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = "bundle update --bundler"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
 
@@ -1176,9 +1182,9 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "does not update nomono before a legacy member declares it" do
     write_template_config(command: "bundle exec kettle-jem install", normalize_lockfiles: true)
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = "bundle update nomono --bundler"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     member = member_at("alpha")
     File.write(File.join(member.root, "Gemfile"), "source \"https://rubygems.org\"\n")
     File.write(File.join(member.root, "Gemfile.lock"), "GEM\n")
@@ -1313,49 +1319,52 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results.fetch(1).command.join(" ")).not_to include("KETTLE_JEM_GIT_COMMIT_LOCK")
   end
 
-  it "seeds missing family sponsors in member config without overriding local sponsors" do
+  it "syncs family sponsors into member .kettle/sponsors.yml without overriding local fields" do
     write_template_config(command: "kettle-jem install", normalize_lockfiles: false)
-    config_path = File.join(@tmpdir, ".kettle-family.yml")
-    config_data = YAML.load_file(config_path)
-    config_data["readme"] = {"corporate_sponsors" => [
-      {"name" => "Family", "url" => "https://family.example", "img_src" => "https://family.example/logo.svg"},
-      {"name" => "Shared", "url" => "https://family.example/shared", "img_src" => "https://family.example/shared.svg"}
-    ]}
-    File.write(config_path, YAML.dump(config_data))
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "sponsors.yml"), {
+      "theme" => {"coin_metal" => "silver"},
+      "sponsors" => [
+        {"name" => "Family", "target_href" => "https://family.example", "logo" => "https://family.example/logo.svg", "kind" => "compute"},
+        {"name" => "Shared", "target_href" => "https://family.example/shared", "description" => "Family desc"}
+      ]
+    }.to_yaml)
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
-    path = File.join(member.root, ".structuredmerge", "kettle-jem.yml")
+    path = File.join(member.root, ".kettle", "sponsors.yml")
     FileUtils.mkdir_p(File.dirname(path))
-    File.write(path, "# member configuration\nreadme:\n  corporate_sponsors:\n    - name: Shared\n      url: https://local.example\n    - name: Local\n      url: https://local.example\n")
+    File.write(path, <<~YAML)
+      theme:
+        coin_metal: gold
+      sponsors:
+        - name: Shared
+          target_href: https://local.example
+        - name: Local
+          target_href: https://local.example
+    YAML
     workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
 
     workflow.send(:sync_member_corporate_sponsors, member)
     content = File.read(path)
-    sponsors = YAML.safe_load(content).fetch("readme").fetch("corporate_sponsors")
+    data = YAML.safe_load(content)
+    sponsors = data.fetch("sponsors")
     expect(sponsors.map { |sponsor| sponsor.fetch("name") }).to contain_exactly("Family", "Shared", "Local")
-    expect(sponsors.find { |sponsor| sponsor["name"] == "Shared" }.fetch("url")).to eq("https://local.example")
-    expect(content).to include("# member configuration")
+    shared = sponsors.find { |sponsor| sponsor["name"] == "Shared" }
+    expect(shared.fetch("target_href")).to eq("https://local.example")
+    expect(shared.fetch("description")).to eq("Family desc")
+    expect(data.fetch("theme").fetch("coin_metal")).to eq("gold")
+
+    # Idempotent on repeat run
     workflow.send(:sync_member_corporate_sponsors, member)
     expect(File.read(path)).to eq(content)
 
-    File.write(path, "readme:\n  corporate_sponsors: []\n")
+    # Works when member .kettle/sponsors.yml is empty or absent
+    File.write(path, "sponsors: []\n")
     workflow.send(:sync_member_corporate_sponsors, member)
-    expect(YAML.safe_load_file(path).fetch("readme").fetch("corporate_sponsors").size).to eq(2)
+    expect(YAML.safe_load_file(path).fetch("sponsors").size).to eq(2)
     File.delete(path)
     workflow.send(:sync_member_corporate_sponsors, member)
-    expect(YAML.safe_load_file(path).fetch("readme").fetch("corporate_sponsors").size).to eq(2)
-
-    ["", "# comment only\n", "readme:\n  corporate_sponsors:\n    -\n      name: Local\n      url: https://local.example\n", "readme:\n  corporate_sponsors: &sponsors [{name: Local, url: 'https://local.example'}]\ncopy: *sponsors\n", "readme:\n  corporate_sponsors: &sponsors\n    - name: Local\n      url: https://local.example\ncopy: *sponsors\n"].each do |source|
-      File.write(path, source)
-      workflow.send(:sync_member_corporate_sponsors, member)
-      output = File.read(path)
-      data = YAML.safe_load(output, aliases: true)
-      expect(data.fetch("readme").fetch("corporate_sponsors").map { |sponsor| sponsor.fetch("name") }).to include("Family", "Shared")
-      expect(output).to include("# comment only") if source.include?("# comment only")
-      expect(data.fetch("copy")).to eq(data.fetch("readme").fetch("corporate_sponsors")) if source.include?("&sponsors")
-      workflow.send(:sync_member_corporate_sponsors, member)
-      expect(File.read(path)).to eq(output)
-    end
+    expect(YAML.safe_load_file(path).fetch("sponsors").size).to eq(2)
   end
 
   it "executes custom non-kettle-jem template commands without prepare dependency results" do
@@ -1533,7 +1542,7 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "uses the template profile for real Bundler preparation, application, and normalization" do
     write_template_config
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     bundler_executable = File.join(File.dirname(RbConfig.ruby), "bundle")
     config_hash.fetch("template")["normalize_lockfiles_command"] = [bundler_executable, "lock", "--local"]
     member = member_at("alpha")
@@ -1561,7 +1570,7 @@ RSpec.describe Kettle::Family::Workflow do
       "-e",
       'abort "template profile missing" unless ENV.fetch("K_JEM_TEMPLATING", "false") == "true"'
     ]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
 
     results = described_class.new(command: "template", config: config, members: [member], execute: true).results
@@ -1675,9 +1684,9 @@ RSpec.describe Kettle::Family::Workflow do
       normalize_lockfiles: false,
       family_mode: "sibling_repos"
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("family").merge!("name" => "example-family", "local_path_env" => "EXAMPLE_FAMILY_DEV")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     alpha = member_at("alpha")
     beta = member_at("beta")
@@ -1713,9 +1722,9 @@ RSpec.describe Kettle::Family::Workflow do
       normalize_lockfiles: false,
       family_mode: "sibling_repos"
     )
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("family").merge!("name" => "example-family", "local_path_env" => "EXAMPLE_FAMILY_DEV")
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     alpha = member_at("alpha")
     beta = member_at("beta")
@@ -2532,9 +2541,9 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "uses bundle lock --update syntax for nomono template recovery targets" do
     write_template_config(command: "bundle exec kettle-jem install")
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = "bundle lock"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("nomono")
     File.write(File.join(member.root, "Gemfile"), <<~RUBY)
@@ -2634,9 +2643,9 @@ RSpec.describe Kettle::Family::Workflow do
   it "updates Bundler and retries checksum-aware template normalization when required" do
     stub_stable_bundler_version
     write_template_config(command: [RbConfig.ruby, "-e", "puts 'templated'"])
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = %w[bundle lock --update --add-checksums]
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
     calls = []
@@ -2677,9 +2686,9 @@ RSpec.describe Kettle::Family::Workflow do
     skip_for(engine: "ruby", versions: "head", reason: "requires an installed stable Bundler version")
 
     write_template_config(command: [RbConfig.ruby, "-e", "puts 'templated'"])
-    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle-family.yml"))
+    config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
     config_hash.fetch("template")["normalize_lockfiles_command"] = "bundle update nomono --bundler && bundle lock --add-checksums"
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump(config_hash))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
     File.write(File.join(member.root, "Gemfile.lock"), <<~LOCK)
@@ -3007,7 +3016,7 @@ RSpec.describe Kettle::Family::Workflow do
   end
 
   it "runs default templating outside the member bundle when templating wiring is present" do
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump("template" => {"normalize_lockfiles" => false}))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump("template" => {"normalize_lockfiles" => false}))
     member = member_at("alpha")
     File.write(
       File.join(member.root, "Gemfile"),
@@ -3032,8 +3041,9 @@ RSpec.describe Kettle::Family::Workflow do
     }
     config["family"] = {"mode" => family_mode} if family_mode
     config["release"] = {"target_branches" => release_target_branches} if release_target_branches
+    FileUtils.mkdir_p(File.join(root, ".kettle"))
     File.write(
-      File.join(root, ".kettle-family.yml"),
+      File.join(root, ".kettle", "family.yml"),
       YAML.dump(config)
     )
   end

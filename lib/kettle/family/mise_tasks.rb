@@ -313,7 +313,8 @@ module Kettle
         return if root.empty?
 
         root = File.expand_path(root)
-        return unless File.file?(File.join(root, ".kettle-family.yml"))
+        Config.migrate!(root: root)
+        return unless File.file?(Config.config_path_for(root))
 
         root_mise = File.join(root, "mise.toml")
         return unless File.file?(root_mise)

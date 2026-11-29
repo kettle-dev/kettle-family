@@ -160,12 +160,14 @@ RSpec.describe Kettle::Family::LocalInstall do
   end
 
   def write_config(local_dependencies: [])
-    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    path = File.join(@tmpdir, ".kettle", "family.yml")
+    File.write(path, <<~YAML)
       install:
         local_dependencies:
     YAML
-    File.open(File.join(@tmpdir, ".kettle-family.yml"), "a") do |file|
-      local_dependencies.each { |path| file.puts("          - #{path}") }
+    File.open(path, "a") do |file|
+      local_dependencies.each { |dep| file.puts("          - #{dep}") }
     end
     Kettle::Family::Config.load(root: @tmpdir)
   end
