@@ -70,6 +70,7 @@ RSpec.describe Kettle::Family::Workflow do
     results = described_class.new(command: "push", config: config, members: [alpha, beta], execute: false).results
 
     expect(results.map(&:member_name).uniq).to eq(["mono/alpha"])
+    expect(results.count { |result| result.phase == "push" }).to eq(1)
   end
 
   it "uses configured commands and stops on first execution failure" do
