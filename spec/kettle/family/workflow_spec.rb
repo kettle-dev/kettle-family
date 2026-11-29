@@ -95,6 +95,45 @@ RSpec.describe Kettle::Family::Workflow do
     expect(calls.last.last).not_to include("alpha")
   end
 
+  describe "release upstream sync preflight" do
+    def release_workflow(members:, release: nil)
+      write_config(command: ["ruby", "-e", "true"])
+      File.write(File.join(@tmpdir, ".kettle-family.yml"), File.read(File.join(@tmpdir, ".kettle-family.yml")) + "release:\n#{release}") if release
+      described_class.new(command: "release", config: Kettle::Family::Config.load(root: @tmpdir), members: members, execute: true)
+    end
+
+    def labels(workflow)
+      workflow.send(:release_preflight_phases).map { |phase| phase[:label] }
+    end
+
+    it "syncs git members to their upstream before any other release preflight phase" do
+      system("git", "init", "-q", File.join(@tmpdir, "alpha"), exception: true)
+
+      expect(labels(release_workflow(members: [member_at("alpha")])).first).to eq("upstream sync")
+    end
+
+    it "skips members outside a git work tree" do
+      expect(labels(release_workflow(members: [member_at("plain")]))).not_to include("upstream sync")
+    end
+
+    it "skips branch-stack releases that sync their own target lanes" do
+      system("git", "init", "-q", File.join(@tmpdir, "alpha"), exception: true)
+      workflow = release_workflow(members: [member_at("alpha")], release: "  target_branches:\n    - main\n")
+
+      expect(labels(workflow)).not_to include("upstream sync")
+    end
+
+    it "returns only failed rebase results" do
+      system("git", "init", "-q", File.join(@tmpdir, "alpha"), exception: true)
+      workflow = release_workflow(members: [member_at("alpha")])
+      ok = Kettle::Family::CommandResult.new(member_name: "a", phase: "rebase_check", success: true)
+      failed = Kettle::Family::CommandResult.new(member_name: "b", phase: "rebase_check", success: false)
+      allow(Kettle::Family::RebaseCheck).to receive(:call).and_return([ok, failed])
+
+      expect(workflow.send(:release_preflight_rebase_results)).to eq([failed])
+    end
+  end
+
   it "uses configured commands and stops on first execution failure" do
     write_config(command: [RbConfig.ruby, "-e", "exit 3"])
     alpha = member_at("alpha")

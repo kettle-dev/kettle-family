@@ -20,6 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `release` now runs an "upstream sync" preflight phase (the existing `RebaseCheck`) first, so each checkout is rebased onto its upstream before the changelog/release-prep commit is created, instead of conflicting when `kettle-release` syncs the trunk afterward. Skipped for members outside a git work tree and for branch-stack releases (`release.target_branches` or member target branches).
 - selection: support 1-based wave slicers in `--only` (for example `--only wave1`, `--only wave2`, `--only wave1,wave3`, `--only wave1,member`, and `--only wave2,pending`), resolving against configured `release.waves` or dependency-inferred waves (#102)
 
 ### Changed

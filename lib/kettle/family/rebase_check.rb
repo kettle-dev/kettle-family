@@ -36,8 +36,9 @@ module Kettle
     class RebaseCheck
       PHASE = "rebase_check"
 
-      # Gated commands. Release is deliberately absent: branch-stack release
-      # flows sync their target lanes themselves. bupb / update-bundler are
+      # Gated commands. Release is not listed because it runs this check as its
+      # own "upstream sync" preflight phase (Workflow#release_preflight_rebase_results),
+      # skipped for branch-stack releases that sync their target lanes themselves. bupb / update-bundler are
       # absent: they are the remedy for stale bundles, and gating them could
       # deadlock the fix. sync / pull / up are absent: they ARE sync commands.
       GATED_COMMANDS = %w[bump bup template gha-sha-pins].freeze

@@ -28,6 +28,14 @@ module Kettle
         key
       end
 
+      # True when +path+ is inside a git work tree.
+      def repository?(path)
+        _stdout, _stderr, status = Open3.capture3("git", "rev-parse", "--is-inside-work-tree", chdir: File.expand_path(path.to_s))
+        status.success?
+      rescue SystemCallError
+        false
+      end
+
       # Members grouped by git root, preserving member order.
       def group(members)
         Array(members).group_by { |member| root_for(member.root) }

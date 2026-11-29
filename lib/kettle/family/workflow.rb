@@ -2321,6 +2321,7 @@ module Kettle
       end
 
       def release_preflight_phases
+        rebase_phase = release_rebase_required? ? {label: "upstream sync", method: :release_preflight_rebase_results} : nil
         maintenance_phase = {label: "pre-release maintenance", method: :release_preflight_maintenance_results} unless config.release_preflight_commands.empty?
         bump_phase = {label: "release version bump", method: :release_preflight_version_bump_results} unless release_state_results.empty?
         drift_phase = {label: "bootstrap dependency drift", method: :release_preflight_bootstrap_drift_results} unless config.release_drift_check_gems.empty?
@@ -2330,7 +2331,25 @@ module Kettle
         remote_phase = release_remote_check_required? ? {label: "git remote hygiene", method: :release_preflight_remote_results} : nil
         gha_sha_pins_phase = release_gha_sha_pins_review_required? ? {label: "GitHub Actions SHA pins", method: :release_preflight_gha_sha_pins_results} : nil
 
-        [maintenance_phase, bump_phase, drift_phase, secrets_phase, remote_phase, gha_sha_pins_phase, dirty_phase, signing_phase].compact
+        [rebase_phase, maintenance_phase, bump_phase, drift_phase, secrets_phase, remote_phase, gha_sha_pins_phase, dirty_phase, signing_phase].compact
+      end
+
+      # Release prep rewrites CHANGELOG.md, README, docs and lockfiles, so each
+      # member checkout must be at the tip of its upstream BEFORE the prep commit
+      # is made; otherwise kettle-release's late trunk sync rebases that commit
+      # onto new upstream changes and conflicts. Branch-stack releases (family
+      # or per-member target branches) sync their own lanes and are excluded.
+      def release_rebase_required?
+        !release_rebase_members.empty? && config.release_target_branches.empty?
+      end
+
+      def release_rebase_members
+        targets = config.member_release_target_branches
+        members.select { |member| Array(targets[member.name]).empty? && GitRoots.repository?(member.root) }
+      end
+
+      def release_preflight_rebase_results
+        RebaseCheck.call(config: config, members: release_rebase_members, event_tape: @event_tape).reject(&:ok?)
       end
 
       def release_remote_check_required?
