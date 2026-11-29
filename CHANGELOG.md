@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- `release`: update shared-changelog monorepo member README KLOC badges from member-scoped root `coverage/coverage.json` after `family_changelog` and include updated member READMEs in the changelog commit
-
 ### Security
+
+## [1.3.56] - 2026-11-29
+
+- TAG: [v1.3.56][1.3.56t]
+- COVERAGE: 94.08% -- 9393/9984 lines in 50 files
+- BRANCH COVERAGE: 79.21% -- 3973/5016 branches in 50 files
+- 39.88% documented
+
+### Fixed
+
+- `release`: update shared-changelog monorepo member README KLOC badges from member-scoped root `coverage/coverage.json` after `family_changelog` and include updated member READMEs in the changelog commit
 
 ## [1.3.55] - 2026-11-28
 
@@ -3648,7 +3657,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.55...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.56...HEAD
+[1.3.56]: https://github.com/kettle-dev/kettle-family/compare/v1.3.55...v1.3.56
+[1.3.56t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.56
 [1.3.55]: https://github.com/kettle-dev/kettle-family/compare/v1.3.54...v1.3.55
 [1.3.55t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.55
 [1.3.54]: https://github.com/kettle-dev/kettle-family/compare/v1.3.53...v1.3.54
