@@ -667,7 +667,9 @@ module Kettle
         target = normalized_reset_target
         runner = CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter)
         reporter = member_reporter(workflow_members)
-        workflow_members.each_with_object([]) do |member, memo|
+        reset_members = []
+        results = []
+        workflow_members.each_with_object(results) do |member, memo|
           reporter&.start_member(member, steps: 1)
           reporter&.step_started(member, "reset")
           case target
@@ -676,14 +678,33 @@ module Kettle
           else
             raise Error, "reset target #{target.inspect} is not supported"
           end
-          commit_normalized_lockfiles(branch_members: [member], runner: runner, memo: memo, reason: "reset", force: true) if memo.last&.ok?
           ok = memo.last&.ok? || false
+          reset_members << member if ok
           reporter&.step_finished(member, "reset", ok: ok)
           reporter&.finish_member(member, success: ok)
           break memo unless ok
         end
       ensure
+        commit_reset_lockfiles(reset_members, runner: runner, memo: results) if reset_members&.any?
         reporter&.finish
+      end
+
+      # Members of a monorepo share one git repository, so the reset lockfiles
+      # of every successfully reset member are committed together: one commit
+      # per git root rather than one per member.
+      def commit_reset_lockfiles(reset_members, runner:, memo:)
+        GitRoots.group(reset_members).each do |git_root, group|
+          root_member = group.first.dup.tap { |member| member.root = git_root }
+          paths = group.flat_map { |member| reset_lockfile_pathspecs(member, git_root) }
+          commit_normalized_lockfiles(branch_members: [root_member], runner: runner, memo: memo, reason: "reset", force: true, paths: paths)
+          break unless memo.last.ok?
+        end
+      end
+
+      def reset_lockfile_pathspecs(member, git_root)
+        relative = Pathname.new(File.realpath(member.root)).relative_path_from(Pathname.new(git_root)).to_s
+        prefix = (relative == ".") ? "" : "#{relative}/"
+        ["#{prefix}Gemfile.lock", "#{prefix}*.lock", "#{prefix}**/*.lock"]
       end
 
       def normalized_reset_target

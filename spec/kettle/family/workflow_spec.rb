@@ -73,6 +73,28 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results.count { |result| result.phase == "push" }).to eq(1)
   end
 
+  it "commits reset lockfiles once per git root with every member's pathspecs" do
+    write_config(command: ["ruby", "-e", "true"])
+    system("git", "init", "-q", File.join(@tmpdir, "mono"), exception: true)
+    system("git", "init", "-q", File.join(@tmpdir, "solo"), exception: true)
+    members = [member_at("mono/alpha"), member_at("mono/beta"), member_at("solo")]
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    workflow = described_class.new(command: "reset", reset_target: "Gemfile.lock", config: config, members: members, execute: true)
+    calls = []
+    runner = lambda do |member:, phase:, command:, **|
+      calls << [member.name, member.root, command.last]
+      Kettle::Family::CommandResult.new(member.name, phase, command, member.root, 0, true, "", "", 0.0)
+    end
+
+    workflow.send(:commit_reset_lockfiles, members, runner: runner, memo: [])
+
+    expect(calls.map(&:first)).to eq(%w[mono/alpha solo])
+    expect(calls.first[1]).to eq(File.realpath(File.join(@tmpdir, "mono")))
+    expect(calls.first.last).to include("alpha/Gemfile.lock", "beta/Gemfile.lock")
+    expect(calls.last.last).to include("Gemfile.lock")
+    expect(calls.last.last).not_to include("alpha")
+  end
+
   it "uses configured commands and stops on first execution failure" do
     write_config(command: [RbConfig.ruby, "-e", "exit 3"])
     alpha = member_at("alpha")

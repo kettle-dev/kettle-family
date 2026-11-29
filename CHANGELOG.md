@@ -24,6 +24,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- `reset` now commits the reset lockfiles once per git root (covering every successfully reset member) instead of making one commit per member in a monorepo.
 - `push`, `pull`, and `up` now run git once per distinct git root instead of once per member, labelling the progress row with the number of members the repo covers. The pre-command rebase preflight likewise syncs once per git root, and git root lookups are shared and memoized in `Kettle::Family::GitRoots`.
 - Moved canonical family config to `.kettle/family.yml` with one-time automatic migration (`Kettle::Family::Config.migrate!`) that moves/deletes legacy `.kettle-family.yml` and `.structuredmerge/kettle-family.yml` and extracts embedded legacy sponsor entries into `.kettle/sponsors.yml` (#99).
 - Replaced Psych splicing of member `.structuredmerge/kettle-jem.yml` during sponsor sync with slug-based merging into member `.kettle/sponsors.yml` (#99).
