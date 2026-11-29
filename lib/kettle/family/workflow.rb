@@ -3225,21 +3225,27 @@ module Kettle
         end
       end
 
+      # Runs once per distinct git root: members of a monorepo share one
+      # repository, so repeating push/pull for each would be redundant. The
+      # progress row is labelled with the number of members the repo covers.
       def git_sync_results(sync_members)
         runner = command_runner
         steps = GIT_SYNC_COMMANDS.fetch(command)
-        reporter = member_reporter(sync_members)
-        sync_members.each_with_object([]) do |member, memo|
-          reporter&.start_member(member, steps: steps.length)
+        groups = GitRoots.group(sync_members).values
+        labelled = groups.to_h { |group| [group.first.name, git_sync_report_member(group)] }
+        reporter = member_reporter(groups.map { |group| labelled.fetch(group.first.name) })
+        groups.map(&:first).each_with_object([]) do |member, memo|
+          shown = labelled.fetch(member.name)
+          reporter&.start_member(shown, steps: steps.length)
           stash = nil
           if execute && command != "push"
             status = runner.call(member: member, phase: "sync_worktree_check", command: %w[git status --porcelain=v1 -z --untracked-files=all])
             unless status.ok?
-              reporter&.step_started(member, "pull")
+              reporter&.step_started(shown, "pull")
               status.phase = "pull"
               memo << status
-              reporter&.step_finished(member, "pull", ok: false, elapsed_seconds: status.elapsed_seconds)
-              reporter&.finish_member(member, success: false)
+              reporter&.step_finished(shown, "pull", ok: false, elapsed_seconds: status.elapsed_seconds)
+              reporter&.finish_member(shown, success: false)
               break memo
             end
             unless status.stdout.empty?
@@ -3258,16 +3264,16 @@ module Kettle
                 end
               end
               unless stash
-                reporter&.finish_member(member, success: false)
+                reporter&.finish_member(shown, success: false)
                 break memo
               end
             end
           end
           member_ok = true
           steps.each do |phase, git_command|
-            reporter&.step_started(member, phase)
+            reporter&.step_started(shown, phase)
             memo << runner.call(member: member, phase: phase, command: git_command)
-            reporter&.step_finished(member, phase, ok: memo.last.ok?, elapsed_seconds: memo.last.elapsed_seconds)
+            reporter&.step_finished(shown, phase, ok: memo.last.ok?, elapsed_seconds: memo.last.elapsed_seconds)
             unless memo.last.ok?
               member_ok = false
               break
@@ -3278,11 +3284,17 @@ module Kettle
             memo << restore
             member_ok &&= restore.ok?
           end
-          reporter&.finish_member(member, success: member_ok)
+          reporter&.finish_member(shown, success: member_ok)
           break memo unless member_ok
         end
       ensure
         reporter&.finish
+      end
+
+      def git_sync_report_member(group)
+        return group.first if group.length == 1
+
+        group.first.dup.tap { |shown| shown.name = "#{group.first.name} (+#{group.length - 1} more in same repo)" }
       end
 
       def git_sync_restore_stash(member:, stash:, runner:, allow_lockfile_warning:)
@@ -4104,8 +4116,7 @@ module Kettle
       end
 
       def git_root_for(member)
-        stdout, _stderr, status = Open3.capture3("git", "rev-parse", "--show-toplevel", chdir: member.root)
-        status.success? ? stdout.strip : File.expand_path(member.root)
+        GitRoots.root_for(member.root)
       end
 
       def rediscovered_selected_members(selected_names)

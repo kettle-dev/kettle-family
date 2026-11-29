@@ -193,6 +193,7 @@ RSpec.describe Kettle::Family::RebaseCheck, :real_rebase_check do
 
       it "falls back to the kettle-rebase executable" do
         root = member_root("alpha")
+        allow(Open3).to receive(:capture3).and_call_original
         allow(Open3).to receive(:capture3).with("kettle-rebase", root).and_return(["main is up to date\n", "", instance_double(Process::Status, success?: true)])
 
         results = described_class.call(config: config, members: [member("alpha", root: root)])

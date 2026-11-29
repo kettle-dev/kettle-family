@@ -75,7 +75,7 @@ module Kettle
           reporter&.start_member(member, steps: 1)
           reporter&.step_started(member, PHASE)
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          sync = sync_by_root[member.root] ||= rebase_for(member.root)
+          sync = sync_by_root[GitRoots.root_for(member.root)] ||= rebase_for(member.root)
           result = member_result(member, sync, Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)
           reporter&.step_finished(member, PHASE, ok: result.ok?, elapsed_seconds: result.elapsed_seconds)
           reporter&.finish_member(member, success: result.ok?)

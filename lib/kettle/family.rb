@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "family/member"
+require_relative "family/git_roots"
 require_relative "family/command_result"
 require_relative "family/release_state_result"
 require_relative "family/mise_adapter"
