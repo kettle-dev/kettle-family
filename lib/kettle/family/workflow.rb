@@ -1411,7 +1411,7 @@ module Kettle
         paths = monorepo_template_worktree_changed_paths(worktree_root)
         return template_worktree_failure_result(original_member, paths, phase: "template_worktree_materialize") if paths.is_a?(String)
 
-        allowed_paths = monorepo_template_allowed_paths(original_member)
+        allowed_paths = monorepo_template_allowed_paths(original_member, base_root: worktree_root)
         invalid_paths = paths.reject { |path| monorepo_template_path_allowed?(path, relative_root, allowed_paths) }
         unless invalid_paths.empty?
           return template_worktree_failure_result(
@@ -1464,14 +1464,39 @@ module Kettle
         entry[:primary_member_state] = primary_state if allowed_paths.empty?
       end
 
-      def monorepo_template_allowed_paths(member)
+      # `base_root` is the checkout the member ran in (an isolated worktree), defaulting to the family root.
+      def monorepo_template_allowed_paths(member, base_root: nil)
         return [] unless Paths.within?(member.root, config.root) && !Paths.same?(member.root, config.root)
 
-        outputs = config.template_root_outputs
+        outputs = (config.template_root_outputs + member_declared_root_outputs(member, base_root || config.root)).uniq
         if !outputs.empty? && !config.readme_corporate_sponsors.empty?
           outputs = (outputs + [Config::SPONSORS_PATH]).uniq
         end
         outputs
+      end
+
+      # A member's Kettle Jem run lists the repository-root files it generates in
+      # `<member>/.kettle/root_outputs.yml` (`paths:` written, `removed:` deleted), so root outputs derived from
+      # the member's own workflows need no hand-kept `template.root_outputs` list. Paths that neither exist nor
+      # are tracked are dropped, because `git add` rejects unmatched pathspecs.
+      def member_declared_root_outputs(member, base_root)
+        manifest = File.join(base_root, monorepo_template_relative_root(member), Config::MEMBER_ROOT_OUTPUTS_PATH)
+        return [] unless File.file?(manifest)
+
+        data = YAML.safe_load_file(manifest, aliases: false)
+        return [] unless data.is_a?(Hash)
+
+        declared = (Array(data["paths"]) + Array(data["removed"])).map do |path|
+          config.normalize_root_output(path, Config::MEMBER_ROOT_OUTPUTS_PATH)
+        end.uniq
+        declared.select { |path| File.exist?(File.join(base_root, path)) || root_output_tracked?(base_root, path) }
+      rescue Psych::SyntaxError, Psych::DisallowedClass => error
+        raise Error, "#{manifest}: #{error.message}"
+      end
+
+      def root_output_tracked?(base_root, path)
+        paths = git_worktree_paths(base_root, ["ls-files", "-z", "--", path])
+        paths.is_a?(Array) && !paths.empty?
       end
 
       def monorepo_template_path_allowed?(path, relative_root, allowed_paths)
@@ -6793,6 +6818,8 @@ module Kettle
           memo << runner.call(
             member: member,
             phase: "commit_template",
+            # Pathspecs are family-root relative whenever root outputs are included, so git must run there.
+            chdir: allowed_paths.empty? ? member.root : config.root,
             command: [
               "sh",
               "-lc",

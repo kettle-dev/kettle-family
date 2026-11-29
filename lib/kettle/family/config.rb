@@ -12,6 +12,8 @@ module Kettle
       CANONICAL_PATH = ".kettle/family.yml"
       LEGACY_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
       SPONSORS_PATH = ".kettle/sponsors.yml"
+      # A member run declares the repository-root files it writes here (paths relative to the family root).
+      MEMBER_ROOT_OUTPUTS_PATH = ".kettle/root_outputs.yml"
       DEFAULT_PATHS = [CANONICAL_PATH].freeze
       SPONSORS_HEADER = "# kettle-sponsors configuration. Managed independently of kettle-jem.\n"
       LEGACY_SPONSOR_README_KEYS = %w[corporate_sponsors sponsor_theme sponsor_server sponsor_badges].freeze
@@ -417,16 +419,18 @@ module Kettle
       # Root paths that a nested monorepo member's Kettle Jem run may update.
       # These are explicit repository-relative output paths, never globs.
       def template_root_outputs
-        paths = Array(fetch_path("template", "root_outputs"))
-        paths.map do |path|
-          value = path.to_s
-          expanded = File.expand_path(value, root)
-          unless !value.empty? && !value.end_with?("/") && !Pathname.new(value).absolute? && Paths.within?(expanded, root) && expanded != root
-            raise Error, "template.root_outputs entries must be repository-relative paths below the family root: #{value.inspect}"
-          end
+        Array(fetch_path("template", "root_outputs")).map { |path| normalize_root_output(path, "template.root_outputs") }.uniq
+      end
 
-          Pathname.new(expanded).relative_path_from(Pathname.new(root)).to_s
-        end.uniq
+      # Validates one repository-relative root output path and returns it relative to the family root.
+      def normalize_root_output(path, source)
+        value = path.to_s
+        expanded = File.expand_path(value, root)
+        unless !value.empty? && !value.end_with?("/") && !Pathname.new(value).absolute? && Paths.within?(expanded, root) && expanded != root
+          raise Error, "#{source} entries must be repository-relative paths below the family root: #{value.inspect}"
+        end
+
+        Pathname.new(expanded).relative_path_from(Pathname.new(root)).to_s
       end
 
       # Additional local dependency selectors used by the generated

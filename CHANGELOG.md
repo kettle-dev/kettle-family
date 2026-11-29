@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Monorepo template runs now honor repository-root outputs that a member declares in `<member>/.kettle/root_outputs.yml` (`paths:` written, `removed:` deleted), in addition to the configured `template.root_outputs`, so root files a member generates (for example kettle-jem workflow wrappers) are committed or materialized without a hand-kept list. Paths are validated like `template.root_outputs` entries and unmatched ones are ignored
+
 ### Changed
 
 - [kc] kettle-jem/prepare: updated 10 project files since the last release:
@@ -36,6 +38,8 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Removed
 
 ### Fixed
+
+- The monorepo `commit_template` step now runs `git` from the family root when root outputs are part of the commit; its repository-root-relative pathspecs matched nothing when `git` ran from the member directory, so root outputs were never committed
 
 ### Security
 

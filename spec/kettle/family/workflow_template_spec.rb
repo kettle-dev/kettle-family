@@ -539,6 +539,67 @@ RSpec.describe Kettle::Family::Workflow do
     expect(File.exist?(File.join(member.root, "member-output.txt"))).to be(false)
   end
 
+  describe "member-declared root outputs" do
+    let(:executable_source) do
+      <<~RUBY
+        require "fileutils"
+        Dir.chdir(`git rev-parse --show-toplevel`.strip)
+        FileUtils.mkdir_p(".github/workflows")
+        File.write(".github/workflows/ruby--heads.yml", "workflow\\n")
+        File.write(".github/workflows/unrelated.yml", "unsafe\\n") if ENV["WRITE_UNRELATED"]
+        FileUtils.mkdir_p("packages/ruby/.kettle")
+        File.write("packages/ruby/.kettle/root_outputs.yml", { "paths" => [".github/workflows/ruby--heads.yml"], "removed" => [] }.to_yaml)
+        File.write("packages/ruby/member-output.txt", "member\\n")
+      RUBY
+    end
+
+    def prepare_member_declared_run(extra_template: {})
+      member = member_at("packages/ruby")
+      File.write(File.join(member.root, "marker"), "member\n")
+      executable = File.join(@tmpdir, "bin", "kettle-jem")
+      FileUtils.mkdir_p(File.dirname(executable))
+      File.write(executable, "require \"yaml\"\n#{executable_source}")
+      FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+      File.write(File.join(@tmpdir, ".kettle", "family.yml"), {
+        "family" => {"mode" => "monorepo"},
+        "members" => {"roots" => ["packages/ruby"]},
+        "template" => {"command" => [RbConfig.ruby, executable], "normalize_lockfiles" => false}.merge(extra_template)
+      }.to_yaml)
+      initialize_git_repo(@tmpdir, branches: [])
+      member
+    end
+
+    it "commits root files a member run declares, without a hand-kept root_outputs list" do
+      member = prepare_member_declared_run
+      config = Kettle::Family::Config.load(root: @tmpdir)
+
+      results = described_class.new(command: "template", config: config, members: [member], execute: true).results
+
+      expect(results).to all(be_ok), results.map { |result| [result.phase, result.stderr, result.stdout] }.inspect
+      expect(git_output(@tmpdir, "ls-files", ".github/workflows/ruby--heads.yml").strip).to eq(".github/workflows/ruby--heads.yml")
+      expect(git_output(@tmpdir, "status", "--short")).to eq("")
+    end
+
+    it "materializes declared root files from an isolated worktree but still rejects undeclared ones" do
+      member = prepare_member_declared_run(extra_template: {"root_outputs" => ["unused-output.txt"]})
+      config = Kettle::Family::Config.load(root: @tmpdir)
+
+      results = described_class.new(command: "template", config: config, members: [member], execute: true, commit: false).results
+
+      expect(results).to all(be_ok), results.map { |result| [result.phase, result.stderr, result.stdout] }.inspect
+      expect(File.read(File.join(@tmpdir, ".github/workflows/ruby--heads.yml"))).to eq("workflow\n")
+
+      ENV["WRITE_UNRELATED"] = "1"
+      FileUtils.rm_rf(File.join(@tmpdir, ".github"))
+      git_output(@tmpdir, "checkout", "--", ".")
+      failing = described_class.new(command: "template", config: config, members: [member], execute: true, commit: false).results
+      expect(failing.any? { |result| !result.ok? }).to be(true)
+      expect(File.exist?(File.join(@tmpdir, ".github/workflows/unrelated.yml"))).to be(false)
+    ensure
+      ENV.delete("WRITE_UNRELATED")
+    end
+  end
+
   it "seeds and materializes sponsors for nested monorepo root outputs" do
     member = member_at("packages/ruby")
     File.write(File.join(member.root, "marker"), "member\n")
