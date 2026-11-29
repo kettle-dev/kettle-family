@@ -138,7 +138,7 @@ configuration, create their own GitHub Release through <code>kettle-release</cod
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-9.984-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-10.104-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>
@@ -268,14 +268,19 @@ not covered by the generated CI or Appraisal matrix.</p>
 
 <h2 id="️-configuration">⚙️ Configuration</h2>
 
-<p><code>kettle-family</code> reads <code>.kettle-family.yml</code> from the family root by default.<br>
-Use <code>--config PATH</code> to load a different file.</p>
+<p><code>kettle-family</code> reads <code>.kettle/family.yml</code> from the family root by default<br>
+(legacy <code>.kettle-family.yml</code> and <code>.structuredmerge/kettle-family.yml</code> files are<br>
+migrated automatically on load and removed). Use <code>--config PATH</code> to load a<br>
+different file.</p>
 
-<p>Family <code>readme.corporate_sponsors</code> entries are seeded into each member’s<br>
-<code>.structuredmerge/kettle-jem.yml</code> when running <code>kettle-family template</code> with<br>
-kettle-jem. Entries are matched by name: existing member entries take precedence,<br>
-and member-only sponsors are retained. Edit the member file to change an<br>
-existing sponsor; standalone kettle-jem runs use that file too.</p>
+<p>Family sponsors live in <code>.kettle/sponsors.yml</code> at the family root (any legacy<br>
+embedded <code>readme.corporate_sponsors</code> entries in <code>.kettle-family.yml</code> are<br>
+extracted there automatically during migration) and are seeded into each<br>
+member’s <code>.kettle/sponsors.yml</code> when running <code>kettle-family template</code> with<br>
+<code>kettle-jem</code>. Entries are matched by slug: existing member entries take<br>
+precedence, and member-only sponsors are retained. Edit the member<br>
+<code>.kettle/sponsors.yml</code> to customize a sponsor for a single repo; standalone<br>
+<code>kettle-jem</code> and <code>kettle-sponsors</code> runs read that file too.</p>
 
 <p>Member discovery is recursive under the family member search roots. Discovery<br>
 skips gemspecs ignored by git and any configured <code>members.exclude</code> glob patterns<br>
@@ -871,6 +876,44 @@ kettle-family release --execute --only unreleased,pending
     </tr>
   </tbody>
 </table>
+
+<p>Use 1-based wave slicers (<code>wave1</code>, <code>wave2</code>, …) with <code>--only</code> to select members<br>
+by their family wave (from configured <code>release.waves</code> when present, or inferred<br>
+from dependencies otherwise). <code>--only</code> follows one uniform rule across every<br>
+command (<code>plan</code>, <code>release-state</code>, <code>test</code>, <code>template</code>, <code>bump</code>, <code>release</code>, etc.):</p>
+
+<ul>
+  <li>
+<strong>Membership selectors (<code>waveN</code> and member names) are additive (union / OR):</strong>
+    <ul>
+      <li>
+<code>--only wave1,wave3</code> selects all members in wave 1 or wave 3 (in family order).</li>
+      <li>
+<code>--only wave1,alpha</code> adds <code>alpha</code> to wave 1 (if <code>alpha</code> is already in wave 1,<br>
+it is a no-op; it never narrows wave 1 down to <code>alpha</code>).</li>
+    </ul>
+  </li>
+  <li>
+<strong>Release-state tokens (<code>unreleased</code>, <code>prepared</code>, <code>pending</code>, <code>bump</code>) are<br>
+filters (intersection / AND)</strong> applied to the selected set:
+    <ul>
+      <li>
+<code>--only wave2,pending</code> selects only the <code>pending</code> members in wave 2, in every<br>
+command (not only <code>release</code>).</li>
+      <li>
+<code>--only wave1,wave2,unreleased,pending</code> selects members in wave 1 or wave 2<br>
+that are both <code>unreleased</code> and <code>pending</code>.</li>
+      <li>Release-state tokens still cannot be combined with individual member names<br>
+(for example <code>--only pending,alpha</code> is rejected).</li>
+    </ul>
+  </li>
+</ul>
+
+<pre class="code language-console"><code class="language-console">kettle-family plan --only wave1
+kettle-family test --execute --only wave1,wave3
+kettle-family test --execute --only wave1,kettle-jem
+kettle-family release --execute --only wave2,pending
+</code></pre>
 
 <p>When <code>--only</code> is omitted, <code>kettle-family bump</code> defaults to <code>--only bump</code> and<br>
 <code>kettle-family release</code> defaults to <code>--only pending</code>.</p>

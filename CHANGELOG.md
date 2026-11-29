@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.57] - 2026-11-29
+
+- TAG: [v1.3.57][1.3.57t]
+- COVERAGE: 94.26% -- 9524/10104 lines in 50 files
+- BRANCH COVERAGE: 79.34% -- 4021/5068 branches in 50 files
+- 39.13% documented
+
+### Added
+
 - `release` now runs an "upstream sync" preflight phase (the existing `RebaseCheck`) first, so each checkout is rebased onto its upstream before the changelog/release-prep commit is created, instead of conflicting when `kettle-release` syncs the trunk afterward. Skipped for members outside a git work tree and for branch-stack releases (`release.target_branches` or member target branches).
 - selection: support 1-based wave slicers in `--only` (for example `--only wave1`, `--only wave2`, `--only wave1,wave3`, `--only wave1,member`, and `--only wave2,pending`), resolving against configured `release.waves` or dependency-inferred waves (#102)
 
@@ -30,15 +49,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Moved canonical family config to `.kettle/family.yml` with one-time automatic migration (`Kettle::Family::Config.migrate!`) that moves/deletes legacy `.kettle-family.yml` and `.structuredmerge/kettle-family.yml` and extracts embedded legacy sponsor entries into `.kettle/sponsors.yml` (#99).
 - Replaced Psych splicing of member `.structuredmerge/kettle-jem.yml` during sponsor sync with slug-based merging into member `.kettle/sponsors.yml` (#99).
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Fixed sponsor propagation into member repos to emit canonical `target_href` and `logo` fields in `.kettle/sponsors.yml` (#99).
-
-### Security
 
 ## [1.3.56] - 2026-11-29
 
@@ -3667,7 +3680,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.56...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.57...HEAD
+[1.3.57]: https://github.com/kettle-dev/kettle-family/compare/v1.3.56...v1.3.57
+[1.3.57t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.57
 [1.3.56]: https://github.com/kettle-dev/kettle-family/compare/v1.3.55...v1.3.56
 [1.3.56t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.56
 [1.3.55]: https://github.com/kettle-dev/kettle-family/compare/v1.3.54...v1.3.55
