@@ -2299,7 +2299,7 @@ RSpec.describe Kettle::Family::Workflow do
 
     release_command = results.find { |result| result.phase == "release_build" }.command
     expected_release_tokens = [
-      "KETTLE_FAMILY_CONFIG=#{File.join(@tmpdir, ".kettle-family.yml")}",
+      "KETTLE_FAMILY_CONFIG=#{File.join(@tmpdir, ".kettle", "family.yml")}",
       "BUNDLE_QUIET=true",
       "BUNDLE_DEBUG=false",
       "BUNDLER_DEBUG=false",
@@ -2693,7 +2693,7 @@ RSpec.describe Kettle::Family::Workflow do
     end
     expect(results.first.command).to include(
       "#{family_local_env_name}=false",
-      "KETTLE_FAMILY_CONFIG=#{File.join(@tmpdir, ".kettle-family.yml")}"
+      "KETTLE_FAMILY_CONFIG=#{File.join(@tmpdir, ".kettle", "family.yml")}"
     )
     expect(results.first.command).not_to include("#{family_local_env_name}=#{@tmpdir}")
     expect(results.first.command.last(4)).to eq(%w[bundle update nomono --bundler])

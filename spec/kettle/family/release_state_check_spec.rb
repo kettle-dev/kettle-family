@@ -865,7 +865,8 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
     run_git(repo, "add", ".")
     run_git(repo, "commit", "--quiet", "-m", "Initial")
     run_git(repo, "switch", "--quiet", "-c", "branch-stack-config")
-    File.write(File.join(member_root, ".kettle-family.yml"), <<~YAML)
+    FileUtils.mkdir_p(File.join(member_root, ".kettle"))
+    File.write(File.join(member_root, ".kettle", "family.yml"), <<~YAML)
       release:
         target_branches:
           - r1
@@ -881,7 +882,7 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
 
     member_config = check.send(:member_local_release_config, member)
 
-    expect(member_config.path).to eq("branch-stack-config:alpha/.kettle-family.yml")
+    expect(member_config.path).to eq("branch-stack-config:alpha/.kettle/family.yml")
     expect(member_config.release_target_branches).to eq(%w[r1 r2])
   end
 

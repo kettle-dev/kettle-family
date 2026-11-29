@@ -303,7 +303,8 @@ module Kettle
             return 1
           end
 
-          if File.file?(File.join(root, ".kettle-family.yml"))
+          Kettle::Family::Config.migrate!(root: root)
+          if File.file?(Kettle::Family::Config.config_path_for(root))
             Kettle::Family::MiseTasks.materialize_managed_suite(
               context: {project_root: root}, task_file_name: task_file_name
             )

@@ -417,4 +417,32 @@ RSpec.describe Kettle::Family::Config do
     expect(config.release_family_changelog?).to be(true)
     expect(config.release_family_changelog_command).to eq("bundle exec kettle-changelog")
   end
+
+  it "migrates legacy .kettle-family.yml and embedded sponsors to .kettle/family.yml and .kettle/sponsors.yml once and removes legacy paths" do
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+      # family comment preserved
+      family:
+        name: demo-family
+      readme:
+        corporate_sponsors:
+          - name: Acme Corp
+            url: https://acme.example
+            img_src: docs/images/acme.svg
+            kind: compute
+    YAML
+    FileUtils.mkdir_p(File.join(@tmpdir, ".structuredmerge"))
+    File.write(File.join(@tmpdir, ".structuredmerge", "kettle-family.yml"), "family:\n  name: stale\n")
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.family_name).to eq("demo-family")
+    expect(config.path).to eq(File.join(@tmpdir, ".kettle", "family.yml"))
+    expect(File).not_to exist(File.join(@tmpdir, ".kettle-family.yml"))
+    expect(File).not_to exist(File.join(@tmpdir, ".structuredmerge", "kettle-family.yml"))
+    expect(File.read(config.path)).to include("# family comment preserved")
+    expect(File.read(config.path)).not_to include("corporate_sponsors")
+    expect(config.readme_corporate_sponsors).to eq([
+      {"name" => "Acme Corp", "target_href" => "https://acme.example", "logo" => "docs/images/acme.svg", "kind" => "compute"}
+    ])
+  end
 end
