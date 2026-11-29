@@ -290,6 +290,89 @@ RSpec.describe Kettle::Family::Selection do
     expect { selection.apply }.to raise_error(Kettle::Family::Error, /selection is empty/)
   end
 
+  describe "wave slicers in --only" do
+    def dep_member(name, dependencies: [])
+      Kettle::Family::Member.new(name: name, root: name, gemspec_path: "#{name}.gemspec", version: "1.0.0", dependencies: dependencies)
+    end
+
+    let(:alpha) { dep_member("alpha") }
+    let(:beta) { dep_member("beta", dependencies: ["alpha"]) }
+    let(:gamma) { dep_member("gamma", dependencies: ["alpha"]) }
+    let(:delta) { dep_member("delta", dependencies: ["beta"]) }
+    let(:family) { [alpha, beta, gamma, delta] }
+
+    it "selects a single wave from inferred dependency waves" do
+      selection = described_class.new(members: family)
+
+      expect(selection.apply(only: "wave1").map(&:name)).to eq(["alpha"])
+      expect(selection.apply(only: "wave2").map(&:name)).to eq(%w[beta gamma])
+      expect(selection.apply(only: "wave3").map(&:name)).to eq(["delta"])
+    end
+
+    it "selects multiple waves as a union in family order" do
+      selection = described_class.new(members: family)
+
+      expect(selection.apply(only: "wave3,wave1").map(&:name)).to eq(%w[alpha delta])
+      expect(selection.apply(only: "WAVE1, wave-3").map(&:name)).to eq(%w[alpha delta])
+    end
+
+    it "uses explicitly passed waves (e.g. configured release.waves) when provided" do
+      configured = [[alpha, gamma], [beta], [delta]]
+      selection = described_class.new(members: family, waves: configured)
+
+      expect(selection.apply(only: "wave1").map(&:name)).to eq(%w[alpha gamma])
+      expect(selection.apply(only: "wave2,wave3").map(&:name)).to eq(%w[beta delta])
+    end
+
+    it "combines wave slicers with explicit member names additively and respects --exclude" do
+      selection = described_class.new(members: family)
+
+      # Member outside the wave is added to the wave's members.
+      expect(selection.apply(only: "wave1,delta").map(&:name)).to eq(%w[alpha delta])
+      # Member already in the wave is a no-op (never narrows the wave).
+      expect(selection.apply(only: "wave2,beta").map(&:name)).to eq(%w[beta gamma])
+      expect(selection.apply(only: "wave2", exclude: "gamma").map(&:name)).to eq(["beta"])
+    end
+
+    it "intersects wave slicers with release-state tokens" do
+      results = [
+        release_state("alpha", "pending_release" => true),
+        release_state("beta", "pending_release" => true),
+        release_state("gamma", "pending_release" => false),
+        release_state("delta", "pending_release" => true)
+      ]
+      selection = described_class.new(members: family, release_state_results: results)
+
+      expect(selection.apply(only: "wave2,pending").map(&:name)).to eq(["beta"])
+      expect(selection.apply(only: "pending,wave1,wave2").map(&:name)).to eq(%w[alpha beta])
+    end
+
+    it "still rejects mixing release-state tokens with plain member names alongside waves" do
+      selection = described_class.new(members: family, release_state_results: [])
+
+      expect { selection.apply(only: "wave1,pending,delta") }
+        .to raise_error(Kettle::Family::Error, /cannot be combined with member names: delta/)
+    end
+
+    it "rejects wave0 and out-of-range wave numbers clearly" do
+      selection = described_class.new(members: family)
+
+      expect { selection.apply(only: "wave0") }
+        .to raise_error(Kettle::Family::Error, /invalid wave selector "wave0"; wave numbers start at 1/)
+      expect { selection.apply(only: "wave4") }
+        .to raise_error(Kettle::Family::Error, /unknown wave selector\(s\): wave4 \(available: wave1..wave3\)/)
+      expect { selection.apply(only: "wave1,wave9") }
+        .to raise_error(Kettle::Family::Error, /unknown wave selector\(s\): wave9 \(available: wave1..wave3\)/)
+    end
+
+    it "reports no waves available when wave list is empty" do
+      selection = described_class.new(members: family, waves: [])
+
+      expect { selection.apply(only: "wave1") }
+        .to raise_error(Kettle::Family::Error, /unknown wave selector\(s\): wave1 \(no waves available\)/)
+    end
+  end
+
   def release_state(member_name, state, options = {})
     Kettle::Family::ReleaseStateResult.new(
       member_name: member_name,

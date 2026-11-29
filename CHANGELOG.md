@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- selection: support 1-based wave slicers in `--only` (for example `--only wave1`, `--only wave2`, `--only wave1,wave3`, `--only wave1,member`, and `--only wave2,pending`), resolving against configured `release.waves` or dependency-inferred waves (#102)
+
 ### Changed
 
 - Moved canonical family config to `.kettle/family.yml` with one-time automatic migration (`Kettle::Family::Config.migrate!`) that moves/deletes legacy `.kettle-family.yml` and `.structuredmerge/kettle-family.yml` and extracts embedded legacy sponsor entries into `.kettle/sponsors.yml` (#99).
