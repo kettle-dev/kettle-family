@@ -539,6 +539,152 @@ RSpec.describe Kettle::Family::Workflow do
     expect(workflow).to have_received(:finalize_monorepo_release_wave).with([alpha])
   end
 
+  describe "central probe dispatcher" do
+    def dispatcher_workflow(**options)
+      write_release_config(publish_command: "bundle exec kettle-release")
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      alpha = ready_member("alpha")
+      beta = ready_member("beta")
+      described_class.new(command: "release", config: config, members: [alpha, beta], family_members: [alpha, beta], jobs: 2, **options)
+    end
+
+    it "serves children through one dispatcher for the duration of a publishing run and cleans up" do
+      stub_env("KETTLE_DEV_RELEASE_PROBE_MODE" => nil)
+      workflow = dispatcher_workflow(execute: true, publish: true)
+      skip "needs a kettle-dev that ships the probe dispatcher" unless workflow.send(:probe_dispatch_available?)
+
+      seen = nil
+      workflow.send(:with_probe_dispatcher) do
+        seen = workflow.instance_variable_get(:@probe_dispatch_dir)
+        expect(File.directory?(seen)).to be(true)
+      end
+      expect(File.exist?(seen)).to be(false)
+      expect(workflow.instance_variable_get(:@probe_dispatcher)).to be_nil
+    end
+
+    it "does not start for dry runs or when the legacy install probe is selected" do
+      stub_env("KETTLE_DEV_RELEASE_PROBE_MODE" => nil)
+      expect(dispatcher_workflow(execute: false, publish: true).send(:probe_dispatcher_enabled?)).to be(false)
+      stub_env("KETTLE_DEV_RELEASE_PROBE_MODE" => "install")
+      expect(dispatcher_workflow(execute: true, publish: true).send(:probe_dispatcher_enabled?)).to be(false)
+    end
+  end
+
+  describe "dependency-driven release scheduling" do
+    let(:ok) { ->(member, phase) { Kettle::Family::CommandResult.new(member.name, phase, ["internal"], member.root, 0, true, "", "", 0.0, false, nil) } }
+    let(:bad) { ->(member, phase) { Kettle::Family::CommandResult.new(member.name, phase, ["internal"], member.root, 1, false, "", "boom", 0.0, false, "boom") } }
+
+    before { stub_env("KETTLE_FAMILY_RELEASE_SCHEDULER" => "dependency") }
+
+    def scheduler_workflow(members, waves, jobs: 3)
+      write_release_config(publish_command: "bundle exec kettle-release", family: {"name" => "example", "mode" => "monorepo"}, release_waves: waves)
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      described_class.new(command: "release", config: config, members: members, family_members: members, execute: true, publish: true, jobs: jobs).tap do |workflow|
+        allow(workflow).to receive_messages(start_release_progress: nil, aggregate_release_member?: true)
+        allow(workflow).to receive(:append_dependency_floor_results)
+      end
+    end
+
+    it "gates only on dependencies in earlier waves" do
+      alpha = ready_member("alpha")
+      beta = ready_member("beta")
+      gamma = ready_member("gamma", dependencies: %w[alpha beta], release_dependencies: %w[alpha beta late])
+      late = ready_member("late", dependencies: %w[gamma])
+      workflow = scheduler_workflow([alpha, beta, gamma, late], [%w[alpha beta], %w[gamma], %w[late]])
+
+      gates = workflow.send(:dependency_gates, workflow.send(:release_waves, [alpha, beta, gamma, late]))
+
+      expect(gates).to eq("alpha" => [], "beta" => [], "gamma" => %w[alpha beta], "late" => %w[gamma])
+    end
+
+    it "starts a dependent as soon as its own dependencies finish, without waiting for the rest of the wave" do
+      alpha = ready_member("alpha")
+      beta = ready_member("beta")
+      gamma = ready_member("gamma", dependencies: %w[alpha])
+      workflow = scheduler_workflow([alpha, beta, gamma], [%w[alpha beta], %w[gamma]])
+      beta_release = Queue.new
+      gamma_started = Queue.new
+      order = Queue.new
+      allow(workflow).to receive(:run_monorepo_release_wave) do |members, **|
+        name = members.first.name
+        order << "start #{name}"
+        if name == "beta"
+          gamma_started.pop # beta only finishes once gamma has started
+        elsif name == "gamma"
+          gamma_started << true
+        end
+        [[ok.call(members.first, "release_publish")]]
+      end
+      allow(workflow).to receive(:finalize_monorepo_release_wave) { |members| [ok.call(members.first, "release_finalize")] }
+
+      results = Timeout.timeout(10) { workflow.send(:parallel_monorepo_release_member_results, [alpha, beta, gamma], []) }
+
+      expect(results.select { |result| result.phase == "release_publish" }.map(&:member_name)).to contain_exactly("alpha", "beta", "gamma")
+      expect(results).to all(be_ok)
+      expect(beta_release).to be_empty
+    end
+
+    it "never starts a member before its dependencies are released" do
+      alpha = ready_member("alpha")
+      gamma = ready_member("gamma", dependencies: %w[alpha])
+      workflow = scheduler_workflow([alpha, gamma], [%w[alpha], %w[gamma]])
+      released = []
+      allow(workflow).to receive(:run_monorepo_release_wave) do |members, **|
+        name = members.first.name
+        expect(released).to include("alpha") if name == "gamma"
+        [[ok.call(members.first, "release_publish")]]
+      end
+      allow(workflow).to receive(:finalize_monorepo_release_wave) do |members|
+        released << members.first.name
+        [ok.call(members.first, "release_finalize")]
+      end
+
+      results = workflow.send(:parallel_monorepo_release_member_results, [alpha, gamma], [])
+
+      expect(released).to eq(%w[alpha gamma])
+      expect(results).to all(be_ok)
+    end
+
+    it "finalizes what published, starts nothing new, and reports the failure" do
+      alpha = ready_member("alpha")
+      beta = ready_member("beta")
+      gamma = ready_member("gamma", dependencies: %w[alpha beta])
+      workflow = scheduler_workflow([alpha, beta, gamma], [%w[alpha beta], %w[gamma]])
+      allow(workflow).to receive(:run_monorepo_release_wave) do |members, **|
+        member = members.first
+        [[(member.name == "beta") ? bad.call(member, "release_publish") : ok.call(member, "release_publish")]]
+      end
+      allow(workflow).to receive(:finalize_monorepo_release_wave) { |members| [ok.call(members.first, "release_finalize")] }
+
+      results = workflow.send(:parallel_monorepo_release_member_results, [alpha, beta, gamma], [])
+
+      expect(results.reject(&:ok?).map(&:member_name)).to eq(["beta"])
+      expect(workflow).to have_received(:finalize_monorepo_release_wave).with([alpha])
+      expect(workflow).not_to have_received(:run_monorepo_release_wave).with([gamma], anything)
+    end
+
+    it "reports unsatisfiable gates instead of hanging" do
+      alpha = ready_member("alpha")
+      gamma = ready_member("gamma", dependencies: %w[alpha])
+      workflow = scheduler_workflow([alpha, gamma], [%w[alpha], %w[gamma]])
+      allow(workflow).to receive_messages(
+        run_monorepo_release_wave: [[ok.call(alpha, "release_publish")]],
+        finalize_monorepo_release_wave: [bad.call(alpha, "release_finalize")]
+      )
+
+      results = Timeout.timeout(10) { workflow.send(:parallel_monorepo_release_member_results, [alpha, gamma], []) }
+
+      expect(results.reject(&:ok?)).not_to be_empty
+    end
+
+    it "keeps the wave barrier unless the dependency scheduler is selected" do
+      stub_env("KETTLE_FAMILY_RELEASE_SCHEDULER" => nil)
+      alpha = ready_member("alpha")
+      workflow = scheduler_workflow([alpha], [%w[alpha]])
+      expect(workflow.send(:release_scheduler)).to eq("waves")
+    end
+  end
+
   it "updates the shared release after each finalized member and propagates upload failure" do
     write_release_config(publish_command: "bundle exec kettle-release", family: {"name" => "example", "mode" => "monorepo"})
     config = Kettle::Family::Config.load(root: @tmpdir)

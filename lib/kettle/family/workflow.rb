@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "monitor"
 require "io/console"
 require "fileutils"
 require "digest"
@@ -215,6 +216,7 @@ module Kettle
         @secrets_provider = secrets_provider || Secrets::Provider.new
         @mise_adapter = mise_adapter || Kettle::Family.mise_adapter
         @jobs = jobs
+        @main_checkout_lock = Monitor.new
         @progress_io = progress_io
         @reset_target = reset_target
         @bup_args = bup_args
@@ -2740,6 +2742,51 @@ module Kettle
       end
 
       def release_member_results(release_members, include_family_changelog: false)
+        with_probe_dispatcher do
+          release_member_results_without_dispatcher(release_members, include_family_changelog: include_family_changelog)
+        end
+      end
+
+      # One central poll dispatcher per release run. Every member's kettle-release
+      # child asks it "is <gem> <version> visible on the mirror yet" through a
+      # directory of small files, instead of each child running its own polling
+      # loop. Registry traffic then comes from one schedule, and the children
+      # only sleep. Children fall back to local polling when it is absent.
+      def with_probe_dispatcher
+        return yield unless probe_dispatcher_enabled?
+
+        @probe_dispatch_dir = File.join(config.root, "tmp", "kettle-family", "probe-dispatch-#{Process.pid}")
+        poller = Kettle::Dev::RegistryAvailability::Poller.new(
+          source: Kettle::Dev::ReleaseCLI::RELEASE_VALIDATION_SOURCE,
+          upstream: Kettle::Dev::ReleaseCLI::RELEASE_UPSTREAM_SOURCE,
+          timeout: Integer(ENV.fetch("KETTLE_DEV_RELEASE_PROBE_TIMEOUT", "").to_s, exception: false)&.then { |value| value.positive? ? value : nil } ||
+            Kettle::Dev::RegistryAvailability::Poller::DEFAULT_TIMEOUT_SECONDS
+        )
+        @probe_dispatcher = Kettle::Dev::ProbeDispatch::Server.new(dir: @probe_dispatch_dir, poller: poller).start
+        yield
+      ensure
+        @probe_dispatcher&.stop
+        @probe_dispatcher = nil
+        FileUtils.rm_rf(@probe_dispatch_dir) if @probe_dispatch_dir
+        @probe_dispatch_dir = nil
+      end
+
+      def probe_dispatcher_enabled?
+        execute && publish &&
+          ENV.fetch("KETTLE_DEV_RELEASE_PROBE_MODE", "index").to_s.strip.downcase != "install" &&
+          release_jobs(members) > 1 &&
+          probe_dispatch_available?
+      end
+
+      # A released kettle-dev that predates the dispatcher simply keeps
+      # polling inside each child.
+      def probe_dispatch_available?
+        [Kettle::Dev::ProbeDispatch, Kettle::Dev::RegistryAvailability, Kettle::Dev::ReleaseCLI::RELEASE_VALIDATION_SOURCE].all?
+      rescue NameError, LoadError
+        false
+      end
+
+      def release_member_results_without_dispatcher(release_members, include_family_changelog: false)
         runner = release_command_runner
         results = []
         @release_completed_member_names = []
@@ -2933,6 +2980,8 @@ module Kettle
       end
 
       def parallel_monorepo_release_member_results(release_members, initial_results)
+        return dependency_monorepo_release_member_results(release_members, initial_results) if release_scheduler == "dependency"
+
         results = initial_results.dup
         completed_members = []
         @release_completed_member_names = []
@@ -2977,6 +3026,128 @@ module Kettle
         results
       end
 
+      # "waves" (default) keeps a hard barrier between waves. "dependency"
+      # keeps the same waves as structure and priority, but lets a member
+      # start as soon as every selected dependency in an EARLIER wave has been
+      # released, instead of waiting for the rest of its predecessors' waves.
+      # Dependencies in the same or a later wave are ignored on purpose: that
+      # is how configured waves break dependency cycles.
+      def release_scheduler
+        value = ENV.fetch("KETTLE_FAMILY_RELEASE_SCHEDULER", "").to_s.strip.downcase
+        value = config.release_scheduler if value.empty?
+        (value == "dependency") ? "dependency" : "waves"
+      end
+
+      # Git operations on the shared primary checkout (worktree add/remove,
+      # dependency-floor commits, tag, finalize, shared push) are serialized
+      # on this lock. Publishing from isolated worktrees, which is where the
+      # time goes, is not.
+      attr_reader :main_checkout_lock
+
+      def dependency_gates(waves)
+        wave_index = {}
+        waves.each_with_index { |wave, index| wave.each { |member| wave_index[member.name] = index } }
+        waves.flatten.to_h do |member|
+          gates = release_dependency_names(member).select do |dependency|
+            wave_index.key?(dependency) && wave_index.fetch(dependency) < wave_index.fetch(member.name)
+          end
+          [member.name, gates.uniq]
+        end
+      end
+
+      def dependency_monorepo_release_member_results(release_members, initial_results)
+        results = initial_results.dup
+        waves = release_waves(release_members)
+        waves.each_with_index { |wave, index| results << release_wave_result(wave, index: index, total: waves.length) }
+        ordered = waves.flatten
+        gates = dependency_gates(waves)
+        pending = ordered.dup
+        running = 0
+        stopped = false
+        @release_completed_member_names = []
+        completed_members = []
+        mutex = Mutex.new
+        wakeup = ConditionVariable.new
+        release_progress = start_release_progress(release_members)
+        @release_progress = release_progress
+        begin
+          Array.new(release_jobs(release_members)) do
+            Thread.new do # rubocop:disable ThreadSafety/NewThread -- members whose dependencies are released publish concurrently.
+              loop do
+                member = mutex.synchronize do
+                  found = nil
+                  until found
+                    break if stopped || pending.empty?
+
+                    found = pending.find { |candidate| gates.fetch(candidate.name).all? { |name| @release_completed_member_names.include?(name) } }
+                    if found
+                      pending.delete(found)
+                      running += 1
+                    elsif running.zero?
+                      stopped = true # nothing runnable and nothing in flight: unsatisfiable gates
+                    else
+                      wakeup.wait(mutex)
+                    end
+                  end
+                  found
+                end
+                break unless member
+
+                member_results = begin
+                  release_member_when_ready(member, completed_members: mutex.synchronize { completed_members.dup }, gates: gates)
+                rescue => error
+                  [release_worker_error_result(member, error)]
+                end
+                mutex.synchronize do
+                  results.concat(member_results.flatten)
+                  if member_results.flatten.all?(&:ok?)
+                    @release_completed_member_names << member.name
+                    completed_members << member
+                  else
+                    stopped = true
+                  end
+                  running -= 1
+                  wakeup.broadcast
+                end
+              end
+              mutex.synchronize { wakeup.broadcast }
+            end
+          end.each(&:join)
+          unless pending.empty? || results.any? { |result| !result.ok? }
+            results << release_worker_error_result(
+              pending.first,
+              Error.new("release dependency scheduling stalled; unreleased: #{pending.map(&:name).join(", ")}")
+            )
+          end
+        ensure
+          emit_release_progress_summary(results, progress: release_progress)
+          @release_progress = nil
+        end
+        results
+      end
+
+      # One member's whole lifecycle once its gates are open: reconcile its
+      # dependency floors (primary checkout), publish from an isolated
+      # worktree, then finalize (primary checkout) so a published gem is never
+      # left without its tag and GitHub assets even if a sibling fails.
+      def release_member_when_ready(member, completed_members:, gates:)
+        released_dependencies = completed_members.select { |done| gates.fetch(member.name).include?(done.name) }
+        floor_results = []
+        main_checkout_lock.synchronize do
+          append_dependency_floor_results(released_members: released_dependencies, dependent_members: [member], runner: release_command_runner, memo: floor_results)
+        end
+        return floor_results unless floor_results.all?(&:ok?)
+
+        unless aggregate_release_member?(member)
+          return floor_results + main_checkout_lock.synchronize { release_results_for_member(member, runner: release_command_runner, wave_jobs: 1) }
+        end
+
+        worker_results = run_monorepo_release_wave([member], wave_jobs: 1).flatten
+        published = worker_results.any? { |result| result.phase == "release_publish" && result.ok? } && worker_results.all?(&:ok?)
+        finalization = published ? main_checkout_lock.synchronize { finalize_monorepo_release_wave([member]) } : []
+        floor_results + worker_results + finalization
+      end
+
       def run_monorepo_release_wave(members, wave_jobs: release_jobs(members))
         entries, setup_results = monorepo_release_worktree_entries(members)
         unless setup_results.all?(&:ok?)
@@ -2994,6 +3165,10 @@ module Kettle
       end
 
       def monorepo_release_worktree_entries(members)
+        main_checkout_lock.synchronize { monorepo_release_worktree_entries_locked(members) }
+      end
+
+      def monorepo_release_worktree_entries_locked(members)
         runner = command_runner
         control_member = monorepo_release_control_member
         entries = []
@@ -3131,6 +3306,10 @@ module Kettle
       end
 
       def cleanup_monorepo_release_worktrees(entries)
+        main_checkout_lock.synchronize { cleanup_monorepo_release_worktrees_locked(entries) }
+      end
+
+      def cleanup_monorepo_release_worktrees_locked(entries)
         runner = command_runner
         control_member = monorepo_release_control_member
         entries.each do |entry|
@@ -4821,6 +5000,7 @@ module Kettle
       def release_env_for_member(member, family_root: config.root, wave_jobs: 1)
         graph = release_graph_for(member, family_root: family_root)
         env = execution_profile(release_bootstrap_execution_profile, release_env)
+        env["KETTLE_RELEASE_PROBE_DISPATCH_DIR"] = @probe_dispatch_dir if @probe_dispatch_dir
         env.merge!(release_lockfile_local_path_env_overrides(member, graph: graph))
         env.merge!(graph.environment)
         env["KETTLE_DEV_SKIP_AUDIT_UPDATE"] ||= "true" if advisory_db_update_enabled?(wave_jobs)
