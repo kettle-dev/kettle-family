@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo template runs now honor repository-root outputs that a member declares in `<member>/.kettle/root_outputs.yml` (`paths:` written, `removed:` deleted), in addition to the configured `template.root_outputs`, so root files a member generates (for example kettle-jem workflow wrappers) are committed or materialized without a hand-kept list. Paths are validated like `template.root_outputs` entries and unmatched ones are ignored
 
+- template: retry transient Bundler races (git-gem gemspec written in place, "isn't a Gem::Specification (NilClass instead)", "undefined method 'content_address' for nil") in family-level Bundler-using phases (prepare_lockfiles, normalize_lockfiles, template) with bounded exponential backoff (46s, 6 attempts); genuine failures are never retried, and streamed results now keep a bounded 16 KiB stderr tail so failures are classifiable (fixes #107)
+
 ### Changed
 
 - [kc] kettle-jem/prepare: updated 10 project files since the last release:

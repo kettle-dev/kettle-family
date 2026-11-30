@@ -1791,7 +1791,7 @@ module Kettle
         progress_key ||= member.name
         progress_label ||= member.name
         start_template_member_progress(progress, member, progress_key: progress_key, progress_label: progress_label) unless progress_started
-        runner = CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter)
+        runner = BundlerRetry::Runner.new(CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter))
         event_reporter = MemberReporter.build(command: command, members: [member], io: nil, tape: @event_tape, execute: execute)
         event_reporter&.start_member(member, steps: 1)
         [].tap do |memo|
@@ -6514,8 +6514,7 @@ module Kettle
       def transient_cached_gemspec_failure?(result)
         return false unless execute && result && !result.ok?
 
-        output = [result.stdout, result.stderr].join("\n")
-        output.include?("Bundler::GemspecError") && output.match?(/isn't a Gem::Specification \(NilClass instead\)/)
+        BundlerRetry.transient?(result)
       end
 
       def recoverable_bundle_failure?(result)

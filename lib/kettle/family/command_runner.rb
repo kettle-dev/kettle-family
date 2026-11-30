@@ -264,7 +264,7 @@ module Kettle
           end
         end
         stdout = normalize_output(stdout)
-        stderr = normalize_output(stderr)
+        stderr = bounded_streamed_stderr(normalize_output(stderr), interactive: interactive, stdout_line_handler: stdout_line_handler)
         elapsed = Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
         CommandResult.new(
           member_name: member.name,
@@ -279,11 +279,23 @@ module Kettle
           skipped: false,
           reason: status.success? ? nil : "command failed",
           output_streamed: interactive || !!stdout_line_handler,
-          log_path: log_path
+          log_path: log_path,
+          attempts: 1
         )
       end
 
       private
+
+      # Streamed output is not retained beyond the live stream, so keep only a
+      # bounded stderr tail (BundlerRetry::STDERR_TAIL_LIMIT) — enough to
+      # classify transient Bundler races without holding unbounded output in
+      # memory. Non-streamed results keep the full stderr for the failure report.
+      def bounded_streamed_stderr(stderr, interactive:, stdout_line_handler:)
+        return stderr unless interactive || stdout_line_handler
+        return stderr if stderr.length <= BundlerRetry::STDERR_TAIL_LIMIT
+
+        stderr[-BundlerRetry::STDERR_TAIL_LIMIT..]
+      end
 
       attr_reader :execute, :accept, :gem_signing_password, :otp_coordinator, :stdin_gate
 
