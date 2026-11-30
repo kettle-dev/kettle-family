@@ -23,7 +23,12 @@ module Kettle
       # Appended last because this Struct is positional: specs construct it with
       # positional arguments, so inserting a member mid-list would silently shift
       # every value after it.
-      :diagnostics
+      :diagnostics,
+      # Attempt count for retryable phases: 1 when the phase succeeded (or
+      # failed genuinely) on the first try, > 1 when BundlerRetry::Runner had
+      # to retry transient Bundler races (issue #107). Nil for runners that do
+      # not track attempts.
+      :attempts
     ) do
       def to_h
         {
@@ -43,7 +48,8 @@ module Kettle
           "log_path" => log_path,
           "resume_step" => resume_step,
           "resume_command" => resume_command,
-          "diagnostics" => diagnostics
+          "diagnostics" => diagnostics,
+          "attempts" => attempts
         }
       end
 
