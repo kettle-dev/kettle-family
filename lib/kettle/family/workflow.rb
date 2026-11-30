@@ -6815,15 +6815,18 @@ module Kettle
           allowed_paths = monorepo_template_allowed_paths(member)
           paths = allowed_paths.empty? ? ["."] : [monorepo_template_relative_root(member)] + allowed_paths
           pathspec = paths.map { |path| Shellwords.escape(path) }.join(" ")
+          # With root outputs the pathspecs are family-root relative, so the script changes into the family root itself.
+          # A `chdir:` is not enough: the runner wraps member commands in `mise exec -C <member root>`, which wins, and
+          # the root-relative pathspecs then match nothing, so the step reports success without committing.
+          enter_root = allowed_paths.empty? ? "" : "cd #{Shellwords.escape(config.root)} && "
           memo << runner.call(
             member: member,
             phase: "commit_template",
-            # Pathspecs are family-root relative whenever root outputs are included, so git must run there.
             chdir: allowed_paths.empty? ? member.root : config.root,
             command: [
               "sh",
               "-lc",
-              "if [ -n \"$(git status --porcelain -- #{pathspec})\" ]; then " \
+              "#{enter_root}if [ -n \"$(git status --porcelain -- #{pathspec})\" ]; then " \
                 "git add -A -- #{pathspec} && git commit -m #{Shellwords.escape(template_commit_message(member))} -- #{pathspec}; " \
                 "fi"
             ],

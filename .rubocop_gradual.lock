@@ -1,5 +1,5 @@
 {
-  "spec/kettle/family/workflow_template_spec.rb:2815866251": [
-    [592, 7, 28, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 2189698564]
+  "spec/kettle/family/workflow_template_spec.rb:2654276151": [
+    [618, 7, 28, "Env/Assign: Mock the return value of an ENV variable instead of assigning to ENV directly.", 2189698564]
   ]
 }

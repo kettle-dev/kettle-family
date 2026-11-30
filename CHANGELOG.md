@@ -39,7 +39,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- The monorepo `commit_template` step now runs `git` from the family root when root outputs are part of the commit; its repository-root-relative pathspecs matched nothing when `git` ran from the member directory, so root outputs were never committed
+- The monorepo `commit_template` step now changes into the family root inside its script when root outputs are part of the commit. Its repository-root-relative pathspecs matched nothing when `git` ran from the member directory, and the runner's `mise exec -C <member root>` wrapper overrides any `chdir:`, so the step reported success without committing member or root output (the member-only pathspec `.` was unaffected)
 
 ### Security
 

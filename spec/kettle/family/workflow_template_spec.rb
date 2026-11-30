@@ -580,6 +580,32 @@ RSpec.describe Kettle::Family::Workflow do
       expect(git_output(@tmpdir, "status", "--short")).to eq("")
     end
 
+    it "builds a commit command that works from the member directory, where `mise exec -C` runs it" do
+      member = prepare_member_declared_run
+      FileUtils.mkdir_p(File.join(@tmpdir, ".github/workflows"))
+      File.write(File.join(@tmpdir, ".github/workflows/ruby--heads.yml"), "workflow\n")
+      FileUtils.mkdir_p(File.join(member.root, ".kettle"))
+      File.write(File.join(member.root, ".kettle", "root_outputs.yml"), {"paths" => [".github/workflows/ruby--heads.yml"], "removed" => []}.to_yaml)
+      File.write(File.join(member.root, "member-output.txt"), "member\n")
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
+      recorded = []
+      runner = Object.new
+      runner.define_singleton_method(:call) do |**call|
+        recorded << call
+        Struct.new(:ok?, :phase).new(true, call[:phase])
+      end
+
+      workflow.send(:commit_template_changes, member: member, runner: runner, memo: [])
+
+      # `mise exec -C <member root>` overrides any chdir, so run the script from the member directory.
+      _out, err, status = Open3.capture3(*recorded.fetch(0).fetch(:command), chdir: member.root)
+      expect(status).to be_success, err
+      expect(git_output(@tmpdir, "ls-files", ".github/workflows/ruby--heads.yml").strip).to eq(".github/workflows/ruby--heads.yml")
+      expect(git_output(@tmpdir, "ls-files", "packages/ruby/member-output.txt").strip).to eq("packages/ruby/member-output.txt")
+      expect(git_output(@tmpdir, "status", "--short")).to eq("")
+    end
+
     it "materializes declared root files from an isolated worktree but still rejects undeclared ones" do
       member = prepare_member_declared_run(extra_template: {"root_outputs" => ["unused-output.txt"]})
       config = Kettle::Family::Config.load(root: @tmpdir)
