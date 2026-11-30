@@ -24,6 +24,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - template: retry transient Bundler races (git-gem gemspec written in place, "isn't a Gem::Specification (NilClass instead)", "undefined method 'content_address' for nil") in family-level Bundler-using phases (prepare_lockfiles, normalize_lockfiles, template) with bounded exponential backoff (46s, 6 attempts); genuine failures are never retried, and streamed results now keep a bounded 16 KiB stderr tail so failures are classifiable (fixes #107)
 
+- release.scheduler: dependency (or KETTLE_FAMILY_RELEASE_SCHEDULER=dependency) for monorepo releases: waves stay as structure and priority, but a member starts as soon as every selected dependency in an earlier wave is released, instead of waiting for the whole preceding wave. Default stays waves
+
+- One central release probe dispatcher per publishing run (KETTLE_RELEASE_PROBE_DISPATCH_DIR): member kettle-release children ask it whether a gem is visible on the mirror instead of each running its own polling loop; requires a kettle-dev that ships Kettle::Dev::ProbeDispatch, otherwise children poll locally
+
 ### Changed
 
 - [kc] kettle-jem/prepare: updated 10 project files since the last release:

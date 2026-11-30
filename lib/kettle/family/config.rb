@@ -633,6 +633,13 @@ module Kettle
         fetch_path("release", "advisory_db_update") != false
       end
 
+      # "waves" (default): hard barrier between waves. "dependency": waves
+      # remain as structure/priority, but a member starts as soon as its
+      # dependencies in earlier waves have been released.
+      def release_scheduler
+        fetch_path("release", "scheduler").to_s
+      end
+
       def release_waves
         Array(fetch_path("release", "waves")).map do |wave|
           Array(wave).map(&:to_s).map(&:strip).reject(&:empty?)
