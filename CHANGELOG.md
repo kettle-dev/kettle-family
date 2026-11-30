@@ -28,10 +28,10 @@ Please file a bug if you notice a violation of semantic versioning.
   - dependencies (8)
   - other (2)
 
-- [kc] kettle-jem/template: updated 3 project files since the last release:
+- [kc] kettle-jem/template: updated 4 project files since the last release:
   - code and tests (1)
   - documentation (1)
-  - other (1)
+  - other (2)
 
 ### Deprecated
 
