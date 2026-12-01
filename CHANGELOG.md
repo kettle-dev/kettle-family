@@ -47,6 +47,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- The family root is now handled discretely from the members. When a member shares the family's name (the `kettle-dev` member inside the `kettle-dev` family) the root is named `<name> (family root)` everywhere it runs or reports (bup progress rows, started/failed bookkeeping, check results, aggregate release results, pre-clean and clean-installed hosts), instead of merging into that member. Families without a collision keep the plain family name
+
+- bup progress and summary no longer merge the family root into a member that shares the family's name (for example the `kettle-dev` member inside the `kettle-dev` family): the root now gets its own `<name> (family root)` row, is not counted as the member having started, and a root failure is reported as the family root rather than the member
+
 - `clean-installed --execute` now re-resolves (release mode, `bundle update --conservative`) the family root `Gemfile.lock` pins of the gems it just uninstalled. Previously the root bundle that `bundle exec kettle-family` boots from still pinned them, so the tool failed to start with "Could not find kettle-dev-X in locally installed gems" until the lockfile was updated by hand
 
 - bup's release-mode pre-clean now runs before the family-root `bundle update` (and polices the family root `Gemfile.lock` too). It previously ran after, so Bundler re-resolved with unreleased installed gems and `family_root_bundle_update_readiness` failed with "unexpected local-path lockfile"

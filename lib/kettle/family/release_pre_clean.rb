@@ -140,14 +140,7 @@ module Kettle
       end
 
       def synthetic_host
-        Member.new(
-          name: config.family_name,
-          root: config.root,
-          gemspec_path: nil,
-          version_file: nil,
-          version: nil,
-          dependencies: []
-        )
+        FamilyRoot.member(config, members)
       end
 
       def uninstall_phase

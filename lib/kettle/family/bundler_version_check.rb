@@ -58,7 +58,7 @@ module Kettle
       def call
         found = diagnostics
         CommandResult.new(
-          member_name: config.family_name,
+          member_name: FamilyRoot.name(config, members),
           phase: PHASE,
           command: ["internal", PHASE],
           workdir: config.root,
@@ -105,7 +105,7 @@ module Kettle
 
         [{
           "kind" => "rubygems_lags_bundler_pair",
-          "member" => config.family_name,
+          "member" => FamilyRoot.name(config, members),
           "expected" => expected.to_s,
           "actual" => installed.to_s,
           "remedy" => "gem update --system",
@@ -126,7 +126,7 @@ module Kettle
       def missing_installed_diagnostic(expected)
         {
           "kind" => "bundler_not_installed",
-          "member" => config.family_name,
+          "member" => FamilyRoot.name(config, members),
           "expected" => expected.to_s,
           "actual" => nil,
           "message" => "no stable Bundler is installed; " \
@@ -138,7 +138,7 @@ module Kettle
         held_reason = Kettle::Dev::BundlerPinning.held_reason(installed)
         {
           "kind" => "bundler_installed_drift",
-          "member" => config.family_name,
+          "member" => FamilyRoot.name(config, members),
           "expected" => expected.to_s,
           "actual" => installed.to_s,
           "held" => !held_reason.nil?,

@@ -326,7 +326,7 @@ module Kettle
         elapsed = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(3)
         if blocking_lines.empty?
           return CommandResult.new(
-            member_name: @config.family_name,
+            member_name: FamilyRoot.name(@config, @members),
             phase: PHASE,
             command: ["internal", "remote-check"],
             workdir: @config.root,
@@ -342,7 +342,7 @@ module Kettle
         end
 
         CommandResult.new(
-          member_name: @config.family_name,
+          member_name: FamilyRoot.name(@config, @members),
           phase: PHASE,
           command: ["internal", "remote-check"],
           workdir: @config.root,
