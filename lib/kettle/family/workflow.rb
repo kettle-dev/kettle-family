@@ -727,7 +727,7 @@ module Kettle
         completed = []
         started_members = []
         failed = nil
-        runner = BupProgressRunner.new(runner, bup_progress, started_members) if bup_progress
+        runner = BupProgressRunner.new(runner, bup_progress, started_members, family_name: config.family_name) if bup_progress
         if %w[bup bupb update-bundler].include?(command) && release_mode_bundle_update?
           results.concat(release_pre_clean_results(runner: runner))
           return results unless results.last.nil? || results.last.ok?
@@ -803,7 +803,12 @@ module Kettle
       ensure
         sync_reporter&.finish
         if bup_progress
-          failed ||= results.find { |result| !result.ok? }&.member_name
+          failed ||= begin
+            failure = results.find { |result| !result.ok? }
+            # The family root is not a member, even when a member shares the
+            # family's name (kettle-dev inside the kettle-dev family).
+            (failure && BupProgressRunner.family_root_phase?(failure.phase)) ? BupProgressRunner.root_label(failure.member_name) : failure&.member_name
+          end
           bup_progress.finish
           remaining = workflow_members.map(&:name) - completed - Array(failed)
           unfinished = remaining & started_members
@@ -813,21 +818,35 @@ module Kettle
       end
 
       class BupProgressRunner
-        def initialize(runner, progress, started_members)
+        def self.family_root_phase?(phase)
+          phase.to_s.start_with?("family_root_")
+        end
+
+        def self.root_label(name)
+          "#{name} (family root)"
+        end
+
+        def initialize(runner, progress, started_members, family_name: nil)
           @runner = runner
           @progress = progress
           @started_members = started_members
+          @family_name = family_name
         end
 
         def call(member:, phase:, **options)
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          @started_members << member.name unless @started_members.include?(member.name)
-          @progress.update(member, status: "#{phase} started")
+          # The family root runs under the family's name. When a member shares
+          # that name, keying progress by name would merge the root's row (and
+          # its started/failed bookkeeping) into the member's.
+          root = member.name == @family_name && member.gemspec_path.nil?
+          row = root ? {key: self.class.root_label(member.name), label: self.class.root_label(member.name)} : {}
+          @started_members << member.name unless root || @started_members.include?(member.name)
+          @progress.update(member, status: "#{phase} started", **row)
           result = @runner.call(member: member, phase: phase, **options)
-          @progress.update(member, status: "#{phase} #{result.ok? ? "ok" : "failed"} (#{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}s)")
+          @progress.update(member, status: "#{phase} #{result.ok? ? "ok" : "failed"} (#{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}s)", **row)
           result
         rescue Interrupt
-          @progress.update(member, status: "#{phase} interrupted (#{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}s)")
+          @progress.update(member, status: "#{phase} interrupted (#{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}s)", **(row || {}))
           raise
         end
       end
