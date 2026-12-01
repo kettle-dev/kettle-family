@@ -13,7 +13,11 @@ module Kettle
         configured = configured_waves_for_selected_members
         configured_names = configured.flatten.map(&:name)
         remaining_members = members.reject { |member| configured_names.include?(member.name) }
-        planned = configured + inferred_waves(remaining_members)
+        planned = if configured.empty?
+          inferred_waves(remaining_members)
+        else
+          slot_unconfigured_members(configured, remaining_members)
+        end
 
         validate_configured_dependency_order!(planned) unless configured.empty?
 
@@ -38,6 +42,64 @@ module Kettle
           names = wave & selected_names
           names.map { |name| selected_members.fetch(name) } unless names.empty?
         end
+      end
+
+      # Members missing from the configured waves join the EARLIEST existing
+      # wave that follows all of their selected RUNTIME dependencies, so they
+      # run alongside peers instead of as a wave of their own after everything
+      # else. A new trailing wave is created only when no existing wave is
+      # late enough.
+      #
+      # Release-only edges (for example a Gemfile templating dependency on a
+      # late-wave member) do not push a member later: configured waves already
+      # treat them as soft, which is how they break cycles. They only order a
+      # member after another UNCONFIGURED member that this method has placed,
+      # or after a configured member it is in a release-only cycle with (the
+      # configured order is what breaks that cycle).
+      def slot_unconfigured_members(configured, remaining_members)
+        planned = configured.map(&:dup)
+        wave_of = {}
+        planned.each_with_index { |wave, index| wave.each { |member| wave_of[member.name] = index } }
+        selected = members.to_h { |member| [member.name, member] }
+        placed = []
+
+        # Dependency order among the unconfigured members themselves.
+        inferred_waves(remaining_members).flatten.each do |member|
+          # Runtime AND gemspec dependencies are hard: dependency-floor and
+          # lockfile refresh waits for every selected gemspec dependency to be
+          # released, so a member must not run before any of them.
+          hard = (Array(member.dependencies).map(&:to_s) + gemspec_dependency_names(member)).uniq.filter_map do |name|
+            wave_of[name] if selected.key?(name)
+          end
+          peers = release_dependency_names(member).filter_map do |name|
+            dependency = selected[name]
+            next unless dependency && wave_of.key?(name)
+            next unless placed.include?(name) || release_only_cycle?(member, dependency)
+
+            wave_of[name]
+          end
+          target = ((hard + peers).max || -1) + 1
+          planned << [] if target >= planned.length
+          planned[target] << member
+          wave_of[member.name] = target
+          placed << member.name
+        end
+        planned
+      end
+
+      # +dependency+ also release-depends on +member+, and NOT through a runtime
+      # edge (a reverse runtime edge makes +member+ come first, never after).
+      def release_only_cycle?(member, dependency)
+        release_dependency_names(dependency).include?(member.name) &&
+          !Array(dependency.dependencies).map(&:to_s).include?(member.name)
+      end
+
+      def gemspec_dependency_names(member)
+        require_relative "dependency_floor"
+
+        DependencyFloor.gemspec_dependency_names(member)
+      rescue Error
+        []
       end
 
       def inferred_waves(candidate_members)

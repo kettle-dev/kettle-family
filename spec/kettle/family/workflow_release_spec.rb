@@ -4736,7 +4736,7 @@ RSpec.describe Kettle::Family::Workflow do
     expect(waves.map { |wave| wave.map(&:name) }).to eq([["kettle-soup-cover"], ["nomono"]])
   end
 
-  it "honors configured release waves before inferred waves" do
+  it "keeps configured waves in order and slots an unconfigured dependency-free member into the first wave" do
     config = Kettle::Family::Config.new(
       root: @tmpdir,
       path: nil,
@@ -4749,7 +4749,7 @@ RSpec.describe Kettle::Family::Workflow do
 
     waves = workflow.send(:release_waves, [alpha, beta, gamma])
 
-    expect(waves.map { |wave| wave.map(&:name) }).to eq([["beta"], ["alpha"], ["gamma"]])
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([%w[beta gamma], ["alpha"]])
   end
 
   it "filters configured release waves to the selected members" do
@@ -4852,6 +4852,67 @@ RSpec.describe Kettle::Family::Workflow do
     ).waves
 
     expect(waves.map { |wave| wave.map(&:name) }).to eq([["alpha"], ["beta"]])
+  end
+
+  it "slots members missing from the configured waves into the earliest wave after their dependencies" do
+    root = ready_member("root")
+    left = ready_member("left", dependencies: ["root"])
+    right = ready_member("right", dependencies: ["root"])
+    peer = ready_member("peer", dependencies: ["left"])
+    # Not configured: depends on wave 2 (left) so it belongs beside peer in wave 3.
+    extra = ready_member("extra", dependencies: ["left", "root"])
+    # Not configured: depends on the unconfigured extra, so it follows it.
+    after_extra = ready_member("after_extra", dependencies: ["extra"])
+    # Not configured: no selected dependencies, so it joins the first wave.
+    leaf = ready_member("leaf")
+
+    waves = Kettle::Family::ReleaseWaves.new(
+      members: [root, left, right, peer, extra, after_extra, leaf],
+      configured_waves: [["root"], %w[left right], ["peer"]]
+    ).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([%w[root leaf], %w[left right], %w[peer extra], ["after_extra"]])
+  end
+
+  it "does not let a release-only edge to a later configured wave push an unconfigured member late" do
+    root = ready_member("root")
+    left = ready_member("left", dependencies: ["root"])
+    tool = ready_member("tool", dependencies: ["left"])
+    # Runtime deps are in wave 2; the Gemfile-level (release-only) edge to the
+    # last-wave tool is soft, exactly as for configured members.
+    extra = ready_member("extra", dependencies: ["root"], release_dependencies: %w[root tool])
+
+    waves = Kettle::Family::ReleaseWaves.new(
+      members: [root, left, tool, extra],
+      configured_waves: [["root"], ["left"], ["tool"]]
+    ).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([["root"], %w[left extra], ["tool"]])
+  end
+
+  it "does not treat a reverse runtime edge as a release-only cycle" do
+    root = ready_member("root")
+    alpha = ready_member("alpha", dependencies: ["beta"])
+    # beta only release-depends on alpha; alpha runtime-depends on beta, so
+    # beta must come first. A soft edge may not override that.
+    beta = ready_member("beta", dependencies: [], release_dependencies: ["alpha"])
+
+    waves = Kettle::Family::ReleaseWaves.new(members: [root, alpha, beta], configured_waves: [["root"], ["alpha"]]).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([%w[root beta], ["alpha"]])
+  end
+
+  it "places an unconfigured member after its gemspec development dependencies so floor refresh stays ready" do
+    root = ready_member("root")
+    tool = ready_member("tool", dependencies: ["root"])
+    # Runtime dependency is in wave 1, but the gemspec also names tool (wave 3).
+    extra = ready_member("extra", dependencies: ["root"])
+    allow(Kettle::Family::DependencyFloor).to receive(:gemspec_dependency_names).and_call_original
+    allow(Kettle::Family::DependencyFloor).to receive(:gemspec_dependency_names).with(extra).and_return(%w[root tool])
+
+    waves = Kettle::Family::ReleaseWaves.new(members: [root, tool, extra], configured_waves: [["root"], ["tool"]]).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([["root"], ["tool"], ["extra"]])
   end
 
   it "stops before release commands when readiness fails" do
