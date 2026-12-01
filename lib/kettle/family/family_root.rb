@@ -26,7 +26,7 @@ module Kettle
       end
 
       # The root as a Member, for running commands in config.root.
-      def self.member(config, members = [], version_file: nil)
+      def self.member(config, members = [], version_file: nil, **options)
         Member.new(
           name: name(config, members),
           root: config.root,
