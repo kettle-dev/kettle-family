@@ -45,23 +45,39 @@ module Kettle
       end
 
       # Members missing from the configured waves join the EARLIEST existing
-      # wave that follows all of their selected dependencies, so they run
-      # alongside peers instead of as a wave of their own after everything
+      # wave that follows all of their selected RUNTIME dependencies, so they
+      # run alongside peers instead of as a wave of their own after everything
       # else. A new trailing wave is created only when no existing wave is
-      # late enough (for example a member that depends on the last wave).
+      # late enough.
+      #
+      # Release-only edges (for example a Gemfile templating dependency on a
+      # late-wave member) do not push a member later: configured waves already
+      # treat them as soft, which is how they break cycles. They only order a
+      # member after another UNCONFIGURED member that this method has placed,
+      # or after a configured member it is in a release-only cycle with (the
+      # configured order is what breaks that cycle).
       def slot_unconfigured_members(configured, remaining_members)
         planned = configured.map(&:dup)
         wave_of = {}
         planned.each_with_index { |wave, index| wave.each { |member| wave_of[member.name] = index } }
         selected = members.to_h { |member| [member.name, member] }
+        placed = []
 
         # Dependency order among the unconfigured members themselves.
         inferred_waves(remaining_members).flatten.each do |member|
-          dependency_waves = release_dependency_names(member).filter_map { |name| wave_of[name] if selected.key?(name) }
-          target = (dependency_waves.max || -1) + 1
+          hard = Array(member.dependencies).map(&:to_s).filter_map { |name| wave_of[name] if selected.key?(name) }
+          peers = release_dependency_names(member).filter_map do |name|
+            dependency = selected[name]
+            next unless dependency && wave_of.key?(name)
+            next unless placed.include?(name) || release_dependency_names(dependency).include?(member.name)
+
+            wave_of[name]
+          end
+          target = ((hard + peers).max || -1) + 1
           planned << [] if target >= planned.length
           planned[target] << member
           wave_of[member.name] = target
+          placed << member.name
         end
         planned
       end

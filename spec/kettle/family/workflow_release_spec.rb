@@ -4874,6 +4874,22 @@ RSpec.describe Kettle::Family::Workflow do
     expect(waves.map { |wave| wave.map(&:name) }).to eq([%w[root leaf], %w[left right], %w[peer extra], ["after_extra"]])
   end
 
+  it "does not let a release-only edge to a later configured wave push an unconfigured member late" do
+    root = ready_member("root")
+    left = ready_member("left", dependencies: ["root"])
+    tool = ready_member("tool", dependencies: ["left"])
+    # Runtime deps are in wave 2; the Gemfile-level (release-only) edge to the
+    # last-wave tool is soft, exactly as for configured members.
+    extra = ready_member("extra", dependencies: ["root"], release_dependencies: %w[root tool])
+
+    waves = Kettle::Family::ReleaseWaves.new(
+      members: [root, left, tool, extra],
+      configured_waves: [["root"], ["left"], ["tool"]]
+    ).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([["root"], %w[left extra], ["tool"]])
+  end
+
   it "stops before release commands when readiness fails" do
     write_release_config
     config = Kettle::Family::Config.load(root: @tmpdir)
