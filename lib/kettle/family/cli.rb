@@ -1334,7 +1334,7 @@ module Kettle
         selected_names = members.map(&:name)
         release_target_branches(command: command, config: config, start_at: start_at).each_with_object([]) do |branch, memo|
           memo << runner.call(
-            member: family_member(config),
+            member: family_member(config, family_members),
             phase: "release_checkout",
             command: ["git", "checkout", branch]
           )
@@ -1460,15 +1460,8 @@ module Kettle
         []
       end
 
-      def family_member(config)
-        Member.new(
-          name: config.family_name,
-          root: config.root,
-          gemspec_path: nil,
-          version_file: nil,
-          version: nil,
-          dependencies: []
-        )
+      def family_member(config, members = [])
+        FamilyRoot.member(config, members)
       end
 
       def parse_start_at(value)

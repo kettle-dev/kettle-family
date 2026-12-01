@@ -5215,7 +5215,7 @@ module Kettle
 
       def aggregate_release_result(reason)
         CommandResult.new(
-          member_name: config.family_name,
+          member_name: FamilyRoot.name(config, family_members),
           phase: "aggregate_github_release",
           command: ["bundle", "exec", "kettle-gh-release"],
           workdir: config.root,
@@ -5231,7 +5231,7 @@ module Kettle
 
       def aggregate_release_dry_run_result(command)
         CommandResult.new(
-          member_name: config.family_name,
+          member_name: FamilyRoot.name(config, family_members),
           phase: "aggregate_github_release",
           command: command,
           workdir: config.root,
@@ -7664,13 +7664,7 @@ module Kettle
       end
 
       def family_member
-        Member.new(
-          name: config.family_name,
-          root: config.root,
-          gemspec_path: nil,
-          version: nil,
-          dependencies: []
-        )
+        FamilyRoot.member(config, family_members)
       end
     end
   end

@@ -95,7 +95,7 @@ module Kettle
       end
 
       def root_member
-        Member.new(name: config.family_name, root: config.root, gemspec_path: nil, version: nil, dependencies: [])
+        FamilyRoot.member(config, members)
       end
 
       # The members `install` would act on: selected members plus configured

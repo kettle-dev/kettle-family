@@ -51,7 +51,7 @@ module Kettle
       def call
         found = diagnostics
         CommandResult.new(
-          member_name: config.family_name,
+          member_name: FamilyRoot.name(config, members),
           phase: PHASE,
           command: ["internal", PHASE],
           workdir: config.root,
