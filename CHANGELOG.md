@@ -39,6 +39,8 @@ Please file a bug if you notice a violation of semantic versioning.
   - documentation (1)
   - other (2)
 
+- release waves: members missing from release.waves now join the earliest configured wave that follows all of their selected dependencies (a new trailing wave is only created when none is late enough), instead of always forming a separate wave after every configured wave. Dependency-free unconfigured members join the first wave
+
 ### Deprecated
 
 ### Removed
