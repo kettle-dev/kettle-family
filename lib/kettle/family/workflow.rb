@@ -728,16 +728,16 @@ module Kettle
         started_members = []
         failed = nil
         runner = BupProgressRunner.new(runner, bup_progress, started_members) if bup_progress
+        if %w[bup bupb update-bundler].include?(command) && release_mode_bundle_update?
+          results.concat(release_pre_clean_results(runner: runner))
+          return results unless results.last.nil? || results.last.ok?
+        end
+
         update_family_root_bundle(runner: runner, memo: results) if %w[bup bupb update-bundler].include?(command)
         return results unless results.all?(&:ok?)
 
         results.concat(bup_bootstrap_dependency_results(workflow_members, runner: runner, memo: results, progress: bup_progress)) if %w[bup bupb update-bundler].include?(command)
         return results unless results.all?(&:ok?)
-
-        if %w[bup bupb update-bundler].include?(command) && release_mode_bundle_update?
-          results.concat(release_pre_clean_results(runner: runner))
-          return results unless results.last.nil? || results.last.ok?
-        end
 
         if command == "gha-sha-pins" && execute
           return results unless review_gha_sha_pins(workflow_members, runner: runner, memo: results)
@@ -5845,7 +5845,7 @@ module Kettle
       def release_pre_clean_results(runner:)
         ReleasePreClean.new(
           config: config,
-          members: members,
+          members: family_root_bundle_update_required? ? members + [family_member] : members,
           execute: execute,
           runner: runner
         ).results
