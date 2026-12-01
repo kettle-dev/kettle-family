@@ -62,7 +62,8 @@ module Kettle
         informational = annotated.filter_map { |finding| informational_for(finding) }
         return informational if removable.empty?
 
-        informational + batched_cleanup_results(annotated.select { |finding| finding[:own].any? }, removable)
+        cleanup = batched_cleanup_results(annotated.select { |finding| finding[:own].any? }, removable)
+        informational + cleanup + relock_results(removable, cleanup)
       end
 
       private
@@ -71,6 +72,30 @@ module Kettle
 
       def uninstall_phase
         PHASE
+      end
+
+      # The family root's Gemfile.lock is the bundle `bundle exec kettle-family`
+      # boots from. When it pins a gem just uninstalled, the tool can no longer
+      # start ("Could not find kettle-dev-X in locally installed gems"), so
+      # re-resolve exactly those pins against the registry, in release mode,
+      # before returning. `bundle update` does not need the old pins installed.
+      def relock_results(removable, cleanup)
+        return [] unless execute && cleanup.all?(&:ok?)
+
+        lockfile = File.join(config.root, "Gemfile.lock")
+        return [] unless File.file?(lockfile)
+
+        pinned = File.read(lockfile)
+        names = removable.map(&:first).uniq.select { |name| pinned.match?(/^    #{Regexp.escape(name)} \(/) }
+        return [] if names.empty?
+
+        env = config.release_disable_local_path_env.to_h { |key| [key.to_s, "false"] }
+        env[config.family_local_path_env_name.to_s] = "false" if config.family_local_path_env_name
+        [runner.call(member: root_member, phase: "clean_installed_relock", command: ["bundle", "update", "--conservative", *names], env: env)]
+      end
+
+      def root_member
+        Member.new(name: config.family_name, root: config.root, gemspec_path: nil, version: nil, dependencies: [])
       end
 
       # The members `install` would act on: selected members plus configured

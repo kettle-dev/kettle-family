@@ -18,8 +18,15 @@ RSpec.describe Kettle::Family::CleanInstalled do
     )
   end
 
-  def config_double(local_dependencies: [])
-    instance_double(Kettle::Family::Config, install_local_dependencies: local_dependencies)
+  def config_double(local_dependencies: [], root: "/nonexistent-family-root")
+    instance_double(
+      Kettle::Family::Config,
+      install_local_dependencies: local_dependencies,
+      root: root,
+      family_name: "fam",
+      family_local_path_env_name: "FAM_DEV",
+      release_disable_local_path_env: ["OTHER_DEV"]
+    )
   end
 
   def release_state(member_name, latest_released:, success: true, status: 0, stderr: "")
@@ -61,7 +68,7 @@ RSpec.describe Kettle::Family::CleanInstalled do
 
   def runner_that_removes(gem_home)
     runner = instance_double(Kettle::Family::CommandRunner)
-    allow(runner).to receive(:call) do |member:, phase:, command:|
+    allow(runner).to receive(:call) do |member:, phase:, command:, **|
       command.each do |arg|
         next unless arg.include?(":")
 
@@ -176,6 +183,26 @@ RSpec.describe Kettle::Family::CleanInstalled do
         expect(runner).to have_received(:call).once
         expect(results.map(&:member_name)).to contain_exactly("alpha", "beta")
         expect(results.map(&:stdout)).to all(eq("removed"))
+      end
+    end
+
+    it "re-resolves family root lockfile pins of the gems it uninstalled, in release mode" do
+      Dir.mktmpdir do |home|
+        Dir.mktmpdir do |root|
+          File.write(File.join(root, "Gemfile.lock"), "GEM\n  remote: https://rubygems.org/\n  specs:\n    alpha (1.3.0)\n    other (1.0.0)\n")
+          alpha = member("alpha", version: "1.3.0")
+          write_installed(home, "alpha", "1.3.0")
+          with_gem_homes([home])
+          with_states([release_state("alpha", latest_released: "1.2.0")])
+          runner = runner_that_removes(home)
+
+          results = described_class.new(config: config_double(root: root), members: [alpha], execute: true, runner: runner).results
+
+          expect(runner).to have_received(:call).with(
+            hash_including(phase: "clean_installed_relock", command: %w[bundle update --conservative alpha], env: {"OTHER_DEV" => "false", "FAM_DEV" => "false"})
+          )
+          expect(results.last.phase).to eq("clean_installed_relock")
+        end
       end
     end
   end
