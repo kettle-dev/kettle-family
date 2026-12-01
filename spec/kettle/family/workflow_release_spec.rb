@@ -4890,6 +4890,31 @@ RSpec.describe Kettle::Family::Workflow do
     expect(waves.map { |wave| wave.map(&:name) }).to eq([["root"], %w[left extra], ["tool"]])
   end
 
+  it "does not treat a reverse runtime edge as a release-only cycle" do
+    root = ready_member("root")
+    alpha = ready_member("alpha", dependencies: ["beta"])
+    # beta only release-depends on alpha; alpha runtime-depends on beta, so
+    # beta must come first. A soft edge may not override that.
+    beta = ready_member("beta", dependencies: [], release_dependencies: ["alpha"])
+
+    waves = Kettle::Family::ReleaseWaves.new(members: [root, alpha, beta], configured_waves: [["root"], ["alpha"]]).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([%w[root beta], ["alpha"]])
+  end
+
+  it "places an unconfigured member after its gemspec development dependencies so floor refresh stays ready" do
+    root = ready_member("root")
+    tool = ready_member("tool", dependencies: ["root"])
+    # Runtime dependency is in wave 1, but the gemspec also names tool (wave 3).
+    extra = ready_member("extra", dependencies: ["root"])
+    allow(Kettle::Family::DependencyFloor).to receive(:gemspec_dependency_names).and_call_original
+    allow(Kettle::Family::DependencyFloor).to receive(:gemspec_dependency_names).with(extra).and_return(%w[root tool])
+
+    waves = Kettle::Family::ReleaseWaves.new(members: [root, tool, extra], configured_waves: [["root"], ["tool"]]).waves
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([["root"], ["tool"], ["extra"]])
+  end
+
   it "stops before release commands when readiness fails" do
     write_release_config
     config = Kettle::Family::Config.load(root: @tmpdir)

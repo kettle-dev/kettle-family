@@ -65,11 +65,16 @@ module Kettle
 
         # Dependency order among the unconfigured members themselves.
         inferred_waves(remaining_members).flatten.each do |member|
-          hard = Array(member.dependencies).map(&:to_s).filter_map { |name| wave_of[name] if selected.key?(name) }
+          # Runtime AND gemspec dependencies are hard: dependency-floor and
+          # lockfile refresh waits for every selected gemspec dependency to be
+          # released, so a member must not run before any of them.
+          hard = (Array(member.dependencies).map(&:to_s) + gemspec_dependency_names(member)).uniq.filter_map do |name|
+            wave_of[name] if selected.key?(name)
+          end
           peers = release_dependency_names(member).filter_map do |name|
             dependency = selected[name]
             next unless dependency && wave_of.key?(name)
-            next unless placed.include?(name) || release_dependency_names(dependency).include?(member.name)
+            next unless placed.include?(name) || release_only_cycle?(member, dependency)
 
             wave_of[name]
           end
@@ -80,6 +85,21 @@ module Kettle
           placed << member.name
         end
         planned
+      end
+
+      # +dependency+ also release-depends on +member+, and NOT through a runtime
+      # edge (a reverse runtime edge makes +member+ come first, never after).
+      def release_only_cycle?(member, dependency)
+        release_dependency_names(dependency).include?(member.name) &&
+          !Array(dependency.dependencies).map(&:to_s).include?(member.name)
+      end
+
+      def gemspec_dependency_names(member)
+        require_relative "dependency_floor"
+
+        DependencyFloor.gemspec_dependency_names(member)
+      rescue Error
+        []
       end
 
       def inferred_waves(candidate_members)
