@@ -1371,7 +1371,6 @@ module Kettle
           next unless materialized.ok?
 
           commit_results = []
-          relock_template_external_path_lockfile(member: entry.fetch(:original_member), runner: command_runner, memo: commit_results)
           commit_template_changes(member: entry.fetch(:original_member), runner: command_runner, memo: commit_results)
           results.concat(commit_results)
         end
@@ -1467,6 +1466,9 @@ module Kettle
                 progress: progress,
                 progress_started: true,
                 commit_changes: false,
+                # Re-lock in the worker so members re-lock concurrently; the
+                # serialized materialize/commit loop only commits.
+                relock_lockfile: true,
                 wave_jobs: wave_jobs,
                 template_worktree_root: monorepo_template_allowed_paths(entry.fetch(:original_member)).empty? ? nil : entry.fetch(:worktree_root)
               )
@@ -1871,7 +1873,7 @@ module Kettle
         )
       end
 
-      def template_results_for_member(member, progress: nil, progress_key: nil, progress_label: nil, progress_started: false, commit_changes: true, wave_jobs: 1, template_worktree_root: nil)
+      def template_results_for_member(member, progress: nil, progress_key: nil, progress_label: nil, progress_started: false, commit_changes: true, wave_jobs: 1, template_worktree_root: nil, relock_lockfile: commit_changes)
         progress_key ||= member.name
         progress_label ||= member.name
         start_template_member_progress(progress, member, progress_key: progress_key, progress_label: progress_label) unless progress_started
@@ -1915,7 +1917,10 @@ module Kettle
 
           normalize_lockfiles(member: member, runner: runner, memo: memo, phase: "normalize_lockfiles", commit_changes: commit_changes)
           emit_member_result_progress(member, memo.last, progress: progress, progress_key: progress_key, progress_label: progress_label)
-          relock_template_external_path_lockfile(member: member, runner: runner, memo: memo) if commit_changes
+          if relock_lockfile
+            relock_template_external_path_lockfile(member: member, runner: runner, memo: memo)
+            emit_member_result_progress(member, memo.last, progress: progress, progress_key: progress_key, progress_label: progress_label) if memo.last&.phase == "relock_template_lockfile"
+          end
           commit_template_changes(member: member, runner: runner, memo: memo) if commit_changes
           commit_template_normalized_gemfile_lock(member: member, runner: runner, memo: memo, commit_changes: commit_changes)
           emit_member_result_progress(member, memo.last, progress: progress, progress_key: progress_key, progress_label: progress_label) if memo.last&.phase == "commit_template"

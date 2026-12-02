@@ -532,6 +532,19 @@ RSpec.describe Kettle::Family::Workflow do
       )
     end
 
+    it "re-locks inside an isolated worktree worker without committing" do
+      write_member_lockfile(alpha, ".", external_root)
+      calls = []
+      stub_successful_runner(calls)
+      workflow = template_workflow
+      allow(workflow).to receive(:validate_reset_gemfile_lock)
+
+      phases = workflow.send(:template_results_for_member, alpha, commit_changes: false, relock_lockfile: true).map(&:phase)
+
+      expect(phases).to include("relock_template_lockfile")
+      expect(phases).not_to include("commit_template")
+    end
+
     it "leaves a lockfile alone when every PATH remote is inside the family" do
       write_member_lockfile(alpha, ".", "../beta")
       calls = []
