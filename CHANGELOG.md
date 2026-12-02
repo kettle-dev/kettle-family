@@ -66,6 +66,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Templating re-locks member Gemfile.lock files that contain PATH remotes outside the family (e.g. local-template wiring of sibling kettle-dev gems) through the reset path before the template commit, so machine-local paths are never committed while in-family monorepo PATH remotes are kept
 
+- Materializing a monorepo template worktree rebases lockfile PATH remotes that are relative to (or point into) the disposable worktree onto the primary checkout, so worker-written lockfiles match a lock taken in the primary checkout
+
 ### Security
 
 ## [1.3.57] - 2026-11-29

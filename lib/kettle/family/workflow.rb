@@ -1663,8 +1663,40 @@ module Kettle
             File.symlink(File.readlink(source), destination)
           else
             FileUtils.cp_r(source, destination, preserve: true)
+            rebase_lockfile_path_remotes(destination, source_dir: File.dirname(source), source_root: source_root, destination_root: destination_root)
           end
         end
+      end
+
+      LOCKFILE_BASENAME = /\A(?:Gemfile\.lock|gems\.locked|.+\.gemfile\.lock)\z/
+
+      # A worker locks its bundle from inside the disposable worktree, so a
+      # relative PATH remote (nomono relative_paths) is relative to the
+      # worktree member, and a remote into the worktree names the worktree.
+      # Re-express both from the primary checkout, so the materialized
+      # lockfile equals what the same lock would write there. Absolute remotes
+      # outside the worktree are left in the form Bundler wrote. Lockfiles have
+      # no AST; Bundler::LockfileParser reads but cannot rewrite, and `remote:`
+      # lines at two-space indent are the only source-path records, so a line
+      # rewrite cannot touch anything else.
+      def rebase_lockfile_path_remotes(lockfile, source_dir:, source_root:, destination_root:)
+        return unless File.file?(lockfile) && File.basename(lockfile).match?(LOCKFILE_BASENAME)
+
+        destination_dir = File.dirname(lockfile)
+        source = File.read(lockfile)
+        rebased = source.gsub(/^(  remote: )(.+)$/) do
+          prefix = Regexp.last_match(1)
+          remote = Regexp.last_match(2).strip
+          next "#{prefix}#{remote}" unless Paths.local_path_remote?(remote) || remote == "."
+
+          relative = !Pathname.new(remote).absolute?
+          target = File.expand_path(remote, source_dir)
+          mapped = Paths.within?(target, source_root) ? File.join(destination_root, Paths.relative(target, source_root)) : target
+          next "#{prefix}#{remote}" if !relative && mapped == target
+
+          "#{prefix}#{relative ? Pathname.new(Paths.canonical(mapped)).relative_path_from(Pathname.new(Paths.canonical(destination_dir))) : mapped}"
+        end
+        File.write(lockfile, rebased) unless rebased == source
       end
 
       def cleanup_monorepo_template_worktrees(entries)

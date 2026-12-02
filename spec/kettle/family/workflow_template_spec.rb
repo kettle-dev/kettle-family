@@ -918,6 +918,46 @@ RSpec.describe Kettle::Family::Workflow do
     )
   end
 
+  it "rebases worktree-relative lockfile PATH remotes onto the primary checkout when materializing" do
+    FileUtils.mkdir_p(File.join(@tmpdir, "gems", "beta"))
+    worktree_root = File.join(@tmpdir, "tmp", "wt")
+    worker_alpha = File.join(worktree_root, "gems", "alpha")
+    FileUtils.mkdir_p(File.join(worktree_root, "gems", "beta"))
+    FileUtils.mkdir_p(worker_alpha)
+    FileUtils.mkdir_p(File.join(@tmpdir, "gems", "alpha"))
+    File.write(File.join(worker_alpha, "Gemfile.lock"), <<~LOCK)
+      GEM
+        remote: https://gem.coop/
+        specs:
+
+      PATH
+        remote: ../../../../gems/beta
+        specs:
+
+      PATH
+        remote: ../beta
+        specs:
+
+      PATH
+        remote: #{File.join(worktree_root, "gems", "beta")}
+        specs:
+
+      PATH
+        remote: /elsewhere/kettle-dev
+        specs:
+
+      PATH
+        remote: .
+        specs:
+    LOCK
+    workflow = described_class.new(command: "template", config: Kettle::Family::Config.load(root: @tmpdir), members: [], execute: true)
+
+    workflow.send(:sync_monorepo_template_paths, worktree_root, @tmpdir, ["gems/alpha/Gemfile.lock"])
+
+    remotes = File.read(File.join(@tmpdir, "gems", "alpha", "Gemfile.lock")).scan(/^  remote: (.+)$/).flatten
+    expect(remotes).to eq(["https://gem.coop/", "../beta", "../beta", File.join(Kettle::Family::Paths.canonical(@tmpdir), "gems", "beta"), "/elsewhere/kettle-dev", "."])
+  end
+
   it "refuses to trust a member path outside the disposable worktree" do
     Kettle::Family.mise_adapter = build_mise_adapter(executable: "mise")
     alpha = member_at("alpha")
