@@ -497,6 +497,69 @@ RSpec.describe Kettle::Family::Workflow do
     expect(git_output(@tmpdir, "status", "--short")).to eq("")
   end
 
+  describe "local-template external PATH lockfile relock" do
+    def write_member_lockfile(member, *remotes)
+      File.write(File.join(member.root, "Gemfile.lock"), remotes.map { |remote| "PATH\n  remote: #{remote}\n  specs:\n\n" }.join)
+    end
+
+    let(:alpha) { member_at("gems/alpha") }
+    let(:external_root) { File.join(@tmpdir, "elsewhere", "kettle-dev") }
+
+    def template_workflow
+      write_template_config(command: "bundle exec kettle-jem install", normalize_lockfiles: false, family_mode: "monorepo")
+      config_path = File.join(@tmpdir, ".kettle", "family.yml")
+      config_hash = YAML.load_file(config_path)
+      config_hash.fetch("family")["members_root"] = "gems"
+      File.write(config_path, YAML.dump(config_hash))
+      described_class.new(command: "template", config: Kettle::Family::Config.load(root: @tmpdir), members: [alpha], execute: true, jobs: 1)
+    end
+
+    it "re-locks a member lockfile with an external PATH remote before the template commit" do
+      write_member_lockfile(alpha, ".", "../beta", external_root)
+      calls = []
+      stub_successful_runner(calls)
+      workflow = template_workflow
+      allow(workflow).to receive(:validate_reset_gemfile_lock)
+
+      phases = workflow.results.map(&:phase)
+
+      expect(phases).to include("relock_template_lockfile", "commit_template")
+      expect(phases.index("relock_template_lockfile")).to be < phases.index("commit_template")
+      relock = calls.find { |call| call[:phase] == "relock_template_lockfile" }
+      expect(relock.fetch(:command)).to include("release-lockfiles")
+      expect(workflow).to have_received(:validate_reset_gemfile_lock).with(
+        hash_including(phase: "relock_template_lockfile", allowed_local_path_roots: [File.join(@tmpdir, "gems")])
+      )
+    end
+
+    it "leaves a lockfile alone when every PATH remote is inside the family" do
+      write_member_lockfile(alpha, ".", "../beta")
+      calls = []
+      stub_successful_runner(calls)
+
+      phases = template_workflow.results.map(&:phase)
+
+      expect(phases).to include("commit_template")
+      expect(phases).not_to include("relock_template_lockfile")
+    end
+
+    it "reports only the external PATH remotes" do
+      write_member_lockfile(alpha, ".", "../beta", external_root)
+
+      expect(template_workflow.send(:template_external_path_remotes, alpha)).to eq([external_root])
+    end
+
+    it "accepts in-family PATH remotes but rejects external ones when validating the re-lock" do
+      lockfile = File.join(alpha.root, "Gemfile.lock")
+      write_member_lockfile(alpha, "../beta", external_root)
+      allowed = [File.join(@tmpdir, "gems")]
+
+      diagnostics = template_workflow.send(:reset_lockfile_diagnostics, lockfile, allowed_local_path_roots: allowed, base: alpha.root)
+
+      expect(diagnostics.grep(/local path remote/)).to eq(["Gemfile.lock has local path remote at line 6"])
+    end
+  end
+
   describe "monorepo family root template pass" do
     def write_monorepo_root(profile:)
       kettle_jem = File.join(@tmpdir, "bin", "kettle-jem")

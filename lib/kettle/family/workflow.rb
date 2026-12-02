@@ -1371,6 +1371,7 @@ module Kettle
           next unless materialized.ok?
 
           commit_results = []
+          relock_template_external_path_lockfile(member: entry.fetch(:original_member), runner: command_runner, memo: commit_results)
           commit_template_changes(member: entry.fetch(:original_member), runner: command_runner, memo: commit_results)
           results.concat(commit_results)
         end
@@ -1914,6 +1915,7 @@ module Kettle
 
           normalize_lockfiles(member: member, runner: runner, memo: memo, phase: "normalize_lockfiles", commit_changes: commit_changes)
           emit_member_result_progress(member, memo.last, progress: progress, progress_key: progress_key, progress_label: progress_label)
+          relock_template_external_path_lockfile(member: member, runner: runner, memo: memo) if commit_changes
           commit_template_changes(member: member, runner: runner, memo: memo) if commit_changes
           commit_template_normalized_gemfile_lock(member: member, runner: runner, memo: memo, commit_changes: commit_changes)
           emit_member_result_progress(member, memo.last, progress: progress, progress_key: progress_key, progress_label: progress_label) if memo.last&.phase == "commit_template"
@@ -4284,7 +4286,7 @@ module Kettle
         path.to_s
       end
 
-      def reset_gemfile_lock(member:, runner:, memo:, phase: "reset_gemfile_lock", env: release_lockfile_env(member))
+      def reset_gemfile_lock(member:, runner:, memo:, phase: "reset_gemfile_lock", env: release_lockfile_env(member), allowed_local_path_roots: [])
         result = runner.call(
           member: member,
           phase: phase,
@@ -4294,7 +4296,44 @@ module Kettle
         memo << result
         return unless result.ok? && execute
 
-        validate_reset_gemfile_lock(member: member, memo: memo, phase: phase)
+        validate_reset_gemfile_lock(member: member, memo: memo, phase: phase, allowed_local_path_roots: allowed_local_path_roots)
+      end
+
+      # local-template wires sibling families (e.g. kettle-dev) into member
+      # bundles by PATH so templating exercises their unreleased code. Those
+      # remotes only exist on this machine, so they must never be committed.
+      # Floors are untouched by local-template; only lockfile pins differ, so a
+      # re-lock against released sources is always satisfiable. Re-lock through
+      # the reset path before the template commit, keeping the family's own
+      # in-repo PATH remotes (monorepo isolation) and dropping external ones.
+      def relock_template_external_path_lockfile(member:, runner:, memo:)
+        return unless execute && memo.all?(&:ok?)
+        return if template_external_path_remotes(member).empty?
+
+        reset_gemfile_lock(
+          member: member,
+          runner: runner,
+          memo: memo,
+          phase: "relock_template_lockfile",
+          allowed_local_path_roots: release_allowed_local_path_roots(member)
+        )
+      end
+
+      def template_external_path_remotes(member)
+        lockfile = File.join(member.root, "Gemfile.lock")
+        return [] unless File.file?(lockfile)
+
+        allowed_roots = release_allowed_local_path_roots(member)
+        File.readlines(lockfile).filter_map do |line|
+          next unless line.start_with?("  remote:")
+
+          remote = line.split("remote:", 2).last.to_s.strip
+          next if remote == "."
+          next unless Paths.local_path_remote?(remote)
+
+          remote_path = Paths.canonical(remote, base: member.root)
+          remote_path unless allowed_roots.any? { |root| Paths.within?(remote_path, root) }
+        end.uniq
       end
 
       def reset_gemfile_lock_command(member)
@@ -4326,8 +4365,8 @@ module Kettle
         env_overrides["KETTLE_FAMILY_RESET_RUBY"].to_s.empty? ? RbConfig.ruby : env_overrides["KETTLE_FAMILY_RESET_RUBY"].to_s
       end
 
-      def validate_reset_gemfile_lock(member:, memo:, phase: "reset_gemfile_lock")
-        diagnostics = reset_gemfile_lock_diagnostics(member)
+      def validate_reset_gemfile_lock(member:, memo:, phase: "reset_gemfile_lock", allowed_local_path_roots: [])
+        diagnostics = reset_gemfile_lock_diagnostics(member, allowed_local_path_roots: allowed_local_path_roots)
         return if diagnostics.empty?
 
         memo << CommandResult.new(
@@ -4345,7 +4384,7 @@ module Kettle
         )
       end
 
-      def reset_gemfile_lock_diagnostics(member)
+      def reset_gemfile_lock_diagnostics(member, allowed_local_path_roots: [])
         lockfiles = [
           File.join(member.root, "Gemfile.lock"),
           File.join(member.root, "Appraisal.root.gemfile.lock")
@@ -4353,14 +4392,19 @@ module Kettle
         return ["Gemfile.lock was not created by reset"] if lockfiles.empty?
 
         lockfiles.flat_map do |lockfile|
-          reset_lockfile_diagnostics(lockfile)
+          reset_lockfile_diagnostics(lockfile, allowed_local_path_roots: allowed_local_path_roots, base: member.root)
         end
       end
 
-      def reset_lockfile_diagnostics(lockfile)
+      def reset_lockfile_diagnostics(lockfile, allowed_local_path_roots: [], base: File.dirname(lockfile))
         lockfile_name = File.basename(lockfile)
         lockfile_source = File.read(lockfile)
-        diagnostics = Kettle::Dev::LockfileReset.local_path_remote_lines_from_source(lockfile_source).map do |line_number|
+        source_lines = lockfile_source.lines
+        diagnostics = Kettle::Dev::LockfileReset.local_path_remote_lines_from_source(lockfile_source).filter_map do |line_number|
+          remote = source_lines[line_number - 1].to_s.split("remote:", 2).last.to_s.strip
+          remote_path = Paths.canonical(remote, base: base)
+          next if allowed_local_path_roots.any? { |root| Paths.within?(remote_path, root) }
+
           "#{lockfile_name} has local path remote at line #{line_number}"
         end
         checksum_entries = Kettle::Dev::LockfileReset.checksum_entries_from_source(lockfile_source)

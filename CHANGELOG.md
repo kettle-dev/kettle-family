@@ -64,6 +64,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - The kettle-jem plugin hook accepts kettle-jem's full callback keyword set and its PluginContext object, instead of crashing templating with `unknown keywords` / `undefined method '[]' for PluginContext`.
 
+- Templating re-locks member Gemfile.lock files that contain PATH remotes outside the family (e.g. local-template wiring of sibling kettle-dev gems) through the reset path before the template commit, so machine-local paths are never committed while in-family monorepo PATH remotes are kept
+
 ### Security
 
 ## [1.3.57] - 2026-11-29
