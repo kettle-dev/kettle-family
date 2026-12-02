@@ -3,6 +3,7 @@ name: Runtime Deps @ HEAD
 
 permissions:
   contents: read
+  checks: write
 
 env:
   # Kill stalled test workers instead of hanging until the CI job timeout.

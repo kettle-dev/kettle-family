@@ -30,14 +30,17 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- [kc] kettle-jem/prepare: updated 10 project files since the last release:
+- [kc] kettle-jem/prepare: updated 11 project files since the last release:
+  - configuration (1)
   - dependencies (8)
   - other (2)
 
-- [kc] kettle-jem/template: updated 4 project files since the last release:
+- [kc] kettle-jem/template: updated 13 project files since the last release:
   - code and tests (1)
+  - dependencies (3)
   - documentation (1)
-  - other (2)
+  - other (5)
+  - workflows (3)
 
 - release waves: members missing from release.waves now join the earliest configured wave that follows all of their selected dependencies (a new trailing wave is only created when none is late enough), instead of always forming a separate wave after every configured wave. Dependency-free unconfigured members join the first wave
 

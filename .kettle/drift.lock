@@ -3,9 +3,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        310,
-        452,
-        496
+        313,
+        455,
+        499
       ]
     }
   ],
@@ -13,8 +13,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        480,
-        798
+        483,
+        801
       ]
     }
   ],
@@ -22,8 +22,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        313,
-        876
+        316,
+        879
       ]
     }
   ],
@@ -31,11 +31,10 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        38,
-        438,
-        481,
-        754,
-        799
+        441,
+        484,
+        757,
+        802
       ]
     }
   ],
@@ -43,8 +42,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        141,
-        826
+        144,
+        829
       ]
     }
   ],
@@ -52,8 +51,17 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        456,
-        946
+        459,
+        949
+      ]
+    }
+  ],
+  "- dependencies (3)\n- documentation (1)": [
+    {
+      "file": "CHANGELOG.md",
+      "lines": [
+        40,
+        398
       ]
     }
   ],
@@ -61,12 +69,12 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        316,
-        396,
-        482,
-        502,
-        755,
-        800
+        319,
+        399,
+        485,
+        505,
+        758,
+        803
       ]
     }
   ],
@@ -74,9 +82,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        39,
-        439,
-        879
+        442,
+        882
       ]
     }
   ],
@@ -84,8 +91,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        317,
-        457
+        320,
+        460
       ]
     }
   ],
@@ -93,8 +100,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        440,
-        880
+        443,
+        883
       ]
     }
   ],
@@ -140,6 +147,24 @@
       "lines": [
         92,
         110
+      ]
+    }
+  ],
+  "out != \"\" { print > out }\n' \"$bundle\"": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        95,
+        124
+      ]
+    }
+  ],
+  "subject=\"$(openssl x509 -in \"$file\" -noout -subject 2>/dev/null || true)\"\nif [ -n \"$subject\" ] && matches \"$subject\"; then": [
+    {
+      "file": ".github/workflows/current.yml",
+      "lines": [
+        103,
+        127
       ]
     }
   ]

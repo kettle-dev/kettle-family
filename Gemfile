@@ -30,14 +30,6 @@ direct_sibling_gems = %w[
   kettle-ndjson
   kettle-test
   kettle-rb
-  kettle-drift
-  kettle-fwd
-  kettle-paths
-  kettle-soup-cover
-  kettle-sponsors
-  kettle-wash
-  nomono
-  token-resolver
 ]
 direct_sibling_dev = ENV.fetch("KETTLE_DEV_DEV", "")
 direct_sibling_local =
