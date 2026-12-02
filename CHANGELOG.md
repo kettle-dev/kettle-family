@@ -60,6 +60,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - The monorepo `commit_template` step now changes into the family root inside its script when root outputs are part of the commit. Its repository-root-relative pathspecs matched nothing when `git` ran from the member directory, and the runner's `mise exec -C <member root>` wrapper overrides any `chdir:`, so the step reported success without committing member or root output (the member-only pathspec `.` was unaffected)
 
+- The kettle-jem plugin hook accepts kettle-jem's full callback keyword set and its PluginContext object, instead of crashing templating with `unknown keywords` / `undefined method '[]' for PluginContext`.
+
 ### Security
 
 ## [1.3.57] - 2026-11-29

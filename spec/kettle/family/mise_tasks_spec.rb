@@ -348,6 +348,20 @@ RSpec.describe Kettle::Family::MiseTasks do
       expect(captured[0]).to eq("remaining_files")
       expect(captured[1]).to respond_to(:call)
     end
+
+    it "accepts kettle-jem's full keyword set and an object context" do
+      registrar = Object.new
+      callback = nil
+      allow(registrar).to receive(:on_phase) { |_phase, **_opts, &block| callback = block }
+      allow(described_class).to receive(:materialize_managed_suite).and_return(nil)
+      allow(described_class).to receive(:warn_redefinitions)
+      context = Struct.new(:project_root).new("/fam")
+
+      Kettle::Family.register_kettle_jem_plugin(registrar)
+      callback.call(context: context, actor: nil, phase: :remaining_files, phase_stats: {}, plugin_name: "kettle-family")
+
+      expect(described_class).to have_received(:materialize_managed_suite).with(context: {project_root: "/fam"})
+    end
   end
 
   describe "Kettle::Family::ManagedSuite" do

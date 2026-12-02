@@ -77,8 +77,11 @@ module Kettle
     module_function
 
     def register_kettle_jem_plugin(registrar)
-      registrar.on_phase("remaining_files", timing: :after) do |context:|
-        suite_result = MiseTasks.materialize_managed_suite(context: context)
+      registrar.on_phase("remaining_files", timing: :after) do |context:, **|
+        # kettle-jem passes a PluginContext object; materialize_managed_suite
+        # takes the same Hash shape the CLI and workflow pass.
+        project_root = context.respond_to?(:project_root) ? context.project_root : context[:project_root]
+        suite_result = MiseTasks.materialize_managed_suite(context: {project_root: project_root})
         MiseTasks.warn_redefinitions(suite_result&.redefinitions)
       end
     end
