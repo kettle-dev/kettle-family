@@ -497,6 +497,71 @@ RSpec.describe Kettle::Family::Workflow do
     expect(git_output(@tmpdir, "status", "--short")).to eq("")
   end
 
+  describe "monorepo family root template pass" do
+    def write_monorepo_root(profile:)
+      kettle_jem = File.join(@tmpdir, "bin", "kettle-jem")
+      FileUtils.mkdir_p(File.dirname(kettle_jem))
+      File.write(kettle_jem, "exit 0\n")
+      File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(
+        "family" => {"mode" => "monorepo", "members_root" => "gems"},
+        "template" => {"command" => [RbConfig.ruby, kettle_jem, "install"], "normalize_lockfiles" => false}
+      ))
+      FileUtils.mkdir_p(File.join(@tmpdir, ".structuredmerge"))
+      File.write(File.join(@tmpdir, ".structuredmerge", "kettle-jem.yml"), YAML.dump("templates" => {"profile" => profile}))
+    end
+
+    # Stands in for `kettle-jem apply .`: a root output, plus a member file and
+    # a dirtied root lockfile that the root commit must leave alone.
+    def stub_root_apply
+      script = File.join(@tmpdir, "bin", "root-apply")
+      File.write(script, <<~RUBY)
+        File.write("ROOT.md", "templated root\\n")
+        File.write("gems/alpha/member.txt", "member change\\n")
+        File.write("Gemfile.lock", "local path remotes\\n")
+      RUBY
+      stub_const("#{described_class}::FAMILY_ROOT_TEMPLATE_COMMAND", [RbConfig.ruby, script])
+    end
+
+    let(:alpha) { member_at("gems/alpha") }
+    let(:beta) { member_at("gems/beta") }
+
+    it "templates the root on a whole-family run and commits only root files" do
+      write_monorepo_root(profile: "monorepo-root")
+      [alpha, beta]
+      stub_root_apply
+      initialize_git_repo(@tmpdir, branches: [])
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      workflow = described_class.new(command: "template", config: config, members: [alpha, beta], execute: true)
+
+      results = workflow.send(:template_family_root_results)
+
+      expect(results.map(&:phase)).to eq(%w[template_root commit_template_root])
+      expect(results).to all(be_ok)
+      expect(git_output(@tmpdir, "show", "--name-only", "--format=%s", "HEAD").split("\n").reject(&:empty?))
+        .to eq(["🎨 Template #{Kettle::Family::FamilyRoot.name(config, [alpha, beta])} by kettle-family", "ROOT.md"])
+      expect(git_output(@tmpdir, "status", "--short")).to include("Gemfile.lock", "gems/")
+    end
+
+    it "leaves the root alone on an --only run" do
+      write_monorepo_root(profile: "monorepo-root")
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      workflow = described_class.new(command: "template", config: config, members: [alpha], family_members: [alpha, beta], execute: true)
+
+      expect(workflow.send(:template_family_root_results)).to be_empty
+    end
+
+    it "leaves the root alone when its kettle-jem config is not a monorepo-root profile" do
+      write_monorepo_root(profile: "full")
+      workflow = described_class.new(command: "template", config: Kettle::Family::Config.load(root: @tmpdir), members: [alpha, beta], execute: true)
+
+      expect(workflow.send(:template_family_root_results)).to be_empty
+    end
+
+    it "clears the member profile and topology inside mise before applying" do
+      expect(described_class::FAMILY_ROOT_TEMPLATE_COMMAND.first(5)).to eq(["env", "-u", "KETTLE_JEM_TEMPLATE_PROFILE", "-u", "KJ_REPOSITORY_TOPOLOGY"])
+    end
+  end
+
   it "routes configured repository-root template outputs for a nested single member" do
     member = member_at("packages/ruby")
     FileUtils.mkdir_p(member.root)

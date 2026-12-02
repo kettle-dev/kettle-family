@@ -1166,7 +1166,88 @@ module Kettle
           break memo unless wave_results.all?(&:ok?)
         end
         emit_template_progress_summary(results, progress: template_progress)
+        results.concat(template_family_root_results) if results.all?(&:ok?)
         bootstrap_results + results
+      end
+
+      MONOREPO_ROOT_TEMPLATE_PROFILE = "monorepo-root"
+      # Members inherit the family mise env, which selects the member profile
+      # and topology. mise applies that env inside `mise exec`, after anything
+      # the runner passes, so the root pass clears it in-process and lets the
+      # root's own kettle-jem config choose.
+      FAMILY_ROOT_TEMPLATE_COMMAND = [
+        "env", "-u", "KETTLE_JEM_TEMPLATE_PROFILE", "-u", "KJ_REPOSITORY_TOPOLOGY",
+        "bundle", "exec", "kettle-jem", "apply", "."
+      ].freeze
+
+      # A monorepo root with its own `profile: monorepo-root` kettle-jem config
+      # is templated like a member: after every member wave succeeds, on a run
+      # that covers the whole family (a `--only` run leaves the root alone).
+      def template_family_root_results
+        return [] unless family_root_template?
+
+        root = FamilyRoot.member(config, family_members)
+        runner = BundlerRetry::Runner.new(CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter))
+        memo = [
+          runner.call(
+            member: root,
+            phase: "template_root",
+            command: FAMILY_ROOT_TEMPLATE_COMMAND,
+            env: template_command_env,
+            chdir: config.root
+          )
+        ]
+        return memo unless memo.last.ok?
+
+        commit_family_root_template_changes(root: root, runner: runner, memo: memo) if @commit
+        memo
+      end
+
+      def family_root_template?
+        return false unless monorepo_template? && execute
+        return false unless kettle_jem_template_command?(config.template_command || DEFAULT_COMMANDS.fetch("template"))
+        return false unless members.map(&:name).sort == family_members.map(&:name).sort
+
+        family_root_kettle_jem_profile == MONOREPO_ROOT_TEMPLATE_PROFILE
+      end
+
+      def family_root_kettle_jem_profile
+        path = File.join(config.root, ".structuredmerge", "kettle-jem.yml")
+        return unless File.file?(path)
+
+        data = YAML.safe_load_file(path, aliases: true)
+        data.is_a?(Hash) ? data.dig("templates", "profile").to_s : nil
+      rescue Psych::Exception
+        nil
+      end
+
+      # Root files only: members commit their own trees, and the root
+      # Gemfile.lock picks up local PATH remotes under local templating, so it
+      # is left to the lockfile normalization flow.
+      def family_root_template_pathspecs
+        excludes = [":(exclude)Gemfile.lock"]
+        members_root = Pathname.new(config.members_root).relative_path_from(Pathname.new(config.root)).to_s
+        excludes << ":(exclude)#{members_root}" unless members_root == "."
+        ["."] + excludes
+      end
+
+      def commit_family_root_template_changes(root:, runner:, memo:)
+        pathspec = family_root_template_pathspecs.map { |path| Shellwords.escape(path) }.join(" ")
+        synchronize_template_commit do
+          memo << runner.call(
+            member: root,
+            phase: "commit_template_root",
+            chdir: config.root,
+            command: [
+              "sh",
+              "-lc",
+              "if [ -n \"$(git status --porcelain -- #{pathspec})\" ]; then " \
+                "git add -A -- #{pathspec} && git commit -m #{Shellwords.escape(template_commit_message(root))} -- #{pathspec}; " \
+                "fi"
+            ],
+            env: workflow_env
+          )
+        end
       end
 
       # This is the common preparation boundary for every template member,

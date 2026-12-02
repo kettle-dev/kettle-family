@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - One central release probe dispatcher per publishing run (KETTLE_RELEASE_PROBE_DISPATCH_DIR): member kettle-release children ask it whether a gem is visible on the mirror instead of each running its own polling loop; requires a kettle-dev that ships Kettle::Dev::ProbeDispatch, otherwise children poll locally
 
+- Monorepo template runs that cover the whole family now also template the family root when its kettle-jem config uses `profile: monorepo-root`: after all member waves succeed, `kettle-jem apply .` runs at the root with the member profile/topology env cleared, and root files (excluding the members directory and the root `Gemfile.lock`) are committed as `🎨 Template <family> by kettle-family`. `--only` runs leave the root alone.
+
 ### Changed
 
 - [kc] kettle-jem/prepare: updated 11 project files since the last release:
