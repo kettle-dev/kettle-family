@@ -10,9 +10,6 @@
 # Duel requires Ruby 3.4 or later, so older Rubies install neither gem.
 if Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.4")
   gem "duel", "~> 0.3", ">= 0.3.2" # ruby >= 3.4
-  # kettle-jem:freeze
-  gem "gem_mine", "~> 0.1", ">= 0.1.3"
-  # kettle-jem:unfreeze
 
   # For profiles of regressions (StackProf runs on CRuby only)
   platform :mri do

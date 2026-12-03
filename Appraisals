@@ -94,4 +94,5 @@ appraise "perf" do
   # (Duel requires Ruby 3.4 or later)
   eval_gemfile "modular/duel.gemfile"
   eval_gemfile "modular/x_std_libs.gemfile"
+  gem "gem_mine", "~> 0.1", ">= 0.1.3"
 end

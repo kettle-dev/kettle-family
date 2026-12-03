@@ -2,6 +2,8 @@
 
 source "https://gem.coop"
 
+gem "gem_mine", "~> 0.1", ">= 0.1.3"
+
 gemspec path: "../"
 
 eval_gemfile("modular/duel.gemfile")
