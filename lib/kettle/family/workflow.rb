@@ -1694,7 +1694,8 @@ module Kettle
           mapped = Paths.within?(target, source_root) ? File.join(destination_root, Paths.relative(target, source_root)) : target
           next "#{prefix}#{remote}" if !relative && mapped == target
 
-          "#{prefix}#{relative ? Pathname.new(Paths.canonical(mapped)).relative_path_from(Pathname.new(Paths.canonical(destination_dir))) : mapped}"
+          canonical_mapped = Paths.canonical(mapped)
+          "#{prefix}#{relative ? Pathname.new(canonical_mapped).relative_path_from(Pathname.new(Paths.canonical(destination_dir))) : canonical_mapped}"
         end
         File.write(lockfile, rebased) unless rebased == source
       end

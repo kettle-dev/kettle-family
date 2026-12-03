@@ -33,6 +33,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Canonicalize absolute rebased `PATH` remotes in `rebase_lockfile_path_remotes` and canonicalize expected tmpdir paths in `workflow_template_spec.rb` so macOS `/var` → `/private/var` symlinked temp dirs match cleanly.
+
 ### Security
 
 ## [1.3.59] - 2026-12-03

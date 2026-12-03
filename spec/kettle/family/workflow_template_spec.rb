@@ -528,7 +528,7 @@ RSpec.describe Kettle::Family::Workflow do
       relock = calls.find { |call| call[:phase] == "relock_template_lockfile" }
       expect(relock.fetch(:command)).to include("release-lockfiles")
       expect(workflow).to have_received(:validate_reset_gemfile_lock).with(
-        hash_including(phase: "relock_template_lockfile", allowed_local_path_roots: [File.join(@tmpdir, "gems")])
+        hash_including(phase: "relock_template_lockfile", allowed_local_path_roots: [Kettle::Family::Paths.canonical(File.join(@tmpdir, "gems"))])
       )
     end
 
@@ -559,7 +559,7 @@ RSpec.describe Kettle::Family::Workflow do
     it "reports only the external PATH remotes" do
       write_member_lockfile(alpha, ".", "../beta", external_root)
 
-      expect(template_workflow.send(:template_external_path_remotes, alpha)).to eq([external_root])
+      expect(template_workflow.send(:template_external_path_remotes, alpha)).to eq([Kettle::Family::Paths.canonical(external_root)])
     end
 
     it "accepts in-family PATH remotes but rejects external ones when validating the re-lock" do
