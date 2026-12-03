@@ -83,6 +83,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Materializing a monorepo template worktree rebases lockfile PATH remotes that are relative to (or point into) the disposable worktree onto the primary checkout, so worker-written lockfiles match a lock taken in the primary checkout (seeding a worktree from primary keeps lockfiles byte-for-byte identical so seed verification passes)
 
+- Monorepo `up`, `pull`, and `push` reports now count siblings sharing a deduplicated git repository root as covered by their group leader, instead of marking them `pending` (`no command result recorded`) and failing the summary with exit 1 after a successful sync.
+
 ## [1.3.57] - 2026-11-29
 
 - TAG: [v1.3.57][1.3.57t]

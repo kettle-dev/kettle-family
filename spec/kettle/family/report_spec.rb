@@ -1463,4 +1463,34 @@ RSpec.describe Kettle::Family::Report do
     expect(text).to include("git remote set-url origin git@github.com:kettle-dev/kettle-paths.git")
     expect(text).to include("kettle-family fix-remotes --execute")
   end
+
+  it "counts monorepo siblings covered by a deduplicated git sync (up/pull/push) as succeeded rather than pending" do
+    Dir.mktmpdir do |dir|
+      system("git", "init", "-q", dir, exception: true)
+      alpha_root = File.join(dir, "gems", "alpha")
+      beta_root = File.join(dir, "gems", "beta")
+      FileUtils.mkdir_p(alpha_root)
+      FileUtils.mkdir_p(beta_root)
+      alpha = Kettle::Family::Member.new("alpha", alpha_root, "1.0.0", [], [], [], [])
+      beta = Kettle::Family::Member.new("beta", beta_root, "1.0.0", [], [], [], [])
+      pull_ok = Kettle::Family::CommandResult.new("alpha", "pull", %w[git pull], alpha_root, 0, true, "Already up to date.\n", "", 0.1)
+      push_ok = Kettle::Family::CommandResult.new("alpha", "push", %w[git push], alpha_root, 0, true, "", "", 0.1)
+
+      report = described_class.new(
+        family_name: "structuredmerge-ruby",
+        family_mode: "monorepo",
+        order_mode: "dependency",
+        members: [alpha, beta],
+        selected_members: [alpha, beta],
+        config_path: nil,
+        command: "up",
+        results: [pull_ok, push_ok]
+      )
+
+      summary = report.to_h.fetch("summary")
+      expect(summary.fetch("outcome")).to eq("success")
+      expect(summary.fetch("succeeded")).to eq(%w[alpha beta])
+      expect(summary.fetch("pending")).to be_empty
+    end
+  end
 end

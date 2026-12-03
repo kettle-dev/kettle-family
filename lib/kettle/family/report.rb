@@ -577,7 +577,7 @@ module Kettle
       end
 
       def summary_succeeded
-        selected_member_results.filter_map do |member_name, member_results|
+        succeeded = selected_member_results.filter_map do |member_name, member_results|
           next if member_results.empty?
           member_results = summary_terminal_member_results(member_results)
           next if member_results.empty?
@@ -588,6 +588,7 @@ module Kettle
 
           member_name
         end
+        git_sync_covered_member_names(succeeded)
       end
 
       def summary_skipped
@@ -644,13 +645,23 @@ module Kettle
           return (failed + templated).uniq
         end
 
-        return selected_member_results.keys unless command == "release"
+        return git_sync_covered_member_names(selected_member_results.keys) unless command == "release"
 
         failed = visible_results.reject(&:ok?).map(&:member_name).uniq.sort
         terminal = selected_member_results.filter_map do |member_name, member_results|
           member_name if member_results.any? { |result| release_terminal_result?(result) }
         end
         (failed + terminal.sort).uniq
+      end
+
+      def git_sync_covered_member_names(member_names)
+        return member_names unless Workflow::GIT_SYNC_COMMANDS.key?(command)
+
+        covered = member_names.to_set
+        GitRoots.group(selected_members).each_value do |group|
+          covered.merge(group.map(&:name)) if covered.include?(group.first.name)
+        end
+        covered.to_a.sort
       end
 
       def summary_terminal_member_results(member_results)
