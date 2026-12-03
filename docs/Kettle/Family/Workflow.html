@@ -553,7 +553,6 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
       <pre class="lines">
 
 
-169
 170
 171
 172
@@ -614,10 +613,12 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
 227
 228
 229
-230</pre>
+230
+231
+232</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 169</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 170</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>command:</span><span class='comma'>,</span> <span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>family_members:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>execute:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>accept:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>commit:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>allow_dirty:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>autostash:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>template_cleanup:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>publish:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>push:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>tag:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>start_step:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>skip_steps:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>fast_recovery:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>fast_recovery_members:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>skip_ci:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>skip_changelog:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>skip_appraisals:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>local_ci:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>continue_ci_failures:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>ci_workflows:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>skip_bundle_audit:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>skip_remotes:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>required_remotes:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>auto_dependency_floors:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>validate_ci_bundles:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>gha_sha_pins_upgrade:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>patch</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>gha_sha_pins_check:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>gha_sha_pins_ttl_days:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>env_overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>debug:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>verbose:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>gem_signing_password:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>secrets_provider:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>jobs:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>progress_io:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>reset_target:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>bup_args:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>bex_args:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>start_member:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>start_branch:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>template_branch_selection:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>release_state_results:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>mise_adapter:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>branch_overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='ivar'>@command</span> <span class='op'>=</span> <span class='id identifier rubyid_command'>command</span>
@@ -668,6 +669,7 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
   <span class='ivar'>@secrets_provider</span> <span class='op'>=</span> <span class='id identifier rubyid_secrets_provider'>secrets_provider</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="Secrets.html" title="Kettle::Family::Secrets (module)">Secrets</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Secrets/Provider.html" title="Kettle::Family::Secrets::Provider (class)">Provider</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span>
   <span class='ivar'>@mise_adapter</span> <span class='op'>=</span> <span class='id identifier rubyid_mise_adapter'>mise_adapter</span> <span class='op'>||</span> <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="../Family.html" title="Kettle::Family (module)">Family</a></span></span><span class='period'>.</span><span class='id identifier rubyid_mise_adapter'><span class='object_link'><a href="../Family.html#mise_adapter-class_method" title="Kettle::Family.mise_adapter (method)">mise_adapter</a></span></span>
   <span class='ivar'>@jobs</span> <span class='op'>=</span> <span class='id identifier rubyid_jobs'>jobs</span>
+  <span class='ivar'>@main_checkout_lock</span> <span class='op'>=</span> <span class='const'>Monitor</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span>
   <span class='ivar'>@progress_io</span> <span class='op'>=</span> <span class='id identifier rubyid_progress_io'>progress_io</span>
   <span class='ivar'>@reset_target</span> <span class='op'>=</span> <span class='id identifier rubyid_reset_target'>reset_target</span>
   <span class='ivar'>@bup_args</span> <span class='op'>=</span> <span class='id identifier rubyid_bup_args'>bup_args</span>
@@ -708,7 +710,6 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
       <pre class="lines">
 
 
-149
 150
 151
 152
@@ -718,10 +719,11 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
 156
 157
 158
-159</pre>
+159
+160</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 149</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 150</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_extract_release_resume_step'>extract_release_resume_step</span><span class='lparen'>(</span><span class='id identifier rubyid_result'>result</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_detected'>detected</span> <span class='op'>=</span> <span class='kw'>nil</span>
@@ -754,15 +756,15 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
       <pre class="lines">
 
 
-161
 162
 163
 164
 165
-166</pre>
+166
+167</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 161</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 162</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_parse_ndjson_event'>parse_ndjson_event</span><span class='lparen'>(</span><span class='id identifier rubyid_line'>line</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_payload'>payload</span> <span class='op'>=</span> <span class='const'>JSON</span><span class='period'>.</span><span class='id identifier rubyid_parse'>parse</span><span class='lparen'>(</span><span class='id identifier rubyid_line'>line</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -790,13 +792,13 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
       <pre class="lines">
 
 
-144
 145
 146
-147</pre>
+147
+148</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 144</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 145</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_parse_release_start_step'>parse_release_start_step</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_match'>match</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="#RELEASE_START_STEP_PATTERN-constant" title="Kettle::Family::Workflow::RELEASE_START_STEP_PATTERN (constant)">RELEASE_START_STEP_PATTERN</a></span></span><span class='period'>.</span><span class='id identifier rubyid_match'>match</span><span class='lparen'>(</span><span class='id identifier rubyid_text'>text</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -822,7 +824,6 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
       <pre class="lines">
 
 
-132
 133
 134
 135
@@ -832,10 +833,11 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
 139
 140
 141
-142</pre>
+142
+143</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 132</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 133</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_event_resume_step'>release_event_resume_step</span><span class='lparen'>(</span><span class='id identifier rubyid_event'>event</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>nil</span> <span class='kw'>unless</span> <span class='id identifier rubyid_event'>event</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span>
@@ -886,8 +888,6 @@ or current-branch dispatch.</p>
       <pre class="lines">
 
 
-258
-259
 260
 261
 262
@@ -897,10 +897,12 @@ or current-branch dispatch.</p>
 266
 267
 268
-269</pre>
+269
+270
+271</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 258</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 260</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_gated_command_results'>gated_command_results</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_template_with_worktree_sync_results'>template_with_worktree_sync_results</span> <span class='kw'>if</span> <span class='id identifier rubyid_command'>command</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>template</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_execute'>execute</span>
@@ -934,8 +936,6 @@ or current-branch dispatch.</p>
       <pre class="lines">
 
 
-232
-233
 234
 235
 236
@@ -955,10 +955,12 @@ or current-branch dispatch.</p>
 250
 251
 252
-253</pre>
+253
+254
+255</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 232</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 234</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_results'>results</span>
   <span class='kw'>if</span> <span class='id identifier rubyid_command'>command</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_execute'>execute</span>

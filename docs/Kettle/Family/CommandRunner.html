@@ -332,7 +332,8 @@
 281
 282
 283
-284</pre>
+284
+285</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/command_runner.rb', line 238</span>
@@ -366,7 +367,7 @@
     <span class='kw'>end</span>
   <span class='kw'>end</span>
   <span class='id identifier rubyid_stdout'>stdout</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_output'>normalize_output</span><span class='lparen'>(</span><span class='id identifier rubyid_stdout'>stdout</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_stderr'>stderr</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_output'>normalize_output</span><span class='lparen'>(</span><span class='id identifier rubyid_stderr'>stderr</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_stderr'>stderr</span> <span class='op'>=</span> <span class='id identifier rubyid_bounded_streamed_stderr'>bounded_streamed_stderr</span><span class='lparen'>(</span><span class='id identifier rubyid_normalize_output'>normalize_output</span><span class='lparen'>(</span><span class='id identifier rubyid_stderr'>stderr</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>interactive:</span> <span class='id identifier rubyid_interactive'>interactive</span><span class='comma'>,</span> <span class='label'>stdout_line_handler:</span> <span class='id identifier rubyid_stdout_line_handler'>stdout_line_handler</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_elapsed'>elapsed</span> <span class='op'>=</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span> <span class='op'>-</span> <span class='id identifier rubyid_started'>started</span>
   <span class='const'><span class='object_link'><a href="CommandResult.html" title="Kettle::Family::CommandResult (class)">CommandResult</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span>
     <span class='label'>member_name:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span>
@@ -381,7 +382,8 @@
     <span class='label'>skipped:</span> <span class='kw'>false</span><span class='comma'>,</span>
     <span class='label'>reason:</span> <span class='id identifier rubyid_status'>status</span><span class='period'>.</span><span class='id identifier rubyid_success?'>success?</span> <span class='op'>?</span> <span class='kw'>nil</span> <span class='op'>:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>command failed</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>output_streamed:</span> <span class='id identifier rubyid_interactive'>interactive</span> <span class='op'>||</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_stdout_line_handler'>stdout_line_handler</span><span class='comma'>,</span>
-    <span class='label'>log_path:</span> <span class='id identifier rubyid_log_path'>log_path</span>
+    <span class='label'>log_path:</span> <span class='id identifier rubyid_log_path'>log_path</span><span class='comma'>,</span>
+    <span class='label'>attempts:</span> <span class='int'>1</span>
   <span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>

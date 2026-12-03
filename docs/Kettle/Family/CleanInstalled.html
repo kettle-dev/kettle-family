@@ -372,7 +372,8 @@ executable falls back to the latest released install afterwards.</p>
 63
 64
 65
-66</pre>
+66
+67</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/clean_installed.rb', line 54</span>
@@ -388,7 +389,8 @@ executable falls back to the latest released install afterwards.</p>
   <span class='id identifier rubyid_informational'>informational</span> <span class='op'>=</span> <span class='id identifier rubyid_annotated'>annotated</span><span class='period'>.</span><span class='id identifier rubyid_filter_map'>filter_map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_finding'>finding</span><span class='op'>|</span> <span class='id identifier rubyid_informational_for'>informational_for</span><span class='lparen'>(</span><span class='id identifier rubyid_finding'>finding</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_informational'>informational</span> <span class='kw'>if</span> <span class='id identifier rubyid_removable'>removable</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
-  <span class='id identifier rubyid_informational'>informational</span> <span class='op'>+</span> <span class='id identifier rubyid_batched_cleanup_results'>batched_cleanup_results</span><span class='lparen'>(</span><span class='id identifier rubyid_annotated'>annotated</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_finding'>finding</span><span class='op'>|</span> <span class='id identifier rubyid_finding'>finding</span><span class='lbracket'>[</span><span class='symbol'>:own</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='rbrace'>}</span><span class='comma'>,</span> <span class='id identifier rubyid_removable'>removable</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_cleanup'>cleanup</span> <span class='op'>=</span> <span class='id identifier rubyid_batched_cleanup_results'>batched_cleanup_results</span><span class='lparen'>(</span><span class='id identifier rubyid_annotated'>annotated</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_finding'>finding</span><span class='op'>|</span> <span class='id identifier rubyid_finding'>finding</span><span class='lbracket'>[</span><span class='symbol'>:own</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='rbrace'>}</span><span class='comma'>,</span> <span class='id identifier rubyid_removable'>removable</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_informational'>informational</span> <span class='op'>+</span> <span class='id identifier rubyid_cleanup'>cleanup</span> <span class='op'>+</span> <span class='id identifier rubyid_relock_results'>relock_results</span><span class='lparen'>(</span><span class='id identifier rubyid_removable'>removable</span><span class='comma'>,</span> <span class='id identifier rubyid_cleanup'>cleanup</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>

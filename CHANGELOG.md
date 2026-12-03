@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.58] - 2026-12-03
+
+- TAG: [v1.3.58][1.3.58t]
+- COVERAGE: 94.36% -- 9836/10424 lines in 53 files
+- BRANCH COVERAGE: 79.54% -- 4147/5214 branches in 53 files
+- 40.55% documented
+
+### Added
+
 - Monorepo template runs now honor repository-root outputs that a member declares in `<member>/.kettle/root_outputs.yml` (`paths:` written, `removed:` deleted), in addition to the configured `template.root_outputs`, so root files a member generates (for example kettle-jem workflow wrappers) are committed or materialized without a hand-kept list. Paths are validated like `template.root_outputs` entries and unmatched ones are ignored
 
 - template: retry transient Bundler races (git-gem gemspec written in place, "isn't a Gem::Specification (NilClass instead)", "undefined method 'content_address' for nil") in family-level Bundler-using phases (prepare_lockfiles, normalize_lockfiles, template) with bounded exponential backoff (46s, 6 attempts); genuine failures are never retried, and streamed results now keep a bounded 16 KiB stderr tail so failures are classifiable (fixes #107)
@@ -46,10 +65,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - release waves: members missing from release.waves now join the earliest configured wave that follows all of their selected dependencies (a new trailing wave is only created when none is late enough), instead of always forming a separate wave after every configured wave. Dependency-free unconfigured members join the first wave
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - The family root is now handled discretely from the members. When a member shares the family's name (the `kettle-dev` member inside the `kettle-dev` family) the root is named `<name> (family root)` everywhere it runs or reports (bup progress rows, started/failed bookkeeping, check results, aggregate release results, pre-clean and clean-installed hosts), instead of merging into that member. Families without a collision keep the plain family name
@@ -67,8 +82,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Templating re-locks member Gemfile.lock files that contain PATH remotes outside the family (e.g. local-template wiring of sibling kettle-dev gems) through the reset path before the template commit, so machine-local paths are never committed while in-family monorepo PATH remotes are kept
 
 - Materializing a monorepo template worktree rebases lockfile PATH remotes that are relative to (or point into) the disposable worktree onto the primary checkout, so worker-written lockfiles match a lock taken in the primary checkout (seeding a worktree from primary keeps lockfiles byte-for-byte identical so seed verification passes)
-
-### Security
 
 ## [1.3.57] - 2026-11-29
 
@@ -3720,7 +3733,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.57...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.58...HEAD
+[1.3.58]: https://github.com/kettle-dev/kettle-family/compare/v1.3.57...v1.3.58
+[1.3.58t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.58
 [1.3.57]: https://github.com/kettle-dev/kettle-family/compare/v1.3.56...v1.3.57
 [1.3.57t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.57
 [1.3.56]: https://github.com/kettle-dev/kettle-family/compare/v1.3.55...v1.3.56
