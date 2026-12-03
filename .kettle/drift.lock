@@ -3,9 +3,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        377,
-        519,
-        563
+        384,
+        526,
+        570
       ]
     }
   ],
@@ -13,8 +13,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        547,
-        865
+        554,
+        872
       ]
     }
   ],
@@ -22,8 +22,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        380,
-        943
+        387,
+        950
       ]
     }
   ],
@@ -31,10 +31,10 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        505,
-        548,
-        821,
-        866
+        512,
+        555,
+        828,
+        873
       ]
     }
   ],
@@ -42,8 +42,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        208,
-        893
+        215,
+        900
       ]
     }
   ],
@@ -51,8 +51,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        523,
-        1013
+        530,
+        1020
       ]
     }
   ],
@@ -60,8 +60,17 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        98,
-        462
+        105,
+        469
+      ]
+    }
+  ],
+  "- dependencies (7)\n- documentation (1)": [
+    {
+      "file": "CHANGELOG.md",
+      "lines": [
+        26,
+        575
       ]
     }
   ],
@@ -70,12 +79,12 @@
       "file": "CHANGELOG.md",
       "lines": [
         27,
-        383,
-        463,
-        549,
-        569,
-        822,
-        867
+        390,
+        470,
+        556,
+        576,
+        829,
+        874
       ]
     }
   ],
@@ -83,8 +92,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        506,
-        946
+        513,
+        953
       ]
     }
   ],
@@ -92,8 +101,17 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        384,
-        524
+        391,
+        531
+      ]
+    }
+  ],
+  "- other (1)\n- workflows (2)": [
+    {
+      "file": "CHANGELOG.md",
+      "lines": [
+        28,
+        577
       ]
     }
   ],
@@ -101,17 +119,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        507,
-        947
-      ]
-    }
-  ],
-  "- ruby: \"ruby\"\nappraisal: \"current\"": [
-    {
-      "file": ".github/workflows/current.yml",
-      "lines": [
-        41,
-        47
+        514,
+        954
       ]
     }
   ],
@@ -121,15 +130,6 @@
       "lines": [
         93,
         111
-      ]
-    }
-  ],
-  "exec_cmd: \"kettle-test\"\nrubygems: latest": [
-    {
-      "file": ".github/workflows/current.yml",
-      "lines": [
-        44,
-        50
       ]
     }
   ],
@@ -153,19 +153,19 @@
   ],
   "out != \"\" { print > out }\n' \"$bundle\"": [
     {
-      "file": ".github/workflows/current.yml",
+      "file": ".github/workflows/platforms.yml",
       "lines": [
-        95,
-        124
+        90,
+        119
       ]
     }
   ],
   "subject=\"$(openssl x509 -in \"$file\" -noout -subject 2>/dev/null || true)\"\nif [ -n \"$subject\" ] && matches \"$subject\"; then": [
     {
-      "file": ".github/workflows/current.yml",
+      "file": ".github/workflows/platforms.yml",
       "lines": [
-        103,
-        127
+        98,
+        122
       ]
     }
   ]
