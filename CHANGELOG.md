@@ -22,6 +22,23 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.59] - 2026-12-03
+
+- TAG: [v1.3.59][1.3.59t]
+- COVERAGE: 94.37% -- 9852/10440 lines in 53 files
+- BRANCH COVERAGE: 79.58% -- 4159/5226 branches in 53 files
+- 40.55% documented
+
+### Changed
+
 - [kc] kettle-jem/prepare: updated 5 project files since the last release:
   - dependencies (5)
 
@@ -39,17 +56,11 @@ Please file a bug if you notice a violation of semantic versioning.
   - documentation (3)
   - other (4)
 
-### Deprecated
-
 ### Removed
 
 - kettle-jem-template-20261203-005 - Removed retired Tidelift funding links
   and badges; `SECURITY.md` now directs vulnerability reports to GitHub Private
   Vulnerability Reporting.
-
-### Fixed
-
-### Security
 
 ## [1.3.58] - 2026-12-03
 
@@ -3760,7 +3771,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.58...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.59...HEAD
+[1.3.59]: https://github.com/kettle-dev/kettle-family/compare/v1.3.58...v1.3.59
+[1.3.59t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.59
 [1.3.58]: https://github.com/kettle-dev/kettle-family/compare/v1.3.57...v1.3.58
 [1.3.58t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.58
 [1.3.57]: https://github.com/kettle-dev/kettle-family/compare/v1.3.56...v1.3.57
