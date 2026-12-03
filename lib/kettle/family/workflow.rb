@@ -1322,28 +1322,21 @@ module Kettle
         ordered_results.compact.flatten
       end
 
+      # Templating does not publish gems or mutate sibling runtime APIs, so it
+      # never needs to gate on gemspec dependency waves (unlike release). Keep
+      # all independent checkouts — and all worktree-isolated monorepo members —
+      # in one flat worker queue so each completed member immediately opens a
+      # slot for the next. Only members sharing a mutable git checkout without
+      # worktrees are serialized into separate waves.
       def template_dependency_waves(workflow_members)
-        by_name = workflow_members.to_h { |member| [member.name, member] }
+        return [] if workflow_members.empty?
+        return [workflow_members.dup] if monorepo_template_worktrees_enabled?
+
         remaining = workflow_members.dup
-        completed = Set.new
         [].tap do |waves|
           until remaining.empty?
-            ready = remaining.select do |member|
-              (member.dependencies & by_name.keys).all? { |name| completed.include?(name) }
-            end
-            # A shared checkout remains a transaction boundary unless each
-            # ready monorepo member will receive an isolated worktree.  The
-            # latter keeps the normal dependency graph intact while allowing
-            # independent sibling gems to use the requested worker budget.
-            wave = if monorepo_template_worktrees_enabled?
-              ready
-            else
-              ready.group_by { |member| git_root_for(member) }.values.map(&:first)
-            end
-            raise Error, "template dependency wave could not resolve: #{remaining.map(&:name).join(", ")}" if wave.empty?
-
+            wave = remaining.group_by { |member| git_root_for(member) }.values.map(&:first)
             waves << wave
-            completed.merge(wave.map(&:name))
             remaining -= wave
           end
         end

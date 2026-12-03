@@ -1135,6 +1135,35 @@ RSpec.describe Kettle::Family::Workflow do
     expect(waves.map { |wave| wave.map(&:name) }).to eq([["alpha", "independent"], ["beta"]])
   end
 
+  it "schedules dependent sibling repos into one flat worker pool without dependency wave barriers" do
+    write_template_config
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    alpha = member_at("alpha")
+    beta = Kettle::Family::Member.new(
+      name: "beta",
+      root: File.join(@tmpdir, "beta"),
+      gemspec_path: File.join(@tmpdir, "beta", "beta.gemspec"),
+      version: "1.0.0",
+      dependencies: ["alpha"]
+    )
+    gamma = Kettle::Family::Member.new(
+      name: "gamma",
+      root: File.join(@tmpdir, "gamma"),
+      gemspec_path: File.join(@tmpdir, "gamma", "gamma.gemspec"),
+      version: "1.0.0",
+      dependencies: ["beta"]
+    )
+    workflow = described_class.new(command: "template", config: config, members: [alpha, beta, gamma])
+
+    allow(workflow).to receive(:git_root_for).with(alpha).and_return("/repo/alpha")
+    allow(workflow).to receive(:git_root_for).with(beta).and_return("/repo/beta")
+    allow(workflow).to receive(:git_root_for).with(gamma).and_return("/repo/gamma")
+
+    waves = workflow.send(:template_dependency_waves, [alpha, beta, gamma])
+
+    expect(waves.map { |wave| wave.map(&:name) }).to eq([["alpha", "beta", "gamma"]])
+  end
+
   it "registers template member starts in queue order before concurrent work runs" do
     write_template_config(command: "kettle-jem install", normalize_lockfiles: false)
     config = Kettle::Family::Config.load(root: @tmpdir)

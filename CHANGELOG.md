@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Remove gemspec dependency-wave barriers from `kettle-family template`: independent sibling repos and worktree-isolated monorepo members now run in a single flat `--jobs N` worker pool so each completed member immediately opens a slot for the next (shared mutable checkouts without worktrees remain serialized).
+
 - [kc] kettle-jem/template: updated 11 project files since the last release:
   - dependencies (7)
   - documentation (1)
