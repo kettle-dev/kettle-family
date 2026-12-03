@@ -7941,6 +7941,23 @@ module Kettle
       def validate_bundle_update_lockfile(member:, memo:, phase: "bundle_update_readiness")
         return true unless execute && commit
 
+        if lockfile_unchanged_in_git?(member)
+          memo << CommandResult.new(
+            member.name,
+            phase,
+            ["internal", "bundle-update-readiness"],
+            member.root,
+            0,
+            true,
+            "",
+            "",
+            0.0,
+            true,
+            "Gemfile.lock unchanged"
+          )
+          return true
+        end
+
         diagnostics = bundle_update_lockfile_diagnostics(member)
         result = CommandResult.new(
           member.name,
@@ -7973,6 +7990,15 @@ module Kettle
           ]
         )
         memo << result
+      end
+
+      def lockfile_unchanged_in_git?(member)
+        return false unless Dir.exist?(member.root)
+
+        stdout, _stderr, status = Open3.capture3("git", "-C", member.root, "status", "--porcelain", "--", "Gemfile.lock")
+        status.success? && stdout.strip.empty?
+      rescue Errno::ENOENT
+        false
       end
 
       def bundle_update_lockfile_diagnostics(member)

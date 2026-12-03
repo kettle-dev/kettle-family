@@ -61,6 +61,8 @@ module Kettle
       # nil is memoized too, so an unreachable registry is asked once rather
       # than once per pin. Lifetime is one process; nothing persists.
       REGISTRY_MEMO = {}
+      REGISTRY_MEMO_MUTEX = Mutex.new
+      DEFAULT_LOOKUP_THREADS = 8
 
       def self.call(member:)
         new(member: member).call
@@ -83,7 +85,40 @@ module Kettle
         lockfile = File.join(member.root, "Gemfile.lock")
         return [] unless File.file?(lockfile)
 
-        registry_lockfile_specs(lockfile).filter_map { |spec| diagnostic_for(spec) }
+        specs = registry_lockfile_specs(lockfile)
+        return [] if specs.empty?
+        return specs.filter_map { |spec| diagnostic_for(spec) } if specs.length == 1
+
+        prefetch_registry_versions(specs)
+        specs.filter_map { |spec| diagnostic_for(spec) }
+      end
+
+      def prefetch_registry_versions(specs)
+        uncached = specs.each_with_object([]) do |spec, pending|
+          remote = spec.fetch(:remote).to_s
+          next if remote.empty?
+
+          name = spec.fetch(:name)
+          pinned = version_without_platform(spec.fetch(:version))
+          key = [name, remote, pinned]
+          cached = !just_released?(name, pinned) && REGISTRY_MEMO_MUTEX.synchronize { REGISTRY_MEMO.key?(key) }
+          pending << [name, remote, pinned] unless cached
+        end.uniq
+        return if uncached.length <= 1
+
+        queue = Queue.new
+        uncached.each { |item| queue << item }
+        worker_count = [DEFAULT_LOOKUP_THREADS, uncached.length].min
+        Array.new(worker_count) do
+          Thread.new do # rubocop:disable ThreadSafety/NewThread -- bounded HTTP prefetch pool for independent gem registry queries.
+            loop do
+              name, remote, pinned = queue.pop(true)
+              published_versions(name, remote, pinned)
+            rescue ThreadError
+              break
+            end
+          end
+        end.each(&:join)
       end
 
       def registry_lockfile_specs(lockfile)
@@ -151,14 +186,17 @@ module Kettle
       def published_versions(name, remote, version)
         key = [name, remote, version]
         unless just_released?(name, version)
-          return REGISTRY_MEMO[key] if REGISTRY_MEMO.key?(key)
+          REGISTRY_MEMO_MUTEX.synchronize do
+            return REGISTRY_MEMO[key] if REGISTRY_MEMO.key?(key)
+          end
         end
 
-        REGISTRY_MEMO[key] = Kettle::Dev::RubyGemsVersions.published_version_numbers(
+        versions = Kettle::Dev::RubyGemsVersions.published_version_numbers(
           name,
           source: remote,
           version: version
         )
+        REGISTRY_MEMO_MUTEX.synchronize { REGISTRY_MEMO[key] = versions }
       end
 
       def just_released?(name, version)

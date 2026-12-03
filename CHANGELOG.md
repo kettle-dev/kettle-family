@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Skip `PublishedVersionCheck` during `bup` when `Gemfile.lock` has no uncommitted git changes, and parallelize uncached registry lookups across 8 threads with a thread-safe `REGISTRY_MEMO` mutex
+
 ### Deprecated
 
 ### Removed
