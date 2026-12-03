@@ -94,7 +94,8 @@ if direct_sibling_gems.any? &&
       requirements: {"kettle-changelog" => ["~> 1.0", ">= 1.0.23"], "kettle-deps-floor" => ["~> 0.1", ">= 0.1.4"], "kettle-dev" => ["~> 3.1", ">= 3.1.36"], "kettle-gha-pins" => ["~> 0.3", ">= 0.3.22"], "kettle-ndjson" => ["~> 0.1", ">= 0.1.25"], "kettle-test" => ["~> 2.0", ">= 2.0.31"]},
       prefix: "KETTLE_DEV",
       path_env: "KETTLE_DEV_DEV",
-      root: ["src", "my", "kettle-dev"]
+      root: ["src", "my", "kettle-dev"],
+      relative_paths: true
     )
   ensure
     if direct_sibling_templating && !direct_sibling_local
