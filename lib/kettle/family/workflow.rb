@@ -1774,7 +1774,7 @@ module Kettle
           results << runner.call(
             member: member,
             phase: "bup_bootstrap_dependencies",
-            command: pinned_bundler_update_command(extra_gems: %w[nomono]),
+            command: bootstrap_lockfile_update_command(member),
             env: bup_bootstrap_dependency_env(member)
           )
           break results unless results.last.ok?
@@ -1839,13 +1839,19 @@ module Kettle
           memo << runner.call(
             member: member,
             phase: "template_bootstrap_dependencies",
-            command: pinned_bundler_update_command(extra_gems: %w[nomono]),
+            command: bootstrap_lockfile_update_command(member),
             env: template_bootstrap_dependency_env(member)
           )
           break memo unless memo.last.ok?
         end
       rescue => error
         [template_bootstrap_failure_result(workflow_members.first, error.message)]
+      end
+
+      def bootstrap_lockfile_update_command(member)
+        return pinned_bundler_update_command(extra_gems: %w[nomono]) if File.file?(File.join(member.root, "Gemfile.lock"))
+
+        %w[bundle install]
       end
 
       def nomono_bootstrap_candidate?(member)

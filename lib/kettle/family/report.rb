@@ -583,6 +583,7 @@ module Kettle
           next if member_results.empty?
           next if command == "template" && member_results.none? { |result| result.phase == "template" }
           next if command == "template" && member_results.any? { |result| result.phase == "template" && result.skipped }
+          next if command == "bup" && member_results.none? { |result| result.phase == "bup" }
           next if member_results.any? { |result| !result.ok? }
           next if member_results.all?(&:skipped)
 
@@ -643,6 +644,13 @@ module Kettle
             identity if member_results.any? { |result| result.phase == "template" }
           end
           return (failed + templated).uniq
+        end
+        if command == "bup"
+          failed = visible_results.reject(&:ok?).map { |result| result_identity(result) }
+          updated = selected_member_results.filter_map do |identity, member_results|
+            identity if member_results.any? { |result| result.phase == "bup" }
+          end
+          return (failed + updated).uniq
         end
 
         return git_sync_covered_member_names(selected_member_results.keys) unless command == "release"

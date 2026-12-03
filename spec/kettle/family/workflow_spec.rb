@@ -1046,6 +1046,7 @@ RSpec.describe Kettle::Family::Workflow do
       source "https://gem.coop"
       gem "nomono", "~> 1.1", ">= 1.1.8", require: false
     RUBY
+    File.write(File.join(member.root, "Gemfile.lock"), "GEM\n  specs:\n    nomono (1.1.8)\n")
     config = Kettle::Family::Config.load(root: @tmpdir)
 
     workflow = described_class.new(
@@ -1070,6 +1071,46 @@ RSpec.describe Kettle::Family::Workflow do
     canonical_member_root = Kettle::Family::Paths.canonical(member.root)
     expect(File.readlines(call_log, chomp: true)).to eq([
       "#{canonical_member_root}|_4.0.22_|update|nomono|--bundler=4.0.22",
+      "#{canonical_member_root}|update|--all"
+    ])
+  end
+
+  it "runs bundle install during nomono bootstrap when Gemfile.lock is missing" do
+    stub_stable_bundler_version
+    fake_bin = File.join(@tmpdir, "bin")
+    call_log = File.join(@tmpdir, "bundle-calls.log")
+    FileUtils.mkdir_p(fake_bin)
+    write_fake_ruby_executable(fake_bin, "bundle", <<~RUBY)
+      File.open(ENV.fetch("BUNDLE_CALL_LOG"), "a") do |file|
+        file.puts([Dir.pwd, *ARGV].join("|"))
+      end
+    RUBY
+    member = member_at("alpha")
+    File.write(File.join(member.root, "Gemfile"), <<~RUBY)
+      source "https://gem.coop"
+      gem "nomono", "~> 1.1", ">= 1.1.8", require: false
+    RUBY
+    config = Kettle::Family::Config.load(root: @tmpdir)
+
+    workflow = described_class.new(
+      command: "bup",
+      config: config,
+      members: [member],
+      execute: true,
+      commit: false,
+      env_overrides: {
+        "BUNDLE_CALL_LOG" => call_log,
+        "PATH" => prepend_path(fake_bin)
+      }
+    )
+    allow(workflow).to receive(:latest_released_nomono_version).and_return(Gem::Version.new("1.1.13"))
+
+    results = workflow.results
+
+    expect(results).to all(be_ok)
+    canonical_member_root = Kettle::Family::Paths.canonical(member.root)
+    expect(File.readlines(call_log, chomp: true)).to eq([
+      "#{canonical_member_root}|install",
       "#{canonical_member_root}|update|--all"
     ])
   end

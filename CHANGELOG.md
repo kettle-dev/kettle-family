@@ -85,6 +85,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Monorepo `up`, `pull`, and `push` reports now count siblings sharing a deduplicated git repository root as covered by their group leader, instead of marking them `pending` (`no command result recorded`) and failing the summary with exit 1 after a successful sync.
 
+- `bup_bootstrap_dependencies` and `template_bootstrap_dependencies` now run `bundle install` when a member has no `Gemfile.lock` yet (for example after `kettle-reset`), instead of failing with Bundler's `This Bundle hasn't been installed yet` from `bundle update nomono`.
+
+- `bup` summaries now require a member to have actually run its `bup` phase before counting it as `succeeded`, so an early failure during `bup_bootstrap_dependencies` reports remaining members as `pending` instead of falsely listing them under `succeeded`.
+
 ## [1.3.57] - 2026-11-29
 
 - TAG: [v1.3.57][1.3.57t]

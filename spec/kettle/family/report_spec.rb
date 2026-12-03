@@ -1493,4 +1493,27 @@ RSpec.describe Kettle::Family::Report do
       expect(summary.fetch("pending")).to be_empty
     end
   end
+
+  it "reports members that only passed rebase_check as pending (not succeeded) when bup fails during bootstrap" do
+    alpha = member("alpha")
+    beta = member("beta")
+    rebase_alpha = Kettle::Family::CommandResult.new("alpha", "rebase_check", %w[git status], alpha.root, 0, true, "", "", 0.0)
+    rebase_beta = Kettle::Family::CommandResult.new("beta", "rebase_check", %w[git status], beta.root, 0, true, "", "", 0.0)
+    failed_bootstrap = Kettle::Family::CommandResult.new("alpha", "bup_bootstrap_dependencies", %w[bundle update nomono], alpha.root, 1, false, "", "This Bundle hasn't been installed yet", 0.1, false, "command failed")
+
+    report = described_class.new(
+      family_name: "kettle-dev",
+      order_mode: "dependency",
+      members: [alpha, beta],
+      selected_members: [alpha, beta],
+      config_path: nil,
+      command: "bup",
+      results: [rebase_alpha, rebase_beta, failed_bootstrap]
+    )
+
+    summary = report.to_h.fetch("summary")
+    expect(summary.fetch("outcome")).to eq("failure")
+    expect(summary.fetch("succeeded")).to be_empty
+    expect(summary.fetch("pending").map { |entry| entry.fetch("member") }).to eq(["beta"])
+  end
 end
