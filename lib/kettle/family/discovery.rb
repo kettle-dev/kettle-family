@@ -85,7 +85,7 @@ module Kettle
             path = File.join(dir, entry)
             if entry.end_with?(".gemspec") && File.file?(path)
               found << path
-            elsif !PRUNED_DISCOVERY_DIRS.include?(entry) && File.directory?(path) && !File.symlink?(path)
+            elsif !entry.start_with?(".") && !PRUNED_DISCOVERY_DIRS.include?(entry) && File.directory?(path) && !File.symlink?(path)
               stack << path
             end
           end

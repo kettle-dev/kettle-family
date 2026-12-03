@@ -746,6 +746,7 @@ module Kettle
 
       def sibling_member_roots
         Dir.children(root)
+          .reject { |entry| entry.start_with?(".") }
           .map { |entry| File.join(root, entry) }
           .select { |path| File.directory?(path) }
       end
