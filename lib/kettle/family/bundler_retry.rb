@@ -20,7 +20,7 @@ module Kettle
       # its transient retry there (a3bd0ff1) and reports it as the distinct
       # "prepare_template_dependencies_retry" phase — decorating it too would
       # mask that phase and duplicate the wait.
-      RETRYABLE_PHASES = %w[prepare_lockfiles normalize_lockfiles template].freeze
+      RETRYABLE_PHASES = %w[prepare_lockfiles normalize_lockfiles template bup bupb update-bundler].freeze
 
       # Total attempts per phase call (initial attempt plus retries).
       ATTEMPTS = 6

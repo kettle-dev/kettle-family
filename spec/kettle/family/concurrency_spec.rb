@@ -17,6 +17,22 @@ RSpec.describe Kettle::Family::Concurrency do
     end
   end
 
+  describe ".network_jobs" do
+    it "caps default concurrency at DEFAULT_NETWORK_JOBS to avoid upstream thundering herd" do
+      expect(described_class.network_jobs(requested: nil, item_count: 20, cpu_count: 22)).to eq(4)
+      expect(described_class.network_jobs(requested: nil, item_count: 20, cpu_count: 4)).to eq(2)
+    end
+
+    it "honors an explicit --jobs override clamped to item_count" do
+      expect(described_class.network_jobs(requested: 8, item_count: 20, cpu_count: 22)).to eq(8)
+      expect(described_class.network_jobs(requested: 8, item_count: 3, cpu_count: 22)).to eq(3)
+    end
+
+    it "returns 0 when there is no work" do
+      expect(described_class.network_jobs(requested: nil, item_count: 0, cpu_count: 22)).to eq(0)
+    end
+  end
+
   describe ".internal_worker_limit" do
     it "divides CPUs left after the active wave across its members" do
       expect(described_class.internal_worker_limit(wave_jobs: 6, cpu_count: 22)).to eq(2)

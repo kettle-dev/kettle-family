@@ -24,6 +24,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Remove gemspec dependency-wave barriers from `kettle-family template`: independent sibling repos and worktree-isolated monorepo members now run in a single flat `--jobs N` worker pool so each completed member immediately opens a slot for the next (shared mutable checkouts without worktrees remain serialized).
 
+- Flatten `kettle-family install` (`LocalInstall`) into a single worker pool per group without dependency-wave barriers (`gem install` already passes `--ignore-dependencies`), and parallelize `lint`, `docs` (distinct git roots), `pull`/`push`/`up`, and sibling-repo `bup`/`bupb`/`update-bundler` (routed through `BundlerRetry::Runner` and throttled by `Concurrency.network_jobs`, default cap 4, to avoid upstream GitHub/RubyGems thundering herd).
+
 - [kc] kettle-jem/template: updated 11 project files since the last release:
   - dependencies (7)
   - documentation (1)

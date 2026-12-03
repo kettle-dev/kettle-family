@@ -75,12 +75,14 @@ module Kettle
 
       def parallel_install_results
         [local_dependency_members, selected_install_members].each_with_object([]) do |group, memo|
-          dependency_waves(group).each do |wave|
-            wave_results = run_install_wave(wave)
-            memo.concat(wave_results)
-            break unless wave_results.all?(&:ok?)
-          end
-          break memo unless memo.all?(&:ok?)
+          next if group.empty?
+
+          # `gem build` only reads each member's own directory and `gem install`
+          # passes `--ignore-dependencies`, so members within a group need no
+          # dependency-wave barriers: each finished install opens a slot at once.
+          group_results = run_install_wave(group)
+          memo.concat(group_results)
+          break memo unless group_results.all?(&:ok?)
         end
       end
 
@@ -99,28 +101,6 @@ module Kettle
           end
         end.each(&:join)
         ordered_results.compact
-      end
-
-      def dependency_waves(candidate_members)
-        by_name = candidate_members.to_h { |member| [member.name, member] }
-        pending = by_name.keys
-        completed = []
-        waves = []
-        until pending.empty?
-          wave_names = pending.select do |name|
-            selected_dependencies_for(by_name.fetch(name), by_name).all? { |dependency| completed.include?(dependency) }
-          end
-          raise Error, "cyclic install dependency order: #{pending.join(", ")}" if wave_names.empty?
-
-          waves << wave_names.map { |name| by_name.fetch(name) }
-          completed.concat(wave_names)
-          pending -= wave_names
-        end
-        waves
-      end
-
-      def selected_dependencies_for(member, by_name)
-        Array(member.dependencies).map(&:to_s).select { |dependency| by_name.key?(dependency) }
       end
 
       def install_jobs(candidate_members)

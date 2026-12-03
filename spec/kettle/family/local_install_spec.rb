@@ -85,23 +85,27 @@ RSpec.describe Kettle::Family::LocalInstall do
     expect(results.map(&:member_name).sort).to eq(%w[alpha beta])
   end
 
-  it "waits for install dependencies before running dependent selected members" do
+  it "runs dependent selected members in parallel without dependency wave barriers because gem install ignores dependencies" do
     write_gem("beta")
     write_gem("alpha", dependencies: ["beta"])
     config = write_config
     members = %w[alpha beta].map { |name| member_from_root(File.join(@tmpdir, name)) }
     installer = described_class.new(config: config, members: members, execute: true, jobs: 2)
-    started = Queue.new
+    barrier = Queue.new
+    release = Queue.new
 
     allow(installer).to receive(:install_member) do |member|
-      started << member.name
+      barrier << member.name
+      release.pop
       successful_result(member)
     end
 
-    results = installer.results
+    worker = Thread.new { installer.results } # rubocop:disable ThreadSafety/NewThread -- this spec verifies flat parallel install scheduling.
+    expect(2.times.map { barrier.pop }.sort).to eq(%w[alpha beta])
+    2.times { release << true }
+    results = worker.value
 
-    expect(results.map(&:member_name)).to eq(%w[beta alpha])
-    expect(2.times.map { started.pop }).to eq(%w[beta alpha])
+    expect(results.map(&:member_name)).to eq(%w[alpha beta])
   end
 
   it "reports install command failures after a successful build" do

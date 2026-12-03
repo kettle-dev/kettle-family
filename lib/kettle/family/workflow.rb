@@ -720,9 +720,11 @@ module Kettle
       def member_workflow_results(workflow_members)
         return template_member_workflow_results(workflow_members) if command == "template" && execute
         return test_member_workflow_results(workflow_members) if command == "test" && execute
+        return parallel_simple_member_workflow_results(workflow_members) if parallel_simple_member_command?(workflow_members)
 
         runner = CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter)
-        bup_progress = start_bup_progress(workflow_members)
+        bup_jobs = parallel_bup_jobs(workflow_members)
+        bup_progress = start_bup_progress(workflow_members, jobs: bup_jobs)
         results = []
         completed = []
         started_members = []
@@ -738,6 +740,17 @@ module Kettle
 
         results.concat(bup_bootstrap_dependency_results(workflow_members, runner: runner, memo: results, progress: bup_progress)) if %w[bup bupb update-bundler].include?(command)
         return results unless results.all?(&:ok?)
+
+        if bup_jobs > 1
+          return run_parallel_bup_members(
+            workflow_members,
+            bup_jobs: bup_jobs,
+            bup_progress: bup_progress,
+            started_members: started_members,
+            completed: completed,
+            results: results
+          )
+        end
 
         if command == "gha-sha-pins" && execute
           return results unless review_gha_sha_pins(workflow_members, runner: runner, memo: results)
@@ -813,15 +826,18 @@ module Kettle
       end
 
       class BupProgressRunner
-        def initialize(runner, progress, started_members)
+        def initialize(runner, progress, started_members, mutex: Mutex.new)
           @runner = runner
           @progress = progress
           @started_members = started_members
+          @mutex = mutex
         end
 
         def call(member:, phase:, **options)
           started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-          @started_members << member.name unless @started_members.include?(member.name)
+          @mutex.synchronize do
+            @started_members << member.name unless @started_members.include?(member.name)
+          end
           @progress.update(member, status: "#{phase} started")
           result = @runner.call(member: member, phase: phase, **options)
           @progress.update(member, status: "#{phase} #{result.ok? ? "ok" : "failed"} (#{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - started)}s)")
@@ -832,10 +848,160 @@ module Kettle
         end
       end
 
-      def start_bup_progress(workflow_members)
+      def start_bup_progress(workflow_members, jobs: 1)
         return unless execute && progress_io && %w[bup bupb update-bundler].include?(command)
 
-        WorkflowProgress.new(io: progress_io, label: command, total: workflow_members.size, jobs: 1, members: workflow_members).tap(&:start)
+        WorkflowProgress.new(io: progress_io, label: command, total: workflow_members.size, jobs: jobs, members: workflow_members).tap(&:start)
+      end
+
+      def parallel_simple_member_command?(workflow_members)
+        return false unless execute && workflow_members.length > 1
+        return true if command == "lint"
+        return distinct_git_roots?(workflow_members) if command == "docs"
+
+        false
+      end
+
+      def parallel_simple_member_workflow_results(workflow_members)
+        wave_jobs = Concurrency.wave_jobs(requested: jobs, item_count: workflow_members.length)
+        return member_workflow_results_sequential_simple(workflow_members) if wave_jobs <= 1
+
+        reporter = if REPORTED_MEMBER_COMMANDS.include?(command)
+          member_reporter(workflow_members, jobs: wave_jobs)
+        elsif EVENT_ONLY_MEMBER_COMMANDS.include?(command)
+          MemberReporter.build(command: command, members: workflow_members, io: nil, tape: @event_tape, execute: execute)
+        end
+        defer_finish = EVENT_ONLY_MEMBER_COMMANDS.include?(command)
+        queue = Queue.new
+        workflow_members.each_with_index { |member, index| queue << [index, member] }
+        ordered_results = Array.new(workflow_members.length)
+        mutex = Mutex.new
+        stop = false
+
+        Array.new(wave_jobs) do
+          Thread.new do # rubocop:disable ThreadSafety/NewThread -- independent lint/docs members run concurrently within the jobs cap.
+            runner = CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter)
+            loop do
+              break if mutex.synchronize { stop }
+
+              index, member = queue.pop(true)
+              result = reported_member_call(
+                reporter, runner, member,
+                finish: !defer_finish,
+                steps: 1,
+                command: workflow_command(member),
+                env: template_command_env
+              )
+              reporter&.finish_member(member, success: result.ok?) if defer_finish
+              mutex.synchronize do
+                ordered_results[index] = result
+                stop = true unless result.ok?
+              end
+            rescue ThreadError
+              break
+            rescue => error
+              mutex.synchronize do
+                ordered_results[index] = test_worker_error_result(member, error)
+                stop = true
+              end
+              break
+            end
+          end
+        end.each(&:join)
+
+        ordered_results.compact
+      ensure
+        reporter&.finish
+      end
+
+      def member_workflow_results_sequential_simple(workflow_members)
+        runner = CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter)
+        reporter = if REPORTED_MEMBER_COMMANDS.include?(command)
+          member_reporter(workflow_members)
+        elsif EVENT_ONLY_MEMBER_COMMANDS.include?(command)
+          MemberReporter.build(command: command, members: workflow_members, io: nil, tape: @event_tape, execute: execute)
+        end
+        defer_finish = EVENT_ONLY_MEMBER_COMMANDS.include?(command)
+        workflow_members.each_with_object([]) do |member, memo|
+          result = reported_member_call(
+            reporter, runner, member,
+            finish: !defer_finish,
+            steps: 1,
+            command: workflow_command(member),
+            env: template_command_env
+          )
+          memo << result
+          reporter&.finish_member(member, success: result.ok?) if defer_finish
+          break memo unless result.ok?
+        end
+      ensure
+        reporter&.finish
+      end
+
+      def parallel_bup_jobs(workflow_members)
+        return 1 unless execute && %w[bup bupb update-bundler].include?(command)
+        return 1 unless distinct_git_roots?(workflow_members)
+
+        Concurrency.network_jobs(requested: jobs, item_count: workflow_members.length)
+      end
+
+      def run_parallel_bup_members(workflow_members, bup_jobs:, bup_progress:, started_members:, completed:, results:)
+        queue = Queue.new
+        workflow_members.each_with_index { |member, index| queue << [index, member] }
+        ordered_results = Array.new(workflow_members.length)
+        mutex = Mutex.new
+        stop = false
+
+        Array.new(bup_jobs) do
+          Thread.new do # rubocop:disable ThreadSafety/NewThread -- sibling-repo bundle updates run concurrently within the network-throttled jobs cap.
+            base_runner = BundlerRetry::Runner.new(CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter))
+            member_runner = bup_progress ? BupProgressRunner.new(base_runner, bup_progress, started_members, mutex: mutex) : base_runner
+            loop do
+              break if mutex.synchronize { stop }
+
+              index, member = queue.pop(true)
+              bup_progress&.start_member(member, total: 1, status: "starting")
+              mutex.synchronize { started_members << member.name unless started_members.include?(member.name) }
+              memo = []
+              result = reported_member_call(
+                nil, member_runner, member,
+                finish: true,
+                steps: 1,
+                command: workflow_command(member),
+                env: template_command_env
+              )
+              memo << result
+              if result.ok?
+                bupb_appraisal_results(member: member, runner: member_runner, memo: memo) if %w[bupb update-bundler].include?(command)
+                if memo.last&.ok? && validate_bundle_update_lockfile(member: member, memo: memo)
+                  commit_bundle_update(member: member, runner: member_runner, memo: memo)
+                end
+              end
+              ok = memo.all?(&:ok?)
+              bup_progress&.finish_member(member, success: ok, status: ok ? "complete" : "failed")
+              mutex.synchronize do
+                ordered_results[index] = memo
+                if ok
+                  completed << member.name
+                else
+                  stop = true
+                end
+              end
+            rescue ThreadError
+              break
+            rescue => error
+              bup_progress&.finish_member(member, success: false, status: "failed")
+              mutex.synchronize do
+                ordered_results[index] = [test_worker_error_result(member, error)]
+                stop = true
+              end
+              break
+            end
+          end
+        end.each(&:join)
+
+        results.concat(ordered_results.compact.flatten)
+        results
       end
 
       def update_family_root_bundle(runner:, memo:)
@@ -3593,66 +3759,107 @@ module Kettle
       # repository, so repeating push/pull for each would be redundant. The
       # progress row is labelled with the number of members the repo covers.
       def git_sync_results(sync_members)
-        runner = command_runner
         steps = GIT_SYNC_COMMANDS.fetch(command)
         groups = GitRoots.group(sync_members).values
         labelled = groups.to_h { |group| [group.first.name, git_sync_report_member(group)] }
-        reporter = member_reporter(groups.map { |group| labelled.fetch(group.first.name) })
-        groups.map(&:first).each_with_object([]) do |member, memo|
-          shown = labelled.fetch(member.name)
-          reporter&.start_member(shown, steps: steps.length)
-          stash = nil
-          if execute && command != "push"
-            status = runner.call(member: member, phase: "sync_worktree_check", command: %w[git status --porcelain=v1 -z --untracked-files=all])
-            unless status.ok?
-              reporter&.step_started(shown, "pull")
-              status.phase = "pull"
-              memo << status
-              reporter&.step_finished(shown, "pull", ok: false, elapsed_seconds: status.elapsed_seconds)
-              reporter&.finish_member(shown, success: false)
-              break memo
-            end
-            unless status.stdout.empty?
-              lockfile_only = status.stdout.match?(/\A[ MADRCU]{2} Gemfile\.lock\x00\z/)
-              previous = runner.call(member: member, phase: "sync_previous_stash", command: %w[git rev-parse -q --verify refs/stash])
-              save = runner.call(member: member, phase: "sync_stash", command: ["git", "stash", "push", "--include-untracked", "--message", "kettle-family-#{command}-#{member.name}"])
-              memo << save unless save.ok?
-              if save.ok?
-                ref = runner.call(member: member, phase: "sync_stash_ref", command: %w[git rev-parse --verify refs/stash])
-                memo << ref unless ref.ok?
-                stash = {oid: ref.stdout.strip, lockfile_only: lockfile_only} if ref.ok? && (!previous.ok? || previous.stdout.strip != ref.stdout.strip)
-                if ref.ok? && !stash
-                  ref.success = false
-                  ref.reason = "no new stash was created; worktree changes were not saved"
-                  memo << ref
-                end
-              end
-              unless stash
-                reporter&.finish_member(shown, success: false)
-                break memo
-              end
-            end
+        sync_jobs = execute ? Concurrency.network_jobs(requested: jobs, item_count: groups.length) : 1
+        reporter = member_reporter(groups.map { |group| labelled.fetch(group.first.name) }, jobs: sync_jobs)
+        if sync_jobs <= 1
+          runner = command_runner
+          return groups.map(&:first).each_with_object([]) do |member, memo|
+            member_results = git_sync_member_results(member, shown: labelled.fetch(member.name), steps: steps, runner: runner, reporter: reporter)
+            memo.concat(member_results)
+            break memo unless member_results.all?(&:ok?)
           end
-          member_ok = true
-          steps.each do |phase, git_command|
-            reporter&.step_started(shown, phase)
-            memo << runner.call(member: member, phase: phase, command: git_command)
-            reporter&.step_finished(shown, phase, ok: memo.last.ok?, elapsed_seconds: memo.last.elapsed_seconds)
-            unless memo.last.ok?
-              member_ok = false
+        end
+
+        queue = Queue.new
+        groups.map(&:first).each_with_index { |member, index| queue << [index, member] }
+        ordered_results = Array.new(groups.length)
+        mutex = Mutex.new
+        stop = false
+
+        Array.new(sync_jobs) do
+          Thread.new do # rubocop:disable ThreadSafety/NewThread -- distinct git checkouts sync concurrently within the network-throttled jobs cap.
+            runner = command_runner
+            loop do
+              break if mutex.synchronize { stop }
+
+              index, member = queue.pop(true)
+              member_results = git_sync_member_results(member, shown: labelled.fetch(member.name), steps: steps, runner: runner, reporter: reporter)
+              mutex.synchronize do
+                ordered_results[index] = member_results
+                stop = true unless member_results.all?(&:ok?)
+              end
+            rescue ThreadError
+              break
+            rescue => error
+              mutex.synchronize do
+                ordered_results[index] = [test_worker_error_result(member, error)]
+                stop = true
+              end
               break
             end
           end
-          if stash
-            restore = git_sync_restore_stash(member: member, stash: stash, runner: runner, allow_lockfile_warning: member_ok)
-            memo << restore
-            member_ok &&= restore.ok?
-          end
-          reporter&.finish_member(shown, success: member_ok)
-          break memo unless member_ok
-        end
+        end.each(&:join)
+
+        ordered_results.compact.flatten
       ensure
         reporter&.finish
+      end
+
+      def git_sync_member_results(member, shown:, steps:, runner:, reporter:)
+        memo = []
+        reporter&.start_member(shown, steps: steps.length)
+        stash = nil
+        if execute && command != "push"
+          status = runner.call(member: member, phase: "sync_worktree_check", command: %w[git status --porcelain=v1 -z --untracked-files=all])
+          unless status.ok?
+            reporter&.step_started(shown, "pull")
+            status.phase = "pull"
+            memo << status
+            reporter&.step_finished(shown, "pull", ok: false, elapsed_seconds: status.elapsed_seconds)
+            reporter&.finish_member(shown, success: false)
+            return memo
+          end
+          unless status.stdout.empty?
+            lockfile_only = status.stdout.match?(/\A[ MADRCU]{2} Gemfile\.lock\x00\z/)
+            previous = runner.call(member: member, phase: "sync_previous_stash", command: %w[git rev-parse -q --verify refs/stash])
+            save = runner.call(member: member, phase: "sync_stash", command: ["git", "stash", "push", "--include-untracked", "--message", "kettle-family-#{command}-#{member.name}"])
+            memo << save unless save.ok?
+            if save.ok?
+              ref = runner.call(member: member, phase: "sync_stash_ref", command: %w[git rev-parse --verify refs/stash])
+              memo << ref unless ref.ok?
+              stash = {oid: ref.stdout.strip, lockfile_only: lockfile_only} if ref.ok? && (!previous.ok? || previous.stdout.strip != ref.stdout.strip)
+              if ref.ok? && !stash
+                ref.success = false
+                ref.reason = "no new stash was created; worktree changes were not saved"
+                memo << ref
+              end
+            end
+            unless stash
+              reporter&.finish_member(shown, success: false)
+              return memo
+            end
+          end
+        end
+        member_ok = true
+        steps.each do |phase, git_command|
+          reporter&.step_started(shown, phase)
+          memo << runner.call(member: member, phase: phase, command: git_command)
+          reporter&.step_finished(shown, phase, ok: memo.last.ok?, elapsed_seconds: memo.last.elapsed_seconds)
+          unless memo.last.ok?
+            member_ok = false
+            break
+          end
+        end
+        if stash
+          restore = git_sync_restore_stash(member: member, stash: stash, runner: runner, allow_lockfile_warning: member_ok)
+          memo << restore
+          member_ok &&= restore.ok?
+        end
+        reporter&.finish_member(shown, success: member_ok)
+        memo
       end
 
       def git_sync_report_member(group)

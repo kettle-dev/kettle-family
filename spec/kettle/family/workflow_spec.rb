@@ -630,7 +630,7 @@ RSpec.describe Kettle::Family::Workflow do
     config = Kettle::Family::Config.load(root: @tmpdir)
     members = %w[alpha beta gamma].map { |name| member_at(name) }
     progress = StringIO.new
-    workflow = described_class.new(command: "bup", config: config, members: members, execute: true, commit: false,
+    workflow = described_class.new(command: "bup", config: config, members: members, execute: true, commit: false, jobs: 1,
       progress_io: progress, env_overrides: {"PATH" => prepend_path(fake_bin)})
 
     results = workflow.results
@@ -646,10 +646,33 @@ RSpec.describe Kettle::Family::Workflow do
     runner = instance_double(Kettle::Family::CommandRunner)
     allow(Kettle::Family::CommandRunner).to receive(:new).and_return(runner)
     allow(runner).to receive(:call).and_raise(Interrupt)
-    workflow = described_class.new(command: "bup", config: config, members: members, execute: true, progress_io: progress)
+    workflow = described_class.new(command: "bup", config: config, members: members, execute: true, jobs: 1, progress_io: progress)
 
     expect { workflow.results }.to raise_error(Interrupt)
     expect(progress.string).to include("bup interrupted", "completed: ; failed: -; unfinished: alpha; unstarted: beta")
+  end
+
+  it "runs sibling-repo bup concurrently within the network-throttled jobs cap" do
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    members = %w[alpha beta].map { |name| member_at(name) }
+    barrier = Queue.new
+    release = Queue.new
+    runner = instance_double(Kettle::Family::CommandRunner)
+    allow(Kettle::Family::CommandRunner).to receive(:new).and_return(runner)
+    allow(runner).to receive(:call) do |member:, phase:, **|
+      barrier << member.name
+      release.pop
+      Kettle::Family::CommandResult.new(member.name, phase, %w[bundle update --all], member.root, 0, true, "", "", 0.0, false, nil)
+    end
+    workflow = described_class.new(command: "bup", config: config, members: members, execute: true, commit: false, jobs: 2)
+
+    worker = Thread.new { workflow.results } # rubocop:disable ThreadSafety/NewThread -- verifies concurrent sibling-repo bup scheduling.
+    expect(2.times.map { barrier.pop }.sort).to eq(%w[alpha beta])
+    2.times { release << true }
+    results = worker.value
+
+    expect(results.map(&:member_name)).to eq(%w[alpha beta])
+    expect(results).to all(be_ok)
   end
 
   it "updates a sibling-family root before members without committing the root lockfile" do
