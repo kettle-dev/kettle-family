@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.60] - 2026-12-03
+
+- TAG: [v1.3.60][1.3.60t]
+- COVERAGE: 93.91% -- 9925/10569 lines in 53 files
+- BRANCH COVERAGE: 79.02% -- 4199/5314 branches in 53 files
+- 40.58% documented
+
+### Added
+
 - kettle-jem-template-20261025-001 - Duel performance regression guards: the
   Perf workflow compares each pull request, each push to main, and, on a
   schedule, the last release, and `rake duel` compares local changes, with
@@ -44,15 +63,9 @@ Please file a bug if you notice a violation of semantic versioning.
   Windows) out of `.github/workflows/current.yml` into `.github/workflows/platforms.yml`
   (with `fail-fast: false`) so macOS runner starvation does not turn the Current MRI badge red.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Canonicalize absolute rebased `PATH` remotes in `rebase_lockfile_path_remotes` and canonicalize expected tmpdir paths in `workflow_template_spec.rb` so macOS `/var` → `/private/var` symlinked temp dirs match cleanly.
-
-### Security
 
 ## [1.3.59] - 2026-12-03
 
@@ -3795,7 +3808,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.59...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.60...HEAD
+[1.3.60]: https://github.com/kettle-dev/kettle-family/compare/v1.3.59...v1.3.60
+[1.3.60t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.60
 [1.3.59]: https://github.com/kettle-dev/kettle-family/compare/v1.3.58...v1.3.59
 [1.3.59t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.59
 [1.3.58]: https://github.com/kettle-dev/kettle-family/compare/v1.3.57...v1.3.58
