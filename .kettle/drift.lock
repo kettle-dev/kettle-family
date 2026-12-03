@@ -3,9 +3,9 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        384,
-        526,
-        570
+        396,
+        538,
+        582
       ]
     }
   ],
@@ -13,8 +13,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        554,
-        872
+        566,
+        884
       ]
     }
   ],
@@ -22,8 +22,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        387,
-        950
+        399,
+        962
       ]
     }
   ],
@@ -31,10 +31,10 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        512,
-        555,
-        828,
-        873
+        524,
+        567,
+        840,
+        885
       ]
     }
   ],
@@ -42,8 +42,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        215,
-        900
+        227,
+        912
       ]
     }
   ],
@@ -51,8 +51,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        530,
-        1020
+        542,
+        1032
       ]
     }
   ],
@@ -60,17 +60,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        105,
-        469
-      ]
-    }
-  ],
-  "- dependencies (7)\n- documentation (1)": [
-    {
-      "file": "CHANGELOG.md",
-      "lines": [
-        26,
-        575
+        117,
+        481
       ]
     }
   ],
@@ -78,13 +69,12 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        27,
-        390,
-        470,
-        556,
-        576,
-        829,
-        874
+        402,
+        482,
+        568,
+        588,
+        841,
+        886
       ]
     }
   ],
@@ -92,8 +82,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        513,
-        953
+        525,
+        965
       ]
     }
   ],
@@ -101,17 +91,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        391,
-        531
-      ]
-    }
-  ],
-  "- other (1)\n- workflows (2)": [
-    {
-      "file": "CHANGELOG.md",
-      "lines": [
-        28,
-        577
+        403,
+        543
       ]
     }
   ],
@@ -119,8 +100,8 @@
     {
       "file": "CHANGELOG.md",
       "lines": [
-        514,
-        954
+        526,
+        966
       ]
     }
   ],
