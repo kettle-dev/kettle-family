@@ -1615,7 +1615,7 @@ RSpec.describe Kettle::Family::CLI do
     write_gem("beta")
     out = StringIO.new
 
-    status = described_class.call(["pull", "--root", @tmpdir, "--execute", "--json"], out: out, err: StringIO.new)
+    status = described_class.call(["pull", "--root", @tmpdir, "--execute", "--jobs", "1", "--json"], out: out, err: StringIO.new)
 
     expect(status).to eq(1)
     results = JSON.parse(out.string).fetch("results")
