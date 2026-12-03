@@ -225,6 +225,7 @@ workflows:
   # Include VCR/WebMock recording modular gemfiles in generated Appraisals.
   # Enable only for projects that actually require recording support.
   recording: false
+  duel: true
   # preset: framework
   # framework_matrix:
   #   dimension: activerecord
