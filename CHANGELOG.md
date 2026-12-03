@@ -26,6 +26,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Flatten `kettle-family install` (`LocalInstall`) into a single worker pool per group without dependency-wave barriers (`gem install` already passes `--ignore-dependencies`), and parallelize `lint`, `docs` (distinct git roots), `pull`/`push`/`up`, and sibling-repo `bup`/`bupb`/`update-bundler` (routed through `BundlerRetry::Runner` and throttled by `Concurrency.network_jobs`, default cap 4, to avoid upstream GitHub/RubyGems thundering herd).
 
+- Speed up `Discovery#discover_members` by pruning scratch/vendored directories (`.git`, `tmp`, `vendor`, `spec`, `test`, `benchmarks`, `node_modules`, `pkg`, `coverage`) during traversal, filtering `members.exclude` patterns in memory before invoking git, and batching `git check-ignore --stdin -z` into a single subprocess instead of one per gemspec (cutting discovery on 16-member sibling families from ~28s to <1s).
+
 - [kc] kettle-jem/template: updated 11 project files since the last release:
   - dependencies (7)
   - documentation (1)

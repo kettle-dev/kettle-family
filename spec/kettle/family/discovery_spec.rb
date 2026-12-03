@@ -350,6 +350,23 @@ RSpec.describe Kettle::Family::Discovery do
     expect(members.map(&:name)).to eq(["alpha"])
   end
 
+  it "prunes scratch directories and batches git check-ignore into one subprocess" do
+    write_gem("alpha")
+    write_gem("beta")
+    write_gemspec(File.join(@tmpdir, "alpha", "tmp", "scratch"), "scratch")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    check_ignore_calls = 0
+    allow(Open3).to receive(:capture3).and_wrap_original do |original, *args, **kwargs|
+      check_ignore_calls += 1 if args[0] == "git" && args[1] == "check-ignore"
+      original.call(*args, **kwargs)
+    end
+
+    members = described_class.new(config: config).members
+
+    expect(members.map(&:name)).to eq(%w[alpha beta])
+    expect(check_ignore_calls).to eq(1)
+  end
+
   it "matches discovered paths case-insensitively and across slash styles on Windows" do
     discovery = described_class.new(config: Kettle::Family::Config.load(root: @tmpdir))
     allow(Gem).to receive(:win_platform?).and_return(true)

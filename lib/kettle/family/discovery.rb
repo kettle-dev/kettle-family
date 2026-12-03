@@ -47,12 +47,50 @@ module Kettle
         by_name.values.sort_by(&:name)
       end
 
+      # Directories that never contain publishable member gemspecs and often hold
+      # thousands of scratch/fixture/vendored files.
+      PRUNED_DISCOVERY_DIRS = Set.new(%w[
+        .git
+        benchmarks
+        coverage
+        node_modules
+        pkg
+        spec
+        test
+        tmp
+        vendor
+      ]).freeze
+
       def discover_members
-        gemspecs = config.discover_member_roots.flat_map do |root|
-          Paths.glob(root, "**", "*.gemspec")
-        end
-        gemspecs.reject! { |path| excluded_gemspec?(path) }
+        gemspecs = config.discover_member_roots.flat_map { |root| find_gemspecs(root) }.uniq.sort
+        gemspecs.reject! { |path| excluded_by_pattern?(path) }
+        ignored = git_ignored_paths(gemspecs)
+        gemspecs.reject! { |path| ignored.include?(path) } unless ignored.empty?
         gemspecs.map { |path| member_from_gemspec(path) }
+      end
+
+      def find_gemspecs(root)
+        return [] unless Dir.exist?(root)
+
+        found = []
+        stack = [File.expand_path(root)]
+        until stack.empty?
+          dir = stack.pop
+          entries = begin
+            Dir.children(dir)
+          rescue SystemCallError
+            next
+          end
+          entries.each do |entry|
+            path = File.join(dir, entry)
+            if entry.end_with?(".gemspec") && File.file?(path)
+              found << path
+            elsif !PRUNED_DISCOVERY_DIRS.include?(entry) && File.directory?(path) && !File.symlink?(path)
+              stack << path
+            end
+          end
+        end
+        found.sort
       end
 
       def configured_members
@@ -227,12 +265,24 @@ module Kettle
       end
 
       def excluded_gemspec?(path)
-        ignored_by_git?(path) || excluded_by_pattern?(path)
+        excluded_by_pattern?(path) || ignored_by_git?(path)
+      end
+
+      def git_ignored_paths(paths)
+        return Set.new if paths.empty? || !Dir.exist?(config.root)
+
+        stdout, _stderr, status = Open3.capture3(
+          "git", "check-ignore", "--stdin", "-z",
+          stdin_data: "#{paths.join("\0")}\0",
+          chdir: config.root
+        )
+        return Set.new unless status.success?
+
+        stdout.split("\0").to_set
       end
 
       def ignored_by_git?(path)
-        _stdout, _stderr, status = Open3.capture3("git", "check-ignore", "--quiet", "--", path, chdir: config.root)
-        status.success?
+        git_ignored_paths([path]).include?(path)
       end
 
       def excluded_by_pattern?(path)
