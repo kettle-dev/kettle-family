@@ -10,6 +10,7 @@ template_state:
     kettle-jem/template:
     - ".simplecov"
     - Gemfile
+    - README.md
     - gemfiles/modular/coverage_local.gemfile
     - gemfiles/modular/style_local.gemfile
     - gemfiles/modular/templating.gemfile
@@ -534,7 +535,7 @@ files:
   CHANGELOG.md:
     recipe: template_source_application_CHANGELOG_md
     action: write
-    dest_sha256: c239246c814e5e910b57ad783c8d9d9b308b58e414dec21cba66a52a47c550b5
+    dest_sha256: 65c47bf626f7dae2d3616f53a23d31dfe93a49d484732f305f2f3a124022464e
     input_fingerprint: d0f4d94b9c53cb2d7490e52f0041826e428562b6fdc31c4702dadd79602d876b
     template_sources:
     - CHANGELOG.md.example
