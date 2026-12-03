@@ -1537,7 +1537,7 @@ module Kettle
 
         allowed_paths = monorepo_template_allowed_paths(original_member)
         member_changed_paths = changed_paths.select { |path| monorepo_template_path_allowed?(path, relative_root, allowed_paths) }
-        sync_monorepo_template_paths(config.root, entry.fetch(:worktree_root), member_changed_paths)
+        sync_monorepo_template_paths(config.root, entry.fetch(:worktree_root), member_changed_paths, rebase_lockfiles: false)
         primary_state = monorepo_template_allowed_state(config.root, relative_root, allowed_paths)
         worktree_state = monorepo_template_allowed_state(entry.fetch(:worktree_root), relative_root, allowed_paths)
         unless primary_state == worktree_state
@@ -1651,7 +1651,7 @@ module Kettle
         "git #{arguments.join(" ")} failed in #{worktree_root}: #{stderr.strip}"
       end
 
-      def sync_monorepo_template_paths(source_root, destination_root, paths)
+      def sync_monorepo_template_paths(source_root, destination_root, paths, rebase_lockfiles: true)
         paths.each do |path|
           source = File.join(source_root, path)
           destination = File.join(destination_root, path)
@@ -1663,7 +1663,7 @@ module Kettle
             File.symlink(File.readlink(source), destination)
           else
             FileUtils.cp_r(source, destination, preserve: true)
-            rebase_lockfile_path_remotes(destination, source_dir: File.dirname(source), source_root: source_root, destination_root: destination_root)
+            rebase_lockfile_path_remotes(destination, source_dir: File.dirname(source), source_root: source_root, destination_root: destination_root) if rebase_lockfiles
           end
         end
       end

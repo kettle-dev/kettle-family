@@ -958,6 +958,27 @@ RSpec.describe Kettle::Family::Workflow do
     expect(remotes).to eq(["https://gem.coop/", "../beta", "../beta", File.join(Kettle::Family::Paths.canonical(@tmpdir), "gems", "beta"), "/elsewhere/kettle-dev", "."])
   end
 
+  it "keeps lockfile PATH remotes byte-for-byte identical when seeding a disposable worktree" do
+    worktree_root = File.join(@tmpdir, "tmp", "wt")
+    primary_lock = File.join(@tmpdir, "gems", "alpha", "Gemfile.lock")
+    FileUtils.mkdir_p(File.dirname(primary_lock))
+    original = <<~LOCK
+      PATH
+        remote: #{File.join(@tmpdir, "gems", "beta")}
+        specs:
+
+      PATH
+        remote: ../beta
+        specs:
+    LOCK
+    File.write(primary_lock, original)
+    workflow = described_class.new(command: "template", config: Kettle::Family::Config.load(root: @tmpdir), members: [], execute: true)
+
+    workflow.send(:sync_monorepo_template_paths, @tmpdir, worktree_root, ["gems/alpha/Gemfile.lock"], rebase_lockfiles: false)
+
+    expect(File.read(File.join(worktree_root, "gems", "alpha", "Gemfile.lock"))).to eq(original)
+  end
+
   it "refuses to trust a member path outside the disposable worktree" do
     Kettle::Family.mise_adapter = build_mise_adapter(executable: "mise")
     alpha = member_at("alpha")
