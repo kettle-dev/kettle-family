@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Register `autoload` entries for `Kettle::Family::DependencyFloor` and `Kettle::Family::VersionBump` in `lib/kettle/family.rb` so referencing them before `ReleaseWaves` runs no longer fails with `NameError: uninitialized constant` under parallel/random spec ordering while preserving lazy loading.
+
 ### Security
 
 ## [1.3.66] - 2026-12-04

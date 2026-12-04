@@ -52,6 +52,9 @@ module Kettle
   module Family
     class Error < StandardError; end
 
+    autoload :DependencyFloor, "kettle/family/dependency_floor"
+    autoload :VersionBump, "kettle/family/version_bump"
+
     # Default MiseAdapter for the whole family stack. CommandRunner, Workflow,
     # and CLI use this when no adapter is injected; specs swap it to control
     # mise availability without spawning the real binary (mise is operational
