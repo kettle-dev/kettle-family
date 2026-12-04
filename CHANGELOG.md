@@ -22,6 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Emit progress lines to `progress_io` before and after `template_family_root_results` so monorepo root templating never looks hung after `template summary:`
 - [kc] kettle-jem/template: updated 4 project files since the last release:
   - dependencies (3)
   - other (1)

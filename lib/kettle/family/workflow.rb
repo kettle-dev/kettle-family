@@ -1353,6 +1353,10 @@ module Kettle
         return [] unless family_root_template?
 
         root = FamilyRoot.member(config, family_members)
+        if progress_io
+          progress_io.puts("templating monorepo root (#{root.name})...")
+          progress_io.flush if progress_io.respond_to?(:flush)
+        end
         runner = BundlerRetry::Runner.new(CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter))
         memo = [
           runner.call(
@@ -1363,6 +1367,11 @@ module Kettle
             chdir: config.root
           )
         ]
+        if progress_io
+          status = memo.last.ok? ? "ok" : "failed"
+          progress_io.puts(format("templating monorepo root (%s): %s (%.1fs)", root.name, status, memo.first.elapsed_seconds.to_f))
+          progress_io.flush if progress_io.respond_to?(:flush)
+        end
         return memo unless memo.last.ok?
 
         commit_family_root_template_changes(root: root, runner: runner, memo: memo) if @commit
