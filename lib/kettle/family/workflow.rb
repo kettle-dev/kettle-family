@@ -4714,9 +4714,11 @@ module Kettle
         return false if released_members.empty?
 
         output = [result.stdout, result.stderr].compact.join("\n")
+        normalized = output.gsub(/\s+/, " ")
         released_members.any? do |member|
           name = Regexp.escape(member.name)
           output.match?(/Could not find gem ["']#{name}(?:[ "']|$)/) ||
+            normalized.match?(/(?:^|\s)#{name}(?:\s+(?:[><=~!]+\s*[\dA-Za-z._-]+(?:,\s*)?)+)?\s+could not be found in\s+(?:rubygems repository|source)\b/i) ||
             output.match?(/CHECKSUMS .*#{name}/)
         end
       end

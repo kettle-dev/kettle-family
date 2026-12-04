@@ -4653,6 +4653,38 @@ RSpec.describe Kettle::Family::Workflow do
     expect(workflow).not_to have_received(:sleep)
   end
 
+  it "retries Bundler 4 PubGrub registry propagation errors for a just-released member" do
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    alpha = ready_member_with_gemspec("alpha", version: "3.2.7")
+    beta = ready_member_with_gemspec("beta", dependencies: {"alpha" => ["~> 3.0", ">= 3.0.0"]})
+    workflow = described_class.new(command: "release", config: config, members: [alpha, beta], execute: true, publish: true, commit: false, jobs: 1)
+
+    pubgrub_result = Kettle::Family::CommandResult.new(
+      member_name: "beta",
+      phase: "dependency_floor_lockfiles",
+      status: 6,
+      success: false,
+      stdout: "",
+      stderr: <<~ERR
+        Because every version of beta depends on alpha >= 3.2.7
+        and alpha >= 3.2.7, < 4.A could not be found in rubygems repository
+        https://gem.coop/ or installed locally,
+          every version of beta requires alpha >= 4.A.
+      ERR
+    )
+    unrelated_result = Kettle::Family::CommandResult.new(
+      member_name: "beta",
+      phase: "dependency_floor_lockfiles",
+      status: 6,
+      success: false,
+      stdout: "",
+      stderr: "Because other >= 1.0 could not be found in rubygems repository https://gem.coop/,\n"
+    )
+
+    expect(workflow.send(:dependency_floor_registry_retryable?, result: pubgrub_result, released_members: [alpha])).to be(true)
+    expect(workflow.send(:dependency_floor_registry_retryable?, result: unrelated_result, released_members: [alpha])).to be(false)
+  end
+
   it "skips family dependency floor updates when disabled" do
     write_release_config
     config = Kettle::Family::Config.load(root: @tmpdir)

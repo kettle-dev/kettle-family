@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Recognize Bundler 4 / PubGrub registry-propagation errors (`<gem> <constraint> could not be found in rubygems repository ...`) in `Workflow#dependency_floor_registry_retryable?` so `dependency_floor_lockfiles` retries instead of failing after 1 attempt when a mirror like `gem.coop` lags behind a just-published wave.
+
 ### Security
 
 ## [1.3.64] - 2026-12-04
