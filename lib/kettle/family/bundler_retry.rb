@@ -34,7 +34,9 @@ module Kettle
 
       TRANSIENT_ERRORS = [
         "isn't a Gem::Specification (NilClass instead)",
-        "undefined method 'content_address' for nil"
+        "undefined method 'content_address' for nil",
+        "Text file busy",
+        "Text+file+busy"
       ].freeze
 
       class << self

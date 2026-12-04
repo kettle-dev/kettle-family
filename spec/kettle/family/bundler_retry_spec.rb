@@ -51,6 +51,16 @@ RSpec.describe Kettle::Family::BundlerRetry do
 
       transient_address = result_for(success: false, stderr: "undefined method 'content_address' for nil\n")
       expect(described_class.transient?(transient_address)).to be(true)
+
+      transient_busy = result_for(success: false, stderr: "Errno::ETXTBSY: Text file busy - /gems/bin/kettle-jem\n")
+      expect(described_class.transient?(transient_busy)).to be(true)
+
+      transient_busy_url = result_for(
+        success: false,
+        stderr: "https://github.com/ruby/rubygems/search?q=Text+file+busy+-+%2Fgems%2Fbin%2Fkettle-jem&type=Issues\n",
+        output_streamed: true
+      )
+      expect(described_class.transient?(transient_busy_url)).to be(true)
     end
 
     it "classifies streamed output (stderr tail only) the same way" do

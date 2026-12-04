@@ -7326,12 +7326,15 @@ module Kettle
           result = retry_result
         end
         if boot_materialize_gem_not_found?(result)
-          install_result = runner.call(
-            member: member,
-            phase: "prepare_template_dependencies_install",
-            command: %w[bundle install],
-            env: template_bundler_update_env(template_prepare_env(wave_jobs: wave_jobs, member: member), member)
-          )
+          install_env = template_bundler_update_env(template_prepare_env(wave_jobs: wave_jobs, member: member), member)
+          install_result = with_bundle_install_lock(install_env) do
+            runner.call(
+              member: member,
+              phase: "prepare_template_dependencies_install",
+              command: %w[bundle install],
+              env: install_env
+            )
+          end
           unless install_result.ok?
             install_result.stderr = [
               result.stderr,
@@ -7433,6 +7436,28 @@ module Kettle
 
       def template_commit_message(member)
         "🎨 Template #{member.name} by kettle-family"
+      end
+
+      def bundle_install_lock_path(env = ENV)
+        env_hash = env || {}
+        override = (env_hash["KETTLE_DEV_BUNDLE_INSTALL_LOCK"] || ENV["KETTLE_DEV_BUNDLE_INSTALL_LOCK"]).to_s.strip
+        return override unless override.empty?
+
+        xdg_state = (env_hash["XDG_STATE_HOME"] || ENV["XDG_STATE_HOME"]).to_s.strip
+        base = xdg_state.empty? ? File.join(Dir.home, ".local", "state") : xdg_state
+        ruby_abi = "#{RUBY_ENGINE}-#{RbConfig::CONFIG["ruby_version"]}-#{RUBY_PLATFORM}"
+        File.join(base, "kettle-dev", "bundle-install-#{ruby_abi}.lock")
+      end
+
+      def with_bundle_install_lock(env = ENV)
+        lock_path = bundle_install_lock_path(env)
+        FileUtils.mkdir_p(File.dirname(lock_path))
+        File.open(lock_path, File::RDWR | File::CREAT, 0o600) do |lock|
+          lock.flock(File::LOCK_EX)
+          yield
+        ensure
+          lock&.flock(File::LOCK_UN)
+        end
       end
 
       def synchronize_template_commit(&block)

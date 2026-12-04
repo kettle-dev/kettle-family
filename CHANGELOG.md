@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Classify `Text file busy` / `Text+file+busy` (`Errno::ETXTBSY`) concurrent Bundler binstub races as transient in `Kettle::Family::BundlerRetry` (catching both direct stderr and truncated Bundler bug-report URLs), and guard `prepare_template_dependencies_install` `bundle install` with the shared XDG `bundle-install-<ruby-abi>.lock` flock.
+
 ### Security
 
 ## [1.3.62] - 2026-12-04
