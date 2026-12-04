@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Widen StructuredMerge runtime dependencies (`ast-crispr`, `ast-crispr-ruby-prism`, `ast-crispr-toml`, `kettle-jem`, `psych-merge`, `toml-merge`) from `~> 7.1` to `>= 7.1.x, < 9` to support StructuredMerge 8.x alongside 7.1.x.
+
 ### Deprecated
 
 ### Removed

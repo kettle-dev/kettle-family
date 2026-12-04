@@ -99,20 +99,20 @@ Gem::Specification.new do |spec|
   spec.require_paths = ["lib"]
 
   # Utilities
-  spec.add_dependency("ast-crispr", "~> 7.1", ">= 7.1.11")                     # ruby >= 4.0.0, generic structured editing
-  spec.add_dependency("ast-crispr-ruby-prism", "~> 7.1", ">= 7.1.10")         # Ruby source AST adapter for computed version files
-  spec.add_dependency("ast-crispr-toml", "~> 7.1", ">= 7.1.11")                # ruby >= 4.0.0, TOML owners for mise.toml family tasks
+  spec.add_dependency("ast-crispr", ">= 7.1.11", "< 9")                        # ruby >= 4.0.0, generic structured editing
+  spec.add_dependency("ast-crispr-ruby-prism", ">= 7.1.10", "< 9")             # Ruby source AST adapter for computed version files
+  spec.add_dependency("ast-crispr-toml", ">= 7.1.11", "< 9")                   # ruby >= 4.0.0, TOML owners for mise.toml family tasks
   spec.add_dependency("command_kit", "~> 0.6")                              # ruby >= 3.0.0
   spec.add_dependency("command_kit-completion", "~> 0.1")                   # ruby >= 3.0.0
   spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.25")             # ruby >= 4.0.0, release-state and family changelog commands
   spec.add_dependency("kettle-deps-floor", "~> 0.1", ">= 0.1.5")           # generic AST-based gemspec dependency floor updates
   spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.41")                 # ruby >= 3.2.0
   spec.add_dependency("kettle-gha-pins", "~> 0.3", ">= 0.3.23")              # ruby >= 4.0.0, built-in GitHub Actions pin workflow
-  spec.add_dependency("kettle-jem", "~> 7.1", ">= 7.1.28")                    # ruby >= 4.0.0, built-in templating workflow
+  spec.add_dependency("kettle-jem", ">= 7.1.28", "< 9")                        # ruby >= 4.0.0, built-in templating workflow
   spec.add_dependency("kettle-ndjson", "~> 0.1", ">= 0.1.27")             # shared NDJSON event streams
   spec.add_dependency("kettle-test", "~> 2.0", ">= 2.0.32")              # ruby >= 2.4
-  spec.add_dependency("psych-merge", "~> 7.1", ">= 7.1.4")                     # ruby >= 4.0.0, YAML owners for kettle-jem config registration
-  spec.add_dependency("toml-merge", "~> 7.1", ">= 7.1.11")                     # ruby >= 4.0.0, TOML file analysis
+  spec.add_dependency("psych-merge", ">= 7.1.4", "< 9")                        # ruby >= 4.0.0, YAML owners for kettle-jem config registration
+  spec.add_dependency("toml-merge", ">= 7.1.11", "< 9")                        # ruby >= 4.0.0, TOML file analysis
   spec.add_dependency("tsort", "~> 0.2")                                      # ruby >= 2.5.0
   spec.add_dependency("tty-screen", "~> 0.8")                                  # ruby >= 2.0.0
   spec.add_dependency("unicode-display_width", "~> 2.6")                        # ruby >= 2.3.0
