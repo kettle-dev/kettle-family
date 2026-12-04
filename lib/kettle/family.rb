@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "family/version"
+
 module Kettle
   module Family
     class Error < StandardError; end
@@ -51,8 +53,6 @@ module Kettle
     autoload :Secrets, "kettle/family/secrets"
     autoload :Selection, "kettle/family/selection"
     autoload :UnreleasedGemCleanup, "kettle/family/unreleased_gem_cleanup"
-    autoload :Version, "kettle/family/version"
-    autoload :VERSION, "kettle/family/version"
     autoload :VersionBump, "kettle/family/version_bump"
     autoload :Workflow, "kettle/family/workflow"
     autoload :WorkflowProgress, "kettle/family/workflow_progress"

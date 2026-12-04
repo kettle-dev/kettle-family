@@ -22,7 +22,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Convert `Kettle::Family` (and `Kettle::Family::Secrets::Broker`) from eager/inline `require_relative` loading to `autoload` across `lib/kettle/family.rb` and remove redundant internal `require_relative` calls.
+- Convert `Kettle::Family` (and `Kettle::Family::Secrets::Broker`) from eager/inline `require_relative` loading to `autoload` across `lib/kettle/family.rb` (keeping `kettle-jem`'s `require_relative "family/version"` setup intact) and remove redundant internal `require_relative` calls.
 
 ### Deprecated
 
