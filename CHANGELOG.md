@@ -28,10 +28,19 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+### Security
+
+## [1.3.65] - 2026-12-04
+
+- TAG: [v1.3.65][1.3.65t]
+- COVERAGE: 93.70% -- 10287/10979 lines in 54 files
+- BRANCH COVERAGE: 78.50% -- 4349/5540 branches in 54 files
+- 40.33% documented
+
+### Fixed
+
 - Load org-level `.github/.kettle/sponsors.yml` (and sibling `../.github/.kettle/sponsors.yml` for monorepos) in `Kettle::Family::Config#sponsors_config`, merging any family-root `.kettle/sponsors.yml` overrides on top, so families whose canonical sponsor config lives in the org `.github` repo sync sponsors into every member during `template`.
 - Recognize Bundler 4 / PubGrub registry-propagation errors (`<gem> <constraint> could not be found in rubygems repository ...`) in `Workflow#dependency_floor_registry_retryable?` so `dependency_floor_lockfiles` retries instead of failing after 1 attempt when a mirror like `gem.coop` lags behind a just-published wave.
-
-### Security
 
 ## [1.3.64] - 2026-12-04
 
@@ -3864,7 +3873,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.64...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.65...HEAD
+[1.3.65]: https://github.com/kettle-dev/kettle-family/compare/v1.3.64...v1.3.65
+[1.3.65t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.65
 [1.3.64]: https://github.com/kettle-dev/kettle-family/compare/v1.3.63...v1.3.64
 [1.3.64t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.64
 [1.3.63]: https://github.com/kettle-dev/kettle-family/compare/v1.3.62...v1.3.63
