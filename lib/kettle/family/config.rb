@@ -554,6 +554,14 @@ module Kettle
         fetch_path("release", "required_remotes")
       end
 
+      def release_ci_time_limit
+        fetch_path("release", "ci_time_limit")
+      end
+
+      def release_ci_required_workflows
+        fetch_path("release", "ci_required_workflows")
+      end
+
       def expected_org
         value = fetch_path("remotes", "expected_org") || fetch_path("family", "org")
         value = value.to_s.strip

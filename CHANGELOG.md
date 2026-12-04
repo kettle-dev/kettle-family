@@ -20,6 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Add `release --ci-time-limit SECONDS` / `release.ci_time_limit` and `release --ci-required-workflows LIST` / `release.ci_required_workflows` options, plumbed through to `kettle-release` (`--ci-time-limit`, `--ci-required-workflows`, `K_RELEASE_CI_TIME_LIMIT`, `K_RELEASE_CI_REQUIRED_WORKFLOWS`)
 - Add `kettle-family ci` command (and managed `mise run ci` task) to monitor GitHub Actions CI for the current branch and `HEAD` commit across family repos with `--once`, `--all`, `--only`, `--interval`, `--timeout`, monorepo deduplication, unpushed-`HEAD` detection, and live `✓pass ✗fail` progress columns
 
 ### Changed

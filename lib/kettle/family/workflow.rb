@@ -167,7 +167,7 @@ module Kettle
         end
       end
 
-      def initialize(command:, config:, members:, family_members: nil, execute: false, accept: true, commit: true, allow_dirty: false, autostash: true, template_cleanup: true, publish: false, push: false, tag: false, start_step: nil, skip_steps: nil, fast_recovery: nil, fast_recovery_members: nil, skip_ci: false, skip_changelog: false, skip_appraisals: false, local_ci: false, continue_ci_failures: false, ci_workflows: nil, skip_bundle_audit: false, skip_remotes: nil, required_remotes: nil, auto_dependency_floors: nil, validate_ci_bundles: nil, gha_sha_pins_upgrade: "patch", gha_sha_pins_check: false, gha_sha_pins_ttl_days: nil, env_overrides: {}, debug: false, verbose: false, gem_signing_password: nil, secrets_provider: nil, jobs: nil, progress_io: nil, reset_target: nil, bup_args: [], bex_args: [], start_member: nil, start_branch: nil, template_branch_selection: {}, release_state_results: nil, event_tape: nil, mise_adapter: nil, branch_overrides: {}, **options)
+      def initialize(command:, config:, members:, family_members: nil, execute: false, accept: true, commit: true, allow_dirty: false, autostash: true, template_cleanup: true, publish: false, push: false, tag: false, start_step: nil, skip_steps: nil, fast_recovery: nil, fast_recovery_members: nil, skip_ci: false, skip_changelog: false, skip_appraisals: false, local_ci: false, continue_ci_failures: false, ci_workflows: nil, ci_time_limit: nil, ci_required_workflows: nil, skip_bundle_audit: false, skip_remotes: nil, required_remotes: nil, auto_dependency_floors: nil, validate_ci_bundles: nil, gha_sha_pins_upgrade: "patch", gha_sha_pins_check: false, gha_sha_pins_ttl_days: nil, env_overrides: {}, debug: false, verbose: false, gem_signing_password: nil, secrets_provider: nil, jobs: nil, progress_io: nil, reset_target: nil, bup_args: [], bex_args: [], start_member: nil, start_branch: nil, template_branch_selection: {}, release_state_results: nil, event_tape: nil, mise_adapter: nil, branch_overrides: {}, **options)
         @command = command
         @config = config
         @members = members
@@ -201,6 +201,8 @@ module Kettle
         @local_ci = local_ci
         @continue_ci_failures = continue_ci_failures
         @ci_workflows = validate_ci_workflows(ci_workflows)
+        @ci_time_limit = validate_ci_time_limit(ci_time_limit.nil? ? config.release_ci_time_limit : ci_time_limit)
+        @ci_required_workflows = validate_ci_workflows(ci_required_workflows.nil? ? config.release_ci_required_workflows : ci_required_workflows)
         @skip_bundle_audit = skip_bundle_audit
         @skip_remotes = validate_remote_list(skip_remotes, "--skip-remotes")
         @required_remotes = validate_remote_list(required_remotes.nil? ? config.release_required_remotes : required_remotes, "--required-remotes")
@@ -298,7 +300,7 @@ module Kettle
         execute && release_command_delegates_secrets_to_kettle_release?
       end
 
-      attr_reader :command, :config, :members, :family_members, :execute, :accept, :commit, :allow_dirty, :autostash, :template_cleanup, :publish, :push, :tag, :start_step, :skip_steps, :fast_recovery, :fast_recovery_members, :skip_ci, :skip_changelog, :skip_appraisals, :local_ci, :continue_ci_failures, :ci_workflows, :skip_bundle_audit, :skip_remotes, :required_remotes, :auto_dependency_floors, :validate_ci_bundles, :gha_sha_pins_upgrade, :gha_sha_pins_check, :gha_sha_pins_ttl_days, :env_overrides, :debug, :verbose, :jobs, :progress_io, :reset_target, :bup_args, :bex_args, :start_member, :start_branch, :release_state_results, :branch_overrides
+      attr_reader :command, :config, :members, :family_members, :execute, :accept, :commit, :allow_dirty, :autostash, :template_cleanup, :publish, :push, :tag, :start_step, :skip_steps, :fast_recovery, :fast_recovery_members, :skip_ci, :skip_changelog, :skip_appraisals, :local_ci, :continue_ci_failures, :ci_workflows, :ci_time_limit, :ci_required_workflows, :skip_bundle_audit, :skip_remotes, :required_remotes, :auto_dependency_floors, :validate_ci_bundles, :gha_sha_pins_upgrade, :gha_sha_pins_check, :gha_sha_pins_ttl_days, :env_overrides, :debug, :verbose, :jobs, :progress_io, :reset_target, :bup_args, :bex_args, :start_member, :start_branch, :release_state_results, :branch_overrides
 
       def template_with_worktree_sync_results
         runner = command_runner
@@ -3017,6 +3019,8 @@ module Kettle
           local_ci: local_ci,
           continue_ci_failures: continue_ci_failures,
           ci_workflows: ci_workflows,
+          ci_time_limit: ci_time_limit,
+          ci_required_workflows: ci_required_workflows,
           skip_bundle_audit: skip_bundle_audit,
           auto_dependency_floors: auto_dependency_floors,
           gha_sha_pins_upgrade: gha_sha_pins_upgrade,
@@ -5153,6 +5157,8 @@ module Kettle
         args << "--skip-changelog" if skip_changelog || (aggregate_validation_member?(member) && !independent_version_series_member?(member))
         args << "--skip-appraisals" if skip_appraisals
         args << "--ci-workflows=#{ci_workflows}" if ci_workflows && !ci_workflows.to_s.empty?
+        args << "--ci-time-limit=#{ci_time_limit}" if ci_time_limit
+        args << "--ci-required-workflows=#{ci_required_workflows}" if ci_required_workflows && !ci_required_workflows.to_s.empty?
         args << "--local-ci" if local_ci
         args << "--skip-bundle-audit" if skip_bundle_audit
         args << "--skip-remotes=#{skip_remotes}" if skip_remotes && !skip_remotes.to_s.empty?
@@ -5308,6 +5314,17 @@ module Kettle
         return command if command_includes_arg?(command, "--yes")
 
         command.is_a?(Array) ? [*command, "--yes"] : "#{command} --yes"
+      end
+
+      def validate_ci_time_limit(value)
+        return nil if value.nil? || value.to_s.strip.empty?
+
+        seconds = Integer(value)
+        raise Error, "--ci-time-limit must be a positive integer number of seconds" unless seconds.positive?
+
+        seconds
+      rescue ArgumentError, TypeError
+        raise Error, "--ci-time-limit must be a positive integer number of seconds"
       end
 
       def validate_ci_workflows(value)
@@ -5635,6 +5652,8 @@ module Kettle
         env.merge!(TEMPLATE_QUIET_ENV) unless debug
         env["K_RELEASE_CI_CONTINUE"] = "true" if continue_ci_failures
         env["K_RELEASE_CI_WORKFLOWS"] = ci_workflows if ci_workflows && !ci_workflows.to_s.empty?
+        env["K_RELEASE_CI_TIME_LIMIT"] = ci_time_limit.to_s if ci_time_limit
+        env["K_RELEASE_CI_REQUIRED_WORKFLOWS"] = ci_required_workflows if ci_required_workflows && !ci_required_workflows.to_s.empty?
         env["KETTLE_DEV_SKIP_BUNDLE_AUDIT"] = "true" if skip_bundle_audit
         env["K_RELEASE_SKIP_REMOTES"] = skip_remotes if skip_remotes && !skip_remotes.to_s.empty?
         env["K_RELEASE_REQUIRED_REMOTES"] = required_remotes if required_remotes && !required_remotes.to_s.empty?
