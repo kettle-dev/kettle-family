@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Classify `Text file busy` / `Text+file+busy` (`Errno::ETXTBSY`) concurrent Bundler binstub races as transient in `Kettle::Family::BundlerRetry` (catching both direct stderr and truncated Bundler bug-report URLs), and guard `prepare_template_dependencies_install` `bundle install` with the shared XDG `bundle-install-<ruby-abi>.lock` flock.
-
 ### Security
+
+## [1.3.63] - 2026-12-04
+
+- TAG: [v1.3.63][1.3.63t]
+- COVERAGE: 93.67% -- 10259/10952 lines in 54 files
+- BRANCH COVERAGE: 78.47% -- 4333/5522 branches in 54 files
+- 40.50% documented
+
+### Fixed
+
+- Classify `Text file busy` / `Text+file+busy` (`Errno::ETXTBSY`) concurrent Bundler binstub races as transient in `Kettle::Family::BundlerRetry` (catching both direct stderr and truncated Bundler bug-report URLs), and guard `prepare_template_dependencies_install` `bundle install` with the shared XDG `bundle-install-<ruby-abi>.lock` flock.
 
 ## [1.3.62] - 2026-12-04
 
@@ -3840,7 +3849,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.62...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.63...HEAD
+[1.3.63]: https://github.com/kettle-dev/kettle-family/compare/v1.3.62...v1.3.63
+[1.3.63t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.63
 [1.3.62]: https://github.com/kettle-dev/kettle-family/compare/v1.3.61...v1.3.62
 [1.3.62t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.62
 [1.3.61]: https://github.com/kettle-dev/kettle-family/compare/v1.3.60...v1.3.61
