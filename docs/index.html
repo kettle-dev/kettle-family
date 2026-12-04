@@ -563,6 +563,10 @@ publish command explicitly includes <code>--secrets-provider</code>.</p>
       <td>Run the configured lint workflow for each selected member.</td>
     </tr>
     <tr>
+      <td><code>ci</code></td>
+      <td>Monitor GitHub Actions CI for the current branch across family members.</td>
+    </tr>
+    <tr>
       <td><code>docs</code></td>
       <td>Run the configured documentation workflow for each selected member.</td>
     </tr>
@@ -1002,6 +1006,22 @@ passing <code>--local-ci</code> through to <code>kettle-release</code>:</p>
 <pre class="code language-console"><code class="language-console">kettle-family release --publish --execute --continue-ci-failures
 </code></pre>
 
+<p>To apply a soft CI time limit on CI-gated releases (proceeding with a warning if<br>
+required tests passed and nothing failed), pass <code>--ci-time-limit SECONDS</code> and<br>
+optionally <code>--ci-required-workflows LIST</code> (or configure <code>release.ci_time_limit</code><br>
+and <code>release.ci_required_workflows</code> in <code>.kettle/family.yml</code>):</p>
+
+<pre class="code language-console"><code class="language-console">kettle-family release --publish --execute --ci-time-limit 600
+</code></pre>
+
+<p>To monitor GitHub Actions CI for the current branch and <code>HEAD</code> commit across<br>
+family repositories without running a release (also available as <code>mise run ci</code>):</p>
+
+<pre class="code language-console"><code class="language-console">kettle-family ci                  # watch until all repos settle
+kettle-family ci --once           # single snapshot without waiting
+kettle-family ci --only foo --all # include slow/platform workflows
+</code></pre>
+
 <p>Bump aligned member versions with <code>bump</code>. The older <code>bump-version</code> command still<br>
 works as a deprecated alias.</p>
 
@@ -1201,7 +1221,7 @@ appreciate it if you suggest to your company to become a kettle-dev sponsor.</st
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-10.604-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-10.935-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>

@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.62] - 2026-12-04
+
+- TAG: [v1.3.62][1.3.62t]
+- COVERAGE: 93.66% -- 10242/10935 lines in 54 files
+- BRANCH COVERAGE: 78.50% -- 4330/5516 branches in 54 files
+- 40.50% documented
+
+### Added
+
 - Add `release --ci-time-limit SECONDS` / `release.ci_time_limit` and `release --ci-required-workflows LIST` / `release.ci_required_workflows` options, plumbed through to `kettle-release` (`--ci-time-limit`, `--ci-required-workflows`, `K_RELEASE_CI_TIME_LIMIT`, `K_RELEASE_CI_REQUIRED_WORKFLOWS`)
 - Add `kettle-family ci` command (and managed `mise run ci` task) to monitor GitHub Actions CI for the current branch and `HEAD` commit across family repos with `--once`, `--all`, `--only`, `--interval`, `--timeout`, monorepo deduplication, unpushed-`HEAD` detection, and live `✓pass ✗fail` progress columns
 
@@ -29,14 +48,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - [kc] kettle-jem/template: updated 4 project files since the last release:
   - dependencies (3)
   - other (1)
-
-### Deprecated
-
-### Removed
-
-### Fixed
-
-### Security
 
 ## [1.3.61] - 2026-12-03
 
@@ -3827,7 +3838,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.61...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.62...HEAD
+[1.3.62]: https://github.com/kettle-dev/kettle-family/compare/v1.3.61...v1.3.62
+[1.3.62t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.62
 [1.3.61]: https://github.com/kettle-dev/kettle-family/compare/v1.3.60...v1.3.61
 [1.3.61t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.61
 [1.3.60]: https://github.com/kettle-dev/kettle-family/compare/v1.3.59...v1.3.60
