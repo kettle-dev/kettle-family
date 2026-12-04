@@ -22,28 +22,32 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Convert `Kettle::Family` (and `Kettle::Family::Secrets::Broker`) from eager/inline `require_relative` loading to `autoload` across `lib/kettle/family.rb` (keeping `kettle-jem`'s `require_relative "family/version"` setup intact) and remove redundant internal `require_relative` calls.
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
-- Resolve `Kettle::Family::DependencyFloor` and `Kettle::Family::VersionBump` via `autoload` so referencing them before `ReleaseWaves` runs no longer fails with `NameError: uninitialized constant` under parallel/random spec ordering.
-
 ### Security
 
 ## [1.3.66] - 2026-12-04
 
 - TAG: [v1.3.66][1.3.66t]
-- COVERAGE: 93.69% -- 10296/10989 lines in 54 files
-- BRANCH COVERAGE: 78.49% -- 4353/5546 branches in 54 files
-- 40.22% documented
+- COVERAGE: 93.69% -- 10280/10972 lines in 54 files
+- BRANCH COVERAGE: 78.51% -- 4354/5546 branches in 54 files
+- 40.08% documented
 
 ### Added
 
 - Support optional `only: [member, ...]` member scoping on entries in `.github/.kettle/sponsors.yml` / `.kettle/sponsors.yml` (`Config#sponsors_config_for`), so org-wide sponsor configs can keep project-scoped sponsors (for the org profile README) while syncing them only to the listed family members during `template`.
+
+### Changed
+
+- Convert `Kettle::Family` (and `Kettle::Family::Secrets::Broker`) from eager/inline `require_relative` loading to `autoload` across `lib/kettle/family.rb` (keeping `kettle-jem`'s `require_relative "family/version"` setup intact) and remove redundant internal `require_relative` calls.
+
+### Fixed
+
+- Resolve `Kettle::Family::DependencyFloor` and `Kettle::Family::VersionBump` via `autoload` so referencing them before `ReleaseWaves` runs no longer fails with `NameError: uninitialized constant` under parallel/random spec ordering.
 
 ## [1.3.65] - 2026-12-04
 

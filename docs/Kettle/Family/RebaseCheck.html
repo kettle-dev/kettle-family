@@ -368,14 +368,14 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
+62
+63
 64
 65
-66
-67
-68</pre>
+66</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 64</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 62</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
@@ -409,12 +409,12 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-60
-61
-62</pre>
+58
+59
+60</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 60</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 58</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>event_tape:</span> <span class='id identifier rubyid_event_tape'>event_tape</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
@@ -462,12 +462,12 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
-49
-50
-51</pre>
+47
+48
+49</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 49</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_gated?'>gated?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#GATED_COMMANDS-constant" title="Kettle::Family::RebaseCheck::GATED_COMMANDS (constant)">GATED_COMMANDS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -515,15 +515,15 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
+51
+52
 53
 54
 55
-56
-57
-58</pre>
+56</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_nested?'>nested?</span><span class='lparen'>(</span><span class='id identifier rubyid_env'>env</span> <span class='op'>=</span> <span class='const'>ENV</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_env'>env</span><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="#NESTED_ENV-constant" title="Kettle::Family::RebaseCheck::NESTED_ENV (constant)">NESTED_ENV</a></span></span><span class='rbracket'>]</span>
@@ -557,6 +557,8 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
       <pre class="lines">
 
 
+68
+69
 70
 71
 72
@@ -572,12 +574,10 @@ deadlock the fix. sync / pull / up are absent: they ARE sync commands.</p>
 82
 83
 84
-85
-86
-87</pre>
+85</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 70</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/rebase_check.rb', line 68</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>if</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_nested?'>nested?</span>
