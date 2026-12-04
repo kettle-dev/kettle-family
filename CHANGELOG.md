@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Add `kettle-family ci` command (and managed `mise run ci` task) to monitor GitHub Actions CI for the current branch and `HEAD` commit across family repos with `--once`, `--all`, `--only`, `--interval`, `--timeout`, monorepo deduplication, unpushed-`HEAD` detection, and live `✓pass ✗fail` progress columns
+
 ### Changed
 
 - Render a `(family root)` member progress row with live `--events` updates in `template` (matching `bup`) before `template summary:`, so monorepo root templating shows active phase progress instead of going silent

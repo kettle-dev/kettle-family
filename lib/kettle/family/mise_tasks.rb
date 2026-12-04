@@ -357,6 +357,7 @@ module Kettle
           "lint" => "Run read-only lint checks across family members",
           "state" => "Report release state for every family member",
           "release-state" => "Report changelog release state for every family member",
+          "ci" => "Monitor GitHub Actions CI for the current branch across family members",
           "template" => "Apply kettle-jem templates across family members",
           "local-template" => "Apply templates using member-local Nomono and local workspace gems",
           "unreleased-template" => "Apply templates to stale members using the family-root bundle",
@@ -379,6 +380,7 @@ module Kettle
             "lint" => "bundle exec kettle-family lint --execute",
             "state" => "bundle exec kettle-family release-state",
             "release-state" => "bundle exec kettle-family release-state",
+            "ci" => "bundle exec kettle-family ci",
             "template" => "bundle exec kettle-family template --execute",
             "bump" => "bundle exec kettle-family bump --execute",
             # Targeting is resolved by kettle-family from the family config:

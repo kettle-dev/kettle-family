@@ -117,14 +117,37 @@ module Kettle
         end
       end
 
-      def finish_member(member, success:, status:, key: member.name, label: member.name)
+      def set_progress(member, count:, status:, total: nil, secondary: nil, events: nil, key: member.name, label: member.name)
         return unless @enabled
 
         synchronize do
           store_label(key, label)
-          @member_secondary.delete(key)
+          @member_totals[key] = total.to_i unless total.nil?
+          @member_counts[key] = count.to_i
+          @member_secondary[key] = secondary
+          @member_events[key] = events.to_s unless events.nil?
+          @member_started_at[key] ||= monotonic_now
+          if @tty
+            render(key, status: status)
+          else
+            write_line(non_tty_line(key, mark: events.to_s.empty? ? ">" : events.to_s, status: status))
+          end
+        end
+      end
+
+      def finish_member(member, success:, status:, key: member.name, label: member.name, secondary: nil, events: nil)
+        return unless @enabled
+
+        synchronize do
+          store_label(key, label)
+          if secondary.nil?
+            @member_secondary.delete(key)
+          else
+            @member_secondary[key] = secondary
+          end
+          @member_events[key] = events.to_s unless events.nil?
           total = @member_totals[key].to_i
-          @member_counts[key] = total if total.positive?
+          @member_counts[key] = total if total.positive? && events.nil?
           @member_finished_elapsed[key] = elapsed_seconds_by_name(key)
           if @tty
             render(key, status: status)

@@ -458,6 +458,7 @@ The command names below are available from `kettle-family --help`:
 | `reset` | Reset a managed family artifact, such as release lockfiles. |
 | `test` | Run the configured test workflow for each selected member. |
 | `lint` | Run the configured lint workflow for each selected member. |
+| `ci` | Monitor GitHub Actions CI for the current branch across family members. |
 | `docs` | Run the configured documentation workflow for each selected member. |
 | `template` | Apply the configured `kettle-jem` template for each selected member. |
 | `gha-sha-pins` | Inspect or update GitHub Actions SHA pins. |

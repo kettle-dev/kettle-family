@@ -11,9 +11,9 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state].freeze
+      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
-      PROGRESS_COMMANDS = (%w[release template gha-sha-pins] + EVENT_COMMANDS).freeze
+      PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
 
       command_name "kettle-family"
@@ -451,6 +451,38 @@ module Kettle
         end
       end
 
+      class Ci < BaseCommand
+        include ParallelOptions
+
+        command_name "ci"
+        usage "[options]"
+        description "Monitor GitHub Actions CI for the current branch across family members."
+
+        option :once, desc: "Print a single CI snapshot without waiting for in-progress runs"
+        option :all, desc: "Include slow and non-Linux platform workflows"
+        option :interval, value: {type: Float, usage: "SECONDS"}, desc: "Polling interval in seconds (default: #{CiMonitor::DEFAULT_INTERVAL})" do |value|
+          raise OptionParser::InvalidArgument, "--interval must be non-negative" if value.negative?
+
+          options[:ci_interval] = value
+        end
+        option :timeout, value: {type: Float, usage: "SECONDS"}, desc: "Maximum wait time in seconds (default: #{CiMonitor::DEFAULT_TIMEOUT})" do |value|
+          raise OptionParser::InvalidArgument, "--timeout must be non-negative" if value.negative?
+
+          options[:ci_timeout] = value
+        end
+
+        def run(*args)
+          unexpected_arguments!(args)
+          run_family(
+            "ci",
+            ci_once: truthy_option?(:once),
+            ci_all: truthy_option?(:all),
+            ci_interval: options[:ci_interval] || CiMonitor::DEFAULT_INTERVAL,
+            ci_timeout: options[:ci_timeout] || CiMonitor::DEFAULT_TIMEOUT
+          )
+        end
+      end
+
       class WorkflowCommand < BaseCommand
         include ExecutionOptions
         include WorkflowOptions
@@ -820,6 +852,7 @@ module Kettle
       command BranchLanes
       command ReleaseState
       command State
+      command Ci
 
       prepend ReturningMain
 
@@ -1089,6 +1122,7 @@ module Kettle
         return reconcile_release_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "reconcile-releases"
         return branch_lane_results(config: config, members: members) if command == "branch-lanes"
         return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler) if command == "release-state"
+        return ci_results(config: config, members: members, options: options) if command == "ci"
         return install_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "install"
         return [] unless WORKFLOW_COMMANDS.include?(command)
 
@@ -1792,6 +1826,19 @@ module Kettle
 
       def release_state_results(config:, members:, jobs: nil, event_handler: nil)
         ReleaseStateCheck.new(config: config, members: members, jobs: jobs).results(event_handler: event_handler)
+      end
+
+      def ci_results(config:, members:, options:)
+        CiMonitor.new(
+          config: config,
+          members: members,
+          progress_io: progress_io("ci", options),
+          once: options[:ci_once],
+          include_all: options[:ci_all],
+          interval: options[:ci_interval] || CiMonitor::DEFAULT_INTERVAL,
+          timeout: options[:ci_timeout] || CiMonitor::DEFAULT_TIMEOUT,
+          jobs: options[:jobs]
+        ).run
       end
 
       def release_state_event_tape(command:, config:, options:)
