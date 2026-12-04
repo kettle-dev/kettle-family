@@ -2111,7 +2111,7 @@ module Kettle
 
           if kettle_jem_template_command?(config.template_command || default_template_command(member))
             sync_member_corporate_sponsors(member)
-            sync_corporate_sponsors_at(template_worktree_root) if template_worktree_root
+            sync_corporate_sponsors_at(template_worktree_root, member_name: member.name) if template_worktree_root
           end
 
           event_reporter&.step_started(member, command)
@@ -6151,11 +6151,11 @@ module Kettle
       # Sync family sponsors (and shared server/theme/readme defaults) into the
       # member's canonical .kettle/sponsors.yml without overriding member-owned fields.
       def sync_member_corporate_sponsors(member)
-        sync_corporate_sponsors_at(member.root)
+        sync_corporate_sponsors_at(member.root, member_name: member.name)
       end
 
-      def sync_corporate_sponsors_at(root_path)
-        family_sponsors_data = config.sponsors_config
+      def sync_corporate_sponsors_at(root_path, member_name: nil)
+        family_sponsors_data = config.sponsors_config_for(member_name)
         return if family_sponsors_data.empty?
 
         path = Config.sponsors_path_for(root_path)

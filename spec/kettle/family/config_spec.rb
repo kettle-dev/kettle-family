@@ -513,4 +513,31 @@ RSpec.describe Kettle::Family::Config do
       {"name" => "Microsoft", "target_href" => "https://opensource.microsoft.com", "kind" => "compute"}
     ])
   end
+
+  it "filters sponsors with an only: member list per member while keeping org-wide sponsors for all members" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: demo-family\n  mode: sibling_repos\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "sponsors.yml"), <<~YAML)
+      server:
+        url: https://logos.galtzo.com
+      sponsors:
+        - name: HealthSherpa
+          target_href: https://healthsherpa.com
+          kind: financial
+        - name: Sonar (Tidelift)
+          target_href: https://www.sonarsource.com
+          until: "2026-12-31"
+          kind: financial
+          only:
+            - oauth2
+            - version_gem
+    YAML
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.sponsors_config_for("oauth2").fetch("sponsors").map { |s| s["name"] }).to eq(["HealthSherpa", "Sonar (Tidelift)"])
+    expect(config.sponsors_config_for("auth-sanitizer").fetch("sponsors").map { |s| s["name"] }).to eq(["HealthSherpa"])
+    expect(config.sponsors_config.fetch("sponsors").map { |s| s["name"] }).to eq(["HealthSherpa", "Sonar (Tidelift)"])
+  end
 end

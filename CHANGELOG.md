@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Support optional `only: [member, ...]` member scoping on entries in `.github/.kettle/sponsors.yml` / `.kettle/sponsors.yml` (`Config#sponsors_config_for`), so org-wide sponsor configs can keep project-scoped sponsors (for the org profile README) while syncing them only to the listed family members during `template`.
+
 ### Changed
 
 ### Deprecated

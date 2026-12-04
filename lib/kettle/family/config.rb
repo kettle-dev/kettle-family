@@ -467,12 +467,29 @@ module Kettle
       end
 
       def sponsors_config
-        org_data = load_sponsors_yaml(org_sponsors_path)
-        family_data = load_sponsors_yaml(self.class.sponsors_path_for(root))
+        sponsors_config_for(nil)
+      end
+
+      def sponsors_config_for(member_name = nil)
+        org_data = filter_sponsors_for_member(load_sponsors_yaml(org_sponsors_path), member_name)
+        family_data = filter_sponsors_for_member(load_sponsors_yaml(self.class.sponsors_path_for(root)), member_name)
         return org_data if family_data.empty?
         return family_data if org_data.empty?
 
         self.class.merge_sponsors_config(family_data, org_data)
+      end
+
+      def filter_sponsors_for_member(data, member_name)
+        return data if data.empty? || !data.key?("sponsors")
+
+        filtered = Array(data["sponsors"]).select do |entry|
+          next true if member_name.nil?
+          next true unless entry.is_a?(Hash)
+
+          scoped = Array(entry["only"]).map { |name| name.to_s.strip }.reject(&:empty?)
+          scoped.empty? || scoped.include?(member_name.to_s)
+        end
+        data.merge("sponsors" => filtered)
       end
 
       def org_sponsors_path
