@@ -1325,14 +1325,17 @@ module Kettle
         return bootstrap_results unless bootstrap_results.all?(&:ok?)
 
         template_waves = template_dependency_waves(workflow_members)
-        template_progress = start_template_progress(template_waves.flatten)
+        template_progress = start_template_progress(
+          template_waves.flatten,
+          extra_members: family_root_template? ? [FamilyRoot.member(config, family_members)] : []
+        )
         results = template_waves.each_with_object([]) do |wave, memo|
           wave_results = template_results_for_wave(wave, progress: template_progress)
           memo.concat(wave_results)
           break memo unless wave_results.all?(&:ok?)
         end
+        results.concat(template_family_root_results(progress: template_progress)) if results.all?(&:ok?)
         emit_template_progress_summary(results, progress: template_progress)
-        results.concat(template_family_root_results) if results.all?(&:ok?)
         bootstrap_results + results
       end
 
@@ -1349,32 +1352,32 @@ module Kettle
       # A monorepo root with its own `profile: monorepo-root` kettle-jem config
       # is templated like a member: after every member wave succeeds, on a run
       # that covers the whole family (a `--only` run leaves the root alone).
-      def template_family_root_results
+      def template_family_root_results(progress: nil)
         return [] unless family_root_template?
 
         root = FamilyRoot.member(config, family_members)
-        if progress_io
-          progress_io.puts("templating monorepo root (#{root.name})...")
-          progress_io.flush if progress_io.respond_to?(:flush)
-        end
+        total_steps = @commit ? 2 : 1
+        progress&.start_member(root, total: total_steps, status: "template_root")
+        command = kettle_jem_template_command?(FAMILY_ROOT_TEMPLATE_COMMAND) ? append_template_family_args(FAMILY_ROOT_TEMPLATE_COMMAND) : FAMILY_ROOT_TEMPLATE_COMMAND
         runner = BundlerRetry::Runner.new(CommandRunner.new(execute: execute, accept: accept, mise_adapter: @mise_adapter))
         memo = [
           runner.call(
             member: root,
             phase: "template_root",
-            command: FAMILY_ROOT_TEMPLATE_COMMAND,
+            command: command,
             env: template_command_env,
-            chdir: config.root
+            chdir: config.root,
+            stdout_line_handler: template_event_line_handler(root, progress: progress)
           )
         ]
-        if progress_io
-          status = memo.last.ok? ? "ok" : "failed"
-          progress_io.puts(format("templating monorepo root (%s): %s (%.1fs)", root.name, status, memo.first.elapsed_seconds.to_f))
-          progress_io.flush if progress_io.respond_to?(:flush)
+        unless memo.last.ok?
+          progress&.finish_member(root, success: false, status: "failed")
+          return memo
         end
-        return memo unless memo.last.ok?
 
+        progress&.advance(root, status: @commit ? "commit_template_root" : "complete", success: true)
         commit_family_root_template_changes(root: root, runner: runner, memo: memo) if @commit
+        progress&.finish_member(root, success: memo.all?(&:ok?), status: memo.all?(&:ok?) ? "complete" : "failed")
         memo
       end
 
@@ -6312,13 +6315,13 @@ module Kettle
         append_command_args(command_text, args)
       end
 
-      def start_template_progress(workflow_members, heading: nil)
+      def start_template_progress(workflow_members, heading: nil, extra_members: [])
         progress = WorkflowProgress.new(
           io: progress_io,
           label: "templating",
           total: workflow_members.length,
           jobs: template_jobs(workflow_members),
-          members: workflow_members,
+          members: workflow_members + Array(extra_members),
           heading: heading
         )
         progress.start

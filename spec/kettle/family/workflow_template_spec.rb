@@ -636,6 +636,24 @@ RSpec.describe Kettle::Family::Workflow do
     it "clears the member profile and topology inside mise before applying" do
       expect(described_class::FAMILY_ROOT_TEMPLATE_COMMAND.first(5)).to eq(["env", "-u", "KETTLE_JEM_TEMPLATE_PROFILE", "-u", "KJ_REPOSITORY_TOPOLOGY"])
     end
+
+    it "renders a family root progress row while templating the monorepo root" do
+      write_monorepo_root(profile: "monorepo-root")
+      [alpha, beta]
+      stub_root_apply
+      initialize_git_repo(@tmpdir, branches: [])
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      io = StringIO.new
+      workflow = described_class.new(command: "template", config: config, members: [alpha, beta], execute: true, progress_io: io)
+      root = Kettle::Family::FamilyRoot.member(config, [alpha, beta])
+      progress = workflow.send(:start_template_progress, [alpha, beta], extra_members: [root])
+
+      results = workflow.send(:template_family_root_results, progress: progress)
+
+      expect(results).to all(be_ok)
+      expect(io.string).to include(root.name)
+      expect(io.string).to include("template_root")
+    end
   end
 
   it "routes configured repository-root template outputs for a nested single member" do
