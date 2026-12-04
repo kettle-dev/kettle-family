@@ -22,8 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Skip `PublishedVersionCheck` during `bup` when `Gemfile.lock` has no uncommitted git changes, and parallelize uncached registry lookups across 8 threads with a thread-safe `REGISTRY_MEMO` mutex
-
 ### Deprecated
 
 ### Removed
@@ -31,6 +29,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.61] - 2026-12-03
+
+- TAG: [v1.3.61][1.3.61t]
+- COVERAGE: 93.92% -- 9959/10604 lines in 53 files
+- BRANCH COVERAGE: 78.94% -- 4206/5328 branches in 53 files
+- 40.46% documented
+
+### Changed
+
+- Skip `PublishedVersionCheck` during `bup` when `Gemfile.lock` has no uncommitted git changes, and parallelize uncached registry lookups across 8 threads with a thread-safe `REGISTRY_MEMO` mutex
 
 ## [1.3.60] - 2026-12-03
 
@@ -3810,7 +3819,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.60...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.61...HEAD
+[1.3.61]: https://github.com/kettle-dev/kettle-family/compare/v1.3.60...v1.3.61
+[1.3.61t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.61
 [1.3.60]: https://github.com/kettle-dev/kettle-family/compare/v1.3.59...v1.3.60
 [1.3.60t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.60
 [1.3.59]: https://github.com/kettle-dev/kettle-family/compare/v1.3.58...v1.3.59
