@@ -1338,6 +1338,29 @@
         <li class="public ">
   <span class="summary_signature">
     
+      <a href="#filter_sponsors_for_member-instance_method" title="#filter_sponsors_for_member (instance method)">#<strong>filter_sponsors_for_member</strong>(data, member_name)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
       <a href="#independent_version_series_member%3F-instance_method" title="#independent_version_series_member? (instance method)">#<strong>independent_version_series_member?</strong>(member)  &#x21d2; Boolean </a>
     
 
@@ -2445,6 +2468,29 @@
   <span class="summary_signature">
     
       <a href="#sponsors_config-instance_method" title="#sponsors_config (instance method)">#<strong>sponsors_config</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#sponsors_config_for-instance_method" title="#sponsors_config_for (instance method)">#<strong>sponsors_config_for</strong>(member_name = nil)  &#x21d2; Object </a>
     
 
     
@@ -3653,12 +3699,12 @@ never linger, and extracting any legacy sponsor settings into<br />
       <pre class="lines">
 
 
-593
-594
-595</pre>
+610
+611
+612</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 593</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 610</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_allowed_remote_orgs'>allowed_remote_orgs</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>remotes</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>allowed_orgs</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_org'>org</span><span class='op'>|</span> <span class='id identifier rubyid_org'>org</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span>
@@ -3694,12 +3740,12 @@ Used to compute local_gem_exclusions during templating to avoid version-satisfia
       <pre class="lines">
 
 
-753
-754
-755</pre>
+770
+771
+772</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 753</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 770</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_branch_dependencies'>branch_dependencies</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branch_dependencies</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -3724,12 +3770,12 @@ Used to compute local_gem_exclusions during templating to avoid version-satisfia
       <pre class="lines">
 
 
-747
-748
-749</pre>
+764
+765
+766</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 747</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 764</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_branch_lanes'>branch_lanes</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branch_lanes</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branches</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>lanes</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -4191,14 +4237,14 @@ inferred as CI-resident and retained in release lockfiles.</p>
       <pre class="lines">
 
 
-638
-639
-640
-641
-642</pre>
+655
+656
+657
+658
+659</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 638</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 655</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_ci_resident_monorepo_local_path_graph?'>ci_resident_monorepo_local_path_graph?</span>
   <span class='kw'>return</span> <span class='kw'>false</span> <span class='kw'>unless</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mode</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>monorepo</span><span class='tstring_end'>&quot;</span></span>
@@ -4362,12 +4408,12 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-648
-649
-650</pre>
+665
+666
+667</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 648</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 665</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_configured_monorepo_release?'>configured_monorepo_release?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mode</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>monorepo</span><span class='tstring_end'>&quot;</span></span>
@@ -4481,14 +4527,14 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-587
-588
-589
-590
-591</pre>
+604
+605
+606
+607
+608</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 587</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 604</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_expected_org'>expected_org</span>
   <span class='id identifier rubyid_value'>value</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>remotes</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>expected_org</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>org</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -4709,6 +4755,54 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
 </div>
     
       <div class="method_details ">
+  <h3 class="signature " id="filter_sponsors_for_member-instance_method">
+  
+    #<strong>filter_sponsors_for_member</strong>(data, member_name)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+482
+483
+484
+485
+486
+487
+488
+489
+490
+491
+492
+493</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 482</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_filter_sponsors_for_member'>filter_sponsors_for_member</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='comma'>,</span> <span class='id identifier rubyid_member_name'>member_name</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_data'>data</span> <span class='kw'>if</span> <span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>||</span> <span class='op'>!</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_key?'>key?</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sponsors</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_filtered'>filtered</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sponsors</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_select'>select</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_entry'>entry</span><span class='op'>|</span>
+    <span class='kw'>next</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='id identifier rubyid_member_name'>member_name</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+    <span class='kw'>next</span> <span class='kw'>true</span> <span class='kw'>unless</span> <span class='id identifier rubyid_entry'>entry</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span>
+
+    <span class='id identifier rubyid_scoped'>scoped</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_entry'>entry</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>only</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_name'>name</span><span class='op'>|</span> <span class='id identifier rubyid_name'>name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_scoped'>scoped</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>||</span> <span class='id identifier rubyid_scoped'>scoped</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_member_name'>member_name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
+  <span class='kw'>end</span>
+  <span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sponsors</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='id identifier rubyid_filtered'>filtered</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
   <h3 class="signature " id="independent_version_series_member?-instance_method">
   
     #<strong>independent_version_series_member?</strong>(member)  &#x21d2; <tt>Boolean</tt> 
@@ -4746,12 +4840,12 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-717
-718
-719</pre>
+734
+735
+736</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 717</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 734</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_independent_version_series_member?'>independent_version_series_member?</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_release_version_series_independent_members'>release_version_series_independent_members</span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -4776,16 +4870,16 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-526
-527
-528
-529
-530
-531
-532</pre>
+543
+544
+545
+546
+547
+548
+549</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 526</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 543</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_install_local_dependencies'>install_local_dependencies</span>
   <span class='id identifier rubyid_paths'>paths</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>install</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>local_dependencies</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>local_dependencies</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -4814,15 +4908,15 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-491
-492
-493
-494
-495
-496</pre>
+508
+509
+510
+511
+512
+513</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 491</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 508</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_load_sponsors_yaml'>load_sponsors_yaml</span><span class='lparen'>(</span><span class='id identifier rubyid_path'>path</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='lbrace'>{</span><span class='rbrace'>}</span> <span class='kw'>unless</span> <span class='id identifier rubyid_path'>path</span> <span class='op'>&amp;&amp;</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_file?'>file?</span><span class='lparen'>(</span><span class='id identifier rubyid_path'>path</span><span class='rparen'>)</span>
@@ -4937,15 +5031,15 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-740
-741
-742
-743
-744
-745</pre>
+757
+758
+759
+760
+761
+762</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 740</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 757</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_member_release_target_branches'>member_release_target_branches</span>
   <span class='id identifier rubyid_targets'>targets</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>member_target_branches</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -5060,12 +5154,12 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-503
-504
-505</pre>
+520
+521
+522</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 503</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 520</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_lockfiles?'>normalize_lockfiles?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>template</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>normalize_lockfiles</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span>
@@ -5090,12 +5184,12 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-507
-508
-509</pre>
+524
+525
+526</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 507</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 524</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_normalize_lockfiles_command'>normalize_lockfiles_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>template</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>normalize_lockfiles_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle lock</span><span class='tstring_end'>&quot;</span></span>
@@ -5232,21 +5326,21 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-478
-479
-480
-481
-482
-483
-484
-485
-486
-487
-488
-489</pre>
+495
+496
+497
+498
+499
+500
+501
+502
+503
+504
+505
+506</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 478</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 495</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_org_sponsors_path'>org_sponsors_path</span>
   <span class='id identifier rubyid_expanded'>expanded</span> <span class='op'>=</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_expand_path'>expand_path</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
@@ -5280,13 +5374,13 @@ scheduling. CI-safe local path inference is deliberately narrower.</p>
       <pre class="lines">
 
 
-498
-499
-500
-501</pre>
+515
+516
+517
+518</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 498</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 515</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_readme_corporate_sponsors'>readme_corporate_sponsors</span>
   <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_sponsors_config'>sponsors_config</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sponsors</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -5336,12 +5430,12 @@ Disabled with <code>release.advisory_db_update: false</code>.</p>
       <pre class="lines">
 
 
-662
-663
-664</pre>
+679
+680
+681</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 662</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 679</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_advisory_db_update?'>release_advisory_db_update?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>advisory_db_update</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>!=</span> <span class='kw'>false</span>
@@ -5392,12 +5486,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-699
-700
-701</pre>
+716
+717
+718</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 699</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 716</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_aggregate_validation?'>release_aggregate_validation?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>aggregate_validation</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>enabled</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span>
@@ -5422,15 +5516,15 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-721
-722
-723
-724
-725
-726</pre>
+738
+739
+740
+741
+742
+743</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 721</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 738</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_aggregate_validation_excluded_members'>release_aggregate_validation_excluded_members</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>aggregate_validation</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>exclude_members</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -5458,14 +5552,14 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-629
-630
-631
-632
-633</pre>
+646
+647
+648
+649
+650</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 629</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 646</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_allowed_local_path_env_names'>release_allowed_local_path_env_names</span>
   <span class='id identifier rubyid_inferred'>inferred</span> <span class='op'>=</span> <span class='id identifier rubyid_ci_resident_monorepo_local_path_graph?'>ci_resident_monorepo_local_path_graph?</span> <span class='op'>?</span> <span class='lbracket'>[</span><span class='id identifier rubyid_family_local_path_env_name'>family_local_path_env_name</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -5492,15 +5586,15 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-622
-623
-624
-625
-626
-627</pre>
+639
+640
+641
+642
+643
+644</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 622</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 639</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_allowed_local_path_roots'>release_allowed_local_path_roots</span>
   <span class='id identifier rubyid_inferred'>inferred</span> <span class='op'>=</span> <span class='id identifier rubyid_ci_resident_monorepo_local_path_graph?'>ci_resident_monorepo_local_path_graph?</span> <span class='op'>?</span> <span class='lbracket'>[</span><span class='id identifier rubyid_family_local_path_root'>family_local_path_root</span><span class='rbracket'>]</span> <span class='op'>:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -5551,12 +5645,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-679
-680
-681</pre>
+696
+697
+698</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 679</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 696</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_auto_dependency_floors?'>release_auto_dependency_floors?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>auto_dependency_floors</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>!=</span> <span class='kw'>false</span>
@@ -5581,15 +5675,15 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-615
-616
-617
-618
-619
-620</pre>
+632
+633
+634
+635
+636
+637</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 615</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 632</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_branch_target_graph_contract'>release_branch_target_graph_contract</span>
   <span class='id identifier rubyid_configured'>configured</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branch_target_graph_contract</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -5617,12 +5711,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-534
-535
-536</pre>
+551
+552
+553</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 534</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 551</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_build_command'>release_build_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>build_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_command_for'>command_for</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release_build</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec rake build</span><span class='tstring_end'>&quot;</span></span>
@@ -5647,12 +5741,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-583
-584
-585</pre>
+600
+601
+602</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 583</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 600</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_ci_required_workflows'>release_ci_required_workflows</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ci_required_workflows</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -5677,12 +5771,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-579
-580
-581</pre>
+596
+597
+598</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 579</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 596</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_ci_time_limit'>release_ci_time_limit</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>ci_time_limit</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -5707,12 +5801,12 @@ independent kettle-release test and CI lifecycle.</p>
       <pre class="lines">
 
 
-522
-523
-524</pre>
+539
+540
+541</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 522</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 539</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_disable_local_path_env'>release_disable_local_path_env</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>disable_local_path_env</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -5751,14 +5845,14 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-569
-570
-571
-572
-573</pre>
+586
+587
+588
+589
+590</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 569</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 586</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_drift_check_gems'>release_drift_check_gems</span>
   <span class='id identifier rubyid_configured'>configured</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>drift_check</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>gems</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -5785,12 +5879,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-597
-598
-599</pre>
+614
+615
+616</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 597</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 614</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_env'>release_env</span>
   <span class='id identifier rubyid_stringify_env'>stringify_env</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>env</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
@@ -5838,12 +5932,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-687
-688
-689</pre>
+704
+705
+706</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 687</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 704</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_family_changelog?'>release_family_changelog?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family_changelog</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>enabled</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span>
@@ -5868,12 +5962,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-691
-692
-693</pre>
+708
+709
+710</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 691</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 708</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_family_changelog_command'>release_family_changelog_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family_changelog</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-changelog</span><span class='tstring_end'>&quot;</span></span>
@@ -5898,18 +5992,18 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-605
-606
-607
-608
-609
-610
-611
-612
-613</pre>
+622
+623
+624
+625
+626
+627
+628
+629
+630</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 605</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 622</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_graph_contract'>release_graph_contract</span>
   <span class='id identifier rubyid_configured'>configured</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>graph_contract</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -5940,12 +6034,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-656
-657
-658</pre>
+673
+674
+675</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 656</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 673</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_jobs'>release_jobs</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>jobs</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -5970,12 +6064,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-601
-602
-603</pre>
+618
+619
+620</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 601</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 618</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_local_path_strategy'>release_local_path_strategy</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>local_path_strategy</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -6023,15 +6117,15 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-511
-512
-513
-514
-515
-516</pre>
+528
+529
+530
+531
+532
+533</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 511</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 528</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_normalize_lockfiles?'>release_normalize_lockfiles?</span>
   <span class='id identifier rubyid_configured'>configured</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>normalize_lockfiles</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -6059,12 +6153,12 @@ list disables the drift preflight phase entirely.</p>
       <pre class="lines">
 
 
-518
-519
-520</pre>
+535
+536
+537</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 518</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 535</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_normalize_lockfiles_command'>release_normalize_lockfiles_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>normalize_lockfiles_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_normalize_lockfiles_command'>normalize_lockfiles_command</span>
@@ -6106,22 +6200,22 @@ self-commit; the hook does not commit on their behalf.</p>
       <pre class="lines">
 
 
-550
-551
-552
-553
-554
-555
-556
-557
-558
-559
-560
-561
-562</pre>
+567
+568
+569
+570
+571
+572
+573
+574
+575
+576
+577
+578
+579</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 550</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 567</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_preflight_commands'>release_preflight_commands</span>
   <span class='id identifier rubyid_entries'>entries</span> <span class='op'>=</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>preflight_commands</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -6156,12 +6250,12 @@ self-commit; the hook does not commit on their behalf.</p>
       <pre class="lines">
 
 
-538
-539
-540</pre>
+555
+556
+557</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 538</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 555</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_publish_command'>release_publish_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>publish_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_command_for'>command_for</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release_publish</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-release</span><span class='tstring_end'>&quot;</span></span>
@@ -6186,12 +6280,12 @@ self-commit; the hook does not commit on their behalf.</p>
       <pre class="lines">
 
 
-732
-733
-734</pre>
+749
+750
+751</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 732</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 749</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_push_command'>release_push_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>push_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_command_for'>command_for</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release_push</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>git push --follow-tags</span><span class='tstring_end'>&quot;</span></span>
@@ -6216,12 +6310,12 @@ self-commit; the hook does not commit on their behalf.</p>
       <pre class="lines">
 
 
-575
-576
-577</pre>
+592
+593
+594</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 575</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 592</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_required_remotes'>release_required_remotes</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>required_remotes</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span>
@@ -6258,12 +6352,12 @@ dependencies in earlier waves have been released.</p>
       <pre class="lines">
 
 
-669
-670
-671</pre>
+686
+687
+688</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 669</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 686</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_scheduler'>release_scheduler</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>scheduler</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -6288,12 +6382,12 @@ dependencies in earlier waves have been released.</p>
       <pre class="lines">
 
 
-652
-653
-654</pre>
+669
+670
+671</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 652</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 669</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_secrets'>release_secrets</span>
   <span class='id identifier rubyid_stringify_keys'>stringify_keys</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>secrets</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
@@ -6318,12 +6412,12 @@ dependencies in earlier waves have been released.</p>
       <pre class="lines">
 
 
-728
-729
-730</pre>
+745
+746
+747</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 728</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 745</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_tag_command'>release_tag_command</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>tag_command</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_command_for'>command_for</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release_tag</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>git tag</span><span class='tstring_end'>&quot;</span></span>
@@ -6348,12 +6442,12 @@ dependencies in earlier waves have been released.</p>
       <pre class="lines">
 
 
-736
-737
-738</pre>
+753
+754
+755</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 736</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 753</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_target_branches'>release_target_branches</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>target_branches</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branches</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release_targets</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -6401,12 +6495,12 @@ dependencies in earlier waves have been released.</p>
       <pre class="lines">
 
 
-683
-684
-685</pre>
+700
+701
+702</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 683</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 700</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_validate_ci_bundles?'>release_validate_ci_bundles?</span>
   <span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>validate_ci_bundles</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span> <span class='op'>==</span> <span class='kw'>true</span>
@@ -6446,16 +6540,16 @@ attaching artifacts to the shared cohort’s aggregate release.</p>
       <pre class="lines">
 
 
-709
-710
-711
-712
-713
-714
-715</pre>
+726
+727
+728
+729
+730
+731
+732</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 709</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 726</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_version_series_independent_members'>release_version_series_independent_members</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>version_series</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>independent_members</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
@@ -6484,14 +6578,14 @@ attaching artifacts to the shared cohort’s aggregate release.</p>
       <pre class="lines">
 
 
-673
-674
-675
-676
-677</pre>
+690
+691
+692
+693
+694</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 673</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 690</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_release_waves'>release_waves</span>
   <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_fetch_path'>fetch_path</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>waves</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_wave'>wave</span><span class='op'>|</span>
@@ -6573,19 +6667,49 @@ attaching artifacts to the shared cohort’s aggregate release.</p>
 
 469
 470
-471
-472
-473
-474
-475
-476</pre>
+471</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 469</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_sponsors_config'>sponsors_config</span>
-  <span class='id identifier rubyid_org_data'>org_data</span> <span class='op'>=</span> <span class='id identifier rubyid_load_sponsors_yaml'>load_sponsors_yaml</span><span class='lparen'>(</span><span class='id identifier rubyid_org_sponsors_path'>org_sponsors_path</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_family_data'>family_data</span> <span class='op'>=</span> <span class='id identifier rubyid_load_sponsors_yaml'>load_sponsors_yaml</span><span class='lparen'>(</span><span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_sponsors_path_for'>sponsors_path_for</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_sponsors_config_for'>sponsors_config_for</span><span class='lparen'>(</span><span class='kw'>nil</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="sponsors_config_for-instance_method">
+  
+    #<strong>sponsors_config_for</strong>(member_name = nil)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+473
+474
+475
+476
+477
+478
+479
+480</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/config.rb', line 473</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_sponsors_config_for'>sponsors_config_for</span><span class='lparen'>(</span><span class='id identifier rubyid_member_name'>member_name</span> <span class='op'>=</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_org_data'>org_data</span> <span class='op'>=</span> <span class='id identifier rubyid_filter_sponsors_for_member'>filter_sponsors_for_member</span><span class='lparen'>(</span><span class='id identifier rubyid_load_sponsors_yaml'>load_sponsors_yaml</span><span class='lparen'>(</span><span class='id identifier rubyid_org_sponsors_path'>org_sponsors_path</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_member_name'>member_name</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_family_data'>family_data</span> <span class='op'>=</span> <span class='id identifier rubyid_filter_sponsors_for_member'>filter_sponsors_for_member</span><span class='lparen'>(</span><span class='id identifier rubyid_load_sponsors_yaml'>load_sponsors_yaml</span><span class='lparen'>(</span><span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_sponsors_path_for'>sponsors_path_for</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_member_name'>member_name</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_org_data'>org_data</span> <span class='kw'>if</span> <span class='id identifier rubyid_family_data'>family_data</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_family_data'>family_data</span> <span class='kw'>if</span> <span class='id identifier rubyid_org_data'>org_data</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 

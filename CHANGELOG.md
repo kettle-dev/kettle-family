@@ -20,8 +20,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Support optional `only: [member, ...]` member scoping on entries in `.github/.kettle/sponsors.yml` / `.kettle/sponsors.yml` (`Config#sponsors_config_for`), so org-wide sponsor configs can keep project-scoped sponsors (for the org profile README) while syncing them only to the listed family members during `template`.
-
 ### Changed
 
 ### Deprecated
@@ -31,6 +29,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.66] - 2026-12-04
+
+- TAG: [v1.3.66][1.3.66t]
+- COVERAGE: 93.69% -- 10296/10989 lines in 54 files
+- BRANCH COVERAGE: 78.49% -- 4353/5546 branches in 54 files
+- 40.22% documented
+
+### Added
+
+- Support optional `only: [member, ...]` member scoping on entries in `.github/.kettle/sponsors.yml` / `.kettle/sponsors.yml` (`Config#sponsors_config_for`), so org-wide sponsor configs can keep project-scoped sponsors (for the org profile README) while syncing them only to the listed family members during `template`.
 
 ## [1.3.65] - 2026-12-04
 
@@ -3875,7 +3884,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.65...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.66...HEAD
+[1.3.66]: https://github.com/kettle-dev/kettle-family/compare/v1.3.65...v1.3.66
+[1.3.66t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.66
 [1.3.65]: https://github.com/kettle-dev/kettle-family/compare/v1.3.64...v1.3.65
 [1.3.65t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.65
 [1.3.64]: https://github.com/kettle-dev/kettle-family/compare/v1.3.63...v1.3.64
