@@ -28,6 +28,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Load org-level `.github/.kettle/sponsors.yml` (and sibling `../.github/.kettle/sponsors.yml` for monorepos) in `Kettle::Family::Config#sponsors_config`, merging any family-root `.kettle/sponsors.yml` overrides on top, so families whose canonical sponsor config lives in the org `.github` repo sync sponsors into every member during `template`.
 - Recognize Bundler 4 / PubGrub registry-propagation errors (`<gem> <constraint> could not be found in rubygems repository ...`) in `Workflow#dependency_floor_registry_retryable?` so `dependency_floor_lockfiles` retries instead of failing after 1 attempt when a mirror like `gem.coop` lags behind a just-published wave.
 
 ### Security

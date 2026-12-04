@@ -12,6 +12,7 @@ module Kettle
       CANONICAL_PATH = ".kettle/family.yml"
       LEGACY_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
       SPONSORS_PATH = ".kettle/sponsors.yml"
+      ORG_SPONSORS_PATH = ".github/.kettle/sponsors.yml"
       # A member run declares the repository-root files it writes here (paths relative to the family root).
       MEMBER_ROOT_OUTPUTS_PATH = ".kettle/root_outputs.yml"
       DEFAULT_PATHS = [CANONICAL_PATH].freeze
@@ -466,8 +467,29 @@ module Kettle
       end
 
       def sponsors_config
-        path = self.class.sponsors_path_for(root)
-        return {} unless File.file?(path)
+        org_data = load_sponsors_yaml(org_sponsors_path)
+        family_data = load_sponsors_yaml(self.class.sponsors_path_for(root))
+        return org_data if family_data.empty?
+        return family_data if org_data.empty?
+
+        self.class.merge_sponsors_config(family_data, org_data)
+      end
+
+      def org_sponsors_path
+        expanded = File.expand_path(root)
+        direct = File.join(expanded, ORG_SPONSORS_PATH)
+        return direct if File.file?(direct)
+        return nil unless family_mode == "monorepo"
+
+        parent = File.dirname(expanded)
+        return nil if parent == expanded
+
+        sibling = File.join(parent, ORG_SPONSORS_PATH)
+        File.file?(sibling) ? sibling : nil
+      end
+
+      def load_sponsors_yaml(path)
+        return {} unless path && File.file?(path)
 
         data = YAML.safe_load_file(path, permitted_classes: [Date], aliases: true)
         data.is_a?(Hash) ? stringify_keys(data) : {}

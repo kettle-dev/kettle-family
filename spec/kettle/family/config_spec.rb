@@ -445,4 +445,72 @@ RSpec.describe Kettle::Family::Config do
       {"name" => "Acme Corp", "target_href" => "https://acme.example", "logo" => "docs/images/acme.svg", "kind" => "compute"}
     ])
   end
+
+  it "loads family sponsors from .github/.kettle/sponsors.yml when .kettle/sponsors.yml is absent" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: demo-family\n  mode: sibling_repos\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "sponsors.yml"), <<~YAML)
+      server:
+        url: https://logos.galtzo.com
+      sponsors:
+        - name: HealthSherpa
+          target_href: https://healthsherpa.com
+          kind: financial
+    YAML
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.sponsors_config.dig("server", "url")).to eq("https://logos.galtzo.com")
+    expect(config.readme_corporate_sponsors).to eq([
+      {"name" => "HealthSherpa", "target_href" => "https://healthsherpa.com", "kind" => "financial"}
+    ])
+  end
+
+  it "merges .kettle/sponsors.yml overrides over .github/.kettle/sponsors.yml" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: demo-family\n  mode: sibling_repos\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "sponsors.yml"), <<~YAML)
+      server:
+        url: https://logos.galtzo.com
+      sponsors:
+        - name: HealthSherpa
+          target_href: https://healthsherpa.com
+          kind: financial
+        - name: GitHub
+          target_href: https://github.com
+          kind: services
+    YAML
+    File.write(File.join(@tmpdir, ".kettle", "sponsors.yml"), <<~YAML)
+      sponsors:
+        - name: SerpApi
+          target_href: https://serpapi.com
+          kind: financial
+    YAML
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.sponsors_config.dig("server", "url")).to eq("https://logos.galtzo.com")
+    expect(config.readme_corporate_sponsors.map { |entry| entry["name"] }).to eq(%w[GitHub HealthSherpa SerpApi])
+  end
+
+  it "loads sibling ../.github/.kettle/sponsors.yml for monorepo families" do
+    monorepo_root = File.join(@tmpdir, "ruby")
+    FileUtils.mkdir_p(File.join(monorepo_root, ".kettle"))
+    File.write(File.join(monorepo_root, ".kettle", "family.yml"), "family:\n  name: demo-mono\n  mode: monorepo\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "sponsors.yml"), <<~YAML)
+      sponsors:
+        - name: Microsoft
+          target_href: https://opensource.microsoft.com
+          kind: compute
+    YAML
+
+    config = described_class.load(root: monorepo_root)
+
+    expect(config.readme_corporate_sponsors).to eq([
+      {"name" => "Microsoft", "target_href" => "https://opensource.microsoft.com", "kind" => "compute"}
+    ])
+  end
 end
