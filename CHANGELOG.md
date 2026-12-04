@@ -39,6 +39,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Advance pessimistic (`~> X.Y` / `~> X.Y, >= X.Y.Z`) family sibling dependency constraints in `Kettle::Family::VersionBump` when a major bump invalidates them (e.g., `~> 7.1, >= 7.1.8` → `~> 8.0` on a `7.x` → `8.0.0` bump), while keeping still-satisfied pessimistic constraints unchanged.
 - Classify `Text file busy` / `Text+file+busy` (`Errno::ETXTBSY`) concurrent Bundler binstub races as transient in `Kettle::Family::BundlerRetry` (catching both direct stderr and truncated Bundler bug-report URLs), and guard `prepare_template_dependencies_install` `bundle install` with the shared XDG `bundle-install-<ruby-abi>.lock` flock.
 
 ## [1.3.62] - 2026-12-04

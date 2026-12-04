@@ -201,7 +201,7 @@ RSpec.describe Kettle::Family::VersionBump, :prism do
       .to raise_error(Kettle::Family::Error, /not --from/)
   end
 
-  it "leaves non-exact family dependency requirements unchanged" do
+  it "leaves non-exact family dependency requirements unchanged when still satisfied" do
     alpha = write_gem("alpha", version: "1.0.0")
     beta = write_gem("beta", version: "1.0.0", dependencies: {"alpha" => "~> 1.0"})
 
@@ -210,6 +210,27 @@ RSpec.describe Kettle::Family::VersionBump, :prism do
     expect(results).to all(be_ok)
     expect(File.read(beta.version_file)).to include('VERSION = "1.1.0"')
     expect(File.read(beta.gemspec_path)).to include('"alpha", "~> 1.0"')
+  end
+
+  it "advances pessimistic family dependency requirements when a major bump invalidates them" do
+    alpha = write_gem("alpha", version: "7.1.22")
+    beta = write_gem("beta", version: "7.1.45")
+    File.write(beta.gemspec_path, <<~RUBY)
+      Gem::Specification.new do |spec|
+        spec.name = "beta"
+        spec.version = "7.1.45"
+        spec.summary = "beta fixture"
+        spec.authors = ["Kettle Family Spec"]
+        spec.add_dependency("alpha", "~> 7.1", ">= 7.1.8")
+      end
+    RUBY
+
+    results = described_class.new(members: [alpha, beta], target_version: "major", mode: :execute).results
+
+    expect(results).to all(be_ok)
+    expect(File.read(alpha.version_file)).to include('VERSION = "8.0.0"')
+    expect(File.read(beta.version_file)).to include('VERSION = "8.0.0"')
+    expect(File.read(beta.gemspec_path)).to include('spec.add_dependency("alpha", "~> 8.0")')
   end
 
   it "accepts same-version family dependencies that use spec.version interpolation" do

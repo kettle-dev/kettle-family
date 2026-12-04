@@ -161,11 +161,35 @@ module Kettle
 
         current = requirement_node.unescaped
         exact_prefix = "= "
-        return unless current.start_with?(exact_prefix)
-        return if current == "#{exact_prefix}#{dependency_target_version}"
+        if current.start_with?(exact_prefix)
+          return if current == "#{exact_prefix}#{dependency_target_version}"
 
-        replacement = Kettle::Dev::VersionBump.quote_like(requirement_node.location.slice, "#{exact_prefix}#{dependency_target_version}")
-        Kettle::Dev::VersionBump.file_edit(member.gemspec_path, source, requirement_node.location.start_offset, requirement_node.location.end_offset, replacement)
+          replacement = Kettle::Dev::VersionBump.quote_like(requirement_node.location.slice, "#{exact_prefix}#{dependency_target_version}")
+          return Kettle::Dev::VersionBump.file_edit(member.gemspec_path, source, requirement_node.location.start_offset, requirement_node.location.end_offset, replacement)
+        end
+
+        pessimistic_dependency_edit(member, source, args[1..], dependency_target_version)
+      end
+
+      def pessimistic_dependency_edit(member, source, requirement_nodes, dependency_target_version)
+        return unless requirement_nodes.all?(Prism::StringNode)
+
+        requirements = requirement_nodes.map(&:unescaped)
+        return unless requirements.first.start_with?("~> ")
+
+        target = Gem::Version.new(dependency_target_version)
+        return if Gem::Requirement.new(requirements).satisfied_by?(target)
+
+        major, minor = target.segments
+        new_requirement = "~> #{major}.#{minor || 0}"
+        replacement = Kettle::Dev::VersionBump.quote_like(requirement_nodes.first.location.slice, new_requirement)
+        Kettle::Dev::VersionBump.file_edit(
+          member.gemspec_path,
+          source,
+          requirement_nodes.first.location.start_offset,
+          requirement_nodes.last.location.end_offset,
+          replacement
+        )
       end
 
       def same_version_dependency_requirement?(dependency_call_node, requirement_node)
