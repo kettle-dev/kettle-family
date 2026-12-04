@@ -6,10 +6,6 @@ require "json"
 require "open3"
 require "time"
 
-require_relative "concurrency"
-require_relative "member_reporter"
-require_relative "paths"
-
 module Kettle
   module Family
     class LocalInstall

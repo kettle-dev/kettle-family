@@ -3,8 +3,6 @@
 require "open3"
 require "kettle/dev"
 
-require_relative "member_reporter"
-
 module Kettle
   module Family
     # Family-level preflight: member checkouts are synced to their upstream

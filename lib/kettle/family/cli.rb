@@ -1104,7 +1104,6 @@ module Kettle
       def display_members_for(command:, config:, members:, selected_members:)
         return members unless command == "release"
 
-        require_relative "release_waves"
         planned = ReleaseWaves.new(
           members: selected_members,
           configured_waves: config.release_waves,
@@ -1526,9 +1525,6 @@ module Kettle
       end
 
       def guarded_bump_version_results(config:, members:, options:, phase:, release_state_results:)
-        require_relative "version_bump"
-        require_relative "release_waves"
-
         guard_results = mid_prep_bump_guard_results(
           config: config,
           members: members,

@@ -12,11 +12,9 @@ end
 
 module Kettle
   module Family
-    # Reopened (same superclass as family.rb) because this file loads first and
-    # defines error subclasses at load time.
-    class Error < StandardError; end
-
     module Secrets
+      autoload :Broker, "kettle/family/secrets_broker"
+
       # Adapter contract (see Registry): an adapter is any object that responds
       # to gem_signing_passphrase and rubygems_otp, returning a String, or nil
       # when it has no value (the family then falls back to prompting the

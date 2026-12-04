@@ -22,13 +22,15 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Convert `Kettle::Family` (and `Kettle::Family::Secrets::Broker`) from eager/inline `require_relative` loading to `autoload` across `lib/kettle/family.rb` and remove redundant internal `require_relative` calls.
+
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
-- Register `autoload` entries for `Kettle::Family::DependencyFloor` and `Kettle::Family::VersionBump` in `lib/kettle/family.rb` so referencing them before `ReleaseWaves` runs no longer fails with `NameError: uninitialized constant` under parallel/random spec ordering while preserving lazy loading.
+- Resolve `Kettle::Family::DependencyFloor` and `Kettle::Family::VersionBump` via `autoload` so referencing them before `ReleaseWaves` runs no longer fails with `NameError: uninitialized constant` under parallel/random spec ordering.
 
 ### Security
 

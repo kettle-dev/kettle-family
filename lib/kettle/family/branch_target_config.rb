@@ -2,7 +2,6 @@
 
 require "open3"
 require "yaml"
-require_relative "paths"
 
 module Kettle
   module Family

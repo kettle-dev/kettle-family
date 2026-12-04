@@ -15,11 +15,6 @@ require "date"
 require "psych/merge"
 require "kettle/dev"
 
-require_relative "concurrency"
-require_relative "paths"
-require_relative "workflow_progress"
-require_relative "rebase_check"
-
 module Kettle
   module Family
     class Workflow
@@ -4096,8 +4091,6 @@ module Kettle
         return if release_step_resume?
         return unless auto_dependency_floors
         return if dependent_members.empty?
-
-        require_relative "dependency_floor"
 
         affected_dependent_members = dependent_members_depending_on(released_members: released_members, dependent_members: dependent_members)
         lockfile_ready_dependent_members = affected_dependent_members.select do |member|

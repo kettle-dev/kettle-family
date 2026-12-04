@@ -9,9 +9,6 @@ require "rubygems"
 require "securerandom"
 require "yaml"
 
-require_relative "concurrency"
-require_relative "paths"
-
 module Kettle
   module Family
     class ReleaseStateCheck

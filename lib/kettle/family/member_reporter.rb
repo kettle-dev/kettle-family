@@ -1,7 +1,5 @@
 # frozen_string_literal: true
 
-require_relative "workflow_progress"
-
 module Kettle
   module Family
     # Per-member progress for a workflow command: a live WorkflowProgress pane

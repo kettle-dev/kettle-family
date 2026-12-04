@@ -95,8 +95,6 @@ module Kettle
       end
 
       def gemspec_dependency_names(member)
-        require_relative "dependency_floor"
-
         DependencyFloor.gemspec_dependency_names(member)
       rescue Error
         []

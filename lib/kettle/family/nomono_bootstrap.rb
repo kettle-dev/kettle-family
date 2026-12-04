@@ -3,8 +3,6 @@
 require "rubygems"
 require "kettle/dev"
 
-require_relative "paths"
-
 module Kettle
   module Family
     class NomonoBootstrap
