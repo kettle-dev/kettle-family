@@ -22,8 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Widen StructuredMerge runtime dependencies (`ast-crispr`, `ast-crispr-ruby-prism`, `ast-crispr-toml`, `kettle-jem`, `psych-merge`, `toml-merge`) from `~> 7.1` to `>= 7.1.x, < 9` to support StructuredMerge 8.x alongside 7.1.x.
-
 ### Deprecated
 
 ### Removed
@@ -31,6 +29,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.64] - 2026-12-04
+
+- TAG: [v1.3.64][1.3.64t]
+- COVERAGE: 93.69% -- 10271/10963 lines in 54 files
+- BRANCH COVERAGE: 78.47% -- 4338/5528 branches in 54 files
+- 40.50% documented
+
+### Changed
+
+- Widen StructuredMerge runtime dependencies (`ast-crispr`, `ast-crispr-ruby-prism`, `ast-crispr-toml`, `kettle-jem`, `psych-merge`, `toml-merge`) from `~> 7.1` to `>= 7.1.x, < 9` to support StructuredMerge 8.x alongside 7.1.x.
 
 ## [1.3.63] - 2026-12-04
 
@@ -3852,7 +3861,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.63...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.64...HEAD
+[1.3.64]: https://github.com/kettle-dev/kettle-family/compare/v1.3.63...v1.3.64
+[1.3.64t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.64
 [1.3.63]: https://github.com/kettle-dev/kettle-family/compare/v1.3.62...v1.3.63
 [1.3.63t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.63
 [1.3.62]: https://github.com/kettle-dev/kettle-family/compare/v1.3.61...v1.3.62
