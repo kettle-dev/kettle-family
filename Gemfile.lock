@@ -10,14 +10,14 @@ GIT
 PATH
   remote: .
   specs:
-    kettle-family (1.3.62)
+    kettle-family (1.3.63)
       ast-crispr (~> 7.1, >= 7.1.11)
       ast-crispr-ruby-prism (~> 7.1, >= 7.1.10)
       ast-crispr-toml (~> 7.1, >= 7.1.11)
       command_kit (~> 0.6)
       command_kit-completion (~> 0.1)
-      kettle-changelog (~> 1.0, >= 1.0.24)
-      kettle-deps-floor (~> 0.1, >= 0.1.4)
+      kettle-changelog (~> 1.0, >= 1.0.25)
+      kettle-deps-floor (~> 0.1, >= 0.1.5)
       kettle-dev (~> 3.1, >= 3.1.41)
       kettle-gha-pins (~> 0.3, >= 0.3.23)
       kettle-jem (~> 7.1, >= 7.1.28)
@@ -174,13 +174,13 @@ GEM
       ast-merge (= 7.1.22)
       tree_haver (= 7.1.22)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-changelog (1.0.24)
+    kettle-changelog (1.0.25)
       ast-crispr-markdown-markly (~> 7.1, >= 7.1.1)
-      kettle-dev (~> 3.1, >= 3.1.38)
+      kettle-dev (~> 3.1, >= 3.1.41)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-deps-floor (0.1.4)
-      kettle-changelog (~> 1.0, >= 1.0.22)
-      kettle-dev (~> 3.1, >= 3.1.34)
+    kettle-deps-floor (0.1.5)
+      kettle-changelog (~> 1.0, >= 1.0.25)
+      kettle-dev (~> 3.1, >= 3.1.39)
       kettle-ndjson (~> 0.1, >= 0.1.24)
       prism (>= 1.3)
       version_gem (~> 1.1, >= 1.1.17)
@@ -231,8 +231,8 @@ GEM
     kettle-ndjson (0.1.27)
       version_gem (~> 1.1, >= 1.1.17)
     kettle-rb (0.1.24)
-    kettle-soup-cover (3.0.18)
-      kettle-wash (~> 0.1, >= 0.1.14)
+    kettle-soup-cover (3.0.19)
+      kettle-wash (~> 0.1, >= 0.1.17)
       simplecov (>= 1.0)
       simplecov-cobertura (>= 4.0)
       simplecov-console (~> 0.9, >= 0.9.5)
@@ -727,15 +727,15 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
   json-merge (7.1.22) sha256=4960c013aa9612f05624456580502e596a6e5ed6c613a1edd79c16d383c1b7fe
-  kettle-changelog (1.0.24) sha256=d207bfbfbdca491a21660d248d3f7cc99f681f16afb100d072de1b02d05eda11
-  kettle-deps-floor (0.1.4) sha256=8ff539b448c41141ee7003c55fbb5bacdc166644adf3d96b663e6ec6ea7690cf
+  kettle-changelog (1.0.25) sha256=95994629449386ea0bef7fa4c2e226643ccff3b025c504d89668e8a90939a8ff
+  kettle-deps-floor (0.1.5) sha256=c3d6f4771f154143529892d1487fac6b259c762f27627c4726618b327e486c9f
   kettle-dev (3.1.41) sha256=7a9bc2622ce8c5cb84980cdc2541f0b62e7aa76f492eca2ba6d15b06c58fa4e4
-  kettle-family (1.3.62)
+  kettle-family (1.3.63)
   kettle-gha-pins (0.3.23) sha256=7892988278cc73ee8a9c37519b83f58602dc6ac5aaa6afb46006cd79278c9773
   kettle-jem (7.1.45) sha256=3a2cb248e30eca696912115ec7bb9f91a8ad6438219056c058042c652172ddae
   kettle-ndjson (0.1.27) sha256=9cdd920064877e19e976e86e9331d050173c6a476b38c31d86cb6b39b95da0a5
   kettle-rb (0.1.24) sha256=7dba15e50c51f9555f7d6d3e0f5da1fd25b69d66aba95b8eebb3e2887390ad05
-  kettle-soup-cover (3.0.18) sha256=583eef5c0f69f533467ff45cadb4b078909d2de078b58ca80efe6bf44e35e6a2
+  kettle-soup-cover (3.0.19) sha256=a993dd924d9d60e2b58f52836a51f362e3ab1fa31bf877210476ce1243d4b7c4
   kettle-test (2.0.32) sha256=7e3ec87e291e44a0cec6a46a0a12da667d35cb64741de4afaf349aefb81c0946
   kettle-wash (0.1.17) sha256=d4c1b101d534510decb739736a6069c88a926cd66ca5b79b1167faabee2adeb9
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
