@@ -823,6 +823,24 @@ If you intentionally need to continue after CI failures, opt in explicitly:
 kettle-family release --publish --execute --continue-ci-failures
 ```
 
+To apply a soft CI time limit on CI-gated releases (proceeding with a warning if
+required tests passed and nothing failed), pass `--ci-time-limit SECONDS` and
+optionally `--ci-required-workflows LIST` (or configure `release.ci_time_limit`
+and `release.ci_required_workflows` in `.kettle/family.yml`):
+
+```console
+kettle-family release --publish --execute --ci-time-limit 600
+```
+
+To monitor GitHub Actions CI for the current branch and `HEAD` commit across
+family repositories without running a release (also available as `mise run ci`):
+
+```console
+kettle-family ci                  # watch until all repos settle
+kettle-family ci --once           # single snapshot without waiting
+kettle-family ci --only foo --all # include slow/platform workflows
+```
+
 Bump aligned member versions with `bump`. The older `bump-version` command still
 works as a deprecated alias.
 
