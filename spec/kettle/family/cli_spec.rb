@@ -2115,7 +2115,7 @@ RSpec.describe Kettle::Family::CLI do
     status = described_class.call(["prs", "--root", @tmpdir], out: out, err: StringIO.new)
 
     expect(status).to eq(0)
-    expect(Kettle::Family::RepoActivity).to have_received(:new).with(hash_including(kinds: [:prs], detail: true, include_drafts: false))
+    expect(Kettle::Family::RepoActivity).to have_received(:new).with(hash_including(kinds: [:prs], detail: true, include_drafts: false, no_bots: true))
     expect(out.string).to include("alpha prs 1 open")
     expect(out.string).to include("#7 Add thing (me) https://github.com/acme/alpha/pull/7")
   end

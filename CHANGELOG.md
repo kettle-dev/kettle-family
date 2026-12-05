@@ -20,7 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- `prs`, `iss`, and `sec` commands list open pull requests (drafts excluded unless `--drafts`), open issues, and open Dependabot alerts for each family repository (`--no-bots` hides bot-authored items; `--json` carries the complete items in `diagnostics`)
+- `prs`, `iss`, and `sec` commands list open pull requests (drafts excluded unless `--drafts`), open issues, and open Dependabot alerts for each family repository (bot-authored items are hidden unless `--bots`, with a count of how many were hidden; `--json` carries the complete items in `diagnostics`)
 
 - `state` gains 🔀 (open non-draft PRs), 🐛 (open issues), and 🔓 (open Dependabot alerts) count columns, fetched by default in one aliased GraphQL request via `gh` (skip with `--no-prs`, `--no-issues`, `--no-sec`). Columns self-hide when every count is 0, `0` renders as `-`, a count that could not be determined renders as `?` (never `-`), and a repository shared by several members is reported once, on its first member. Progress is printed to stderr and every step is taped as `repo_activity` events (NDJSON via `--events` and the family event tape)
 

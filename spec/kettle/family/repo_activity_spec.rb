@@ -108,6 +108,7 @@ RSpec.describe Kettle::Family::RepoActivity do
     expect(queries.first).not_to include("draft:false")
     expect(queries.first).to include("first: 100")
     expect(listing.fetch("prs").fetch("items").map { |item| item["number"] }).to eq([1])
+    expect(listing.fetch("prs").fetch("bots_hidden")).to eq(1)
   end
 
   it "emits start, per-repository and completion events" do

@@ -181,8 +181,8 @@ module Kettle
         return nil unless node.is_a?(Hash) && node[count_key].is_a?(Integer)
 
         items = Array(node["nodes"]).compact.map { |item| normalize(item, type) }
-        items = items.reject { |item| item["bot"] } if @no_bots && type != :alert
-        {"count" => node[count_key], "items" => items}
+        bots = (@no_bots && type != :alert) ? items.select { |item| item["bot"] } : []
+        {"count" => node[count_key], "items" => items - bots, "bots_hidden" => bots.length}
       end
 
       def normalize(item, type)

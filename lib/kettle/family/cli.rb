@@ -507,13 +507,11 @@ module Kettle
         include ParallelOptions
 
         option :drafts, desc: "Include draft pull requests"
-        option :no_bots, long: "--no-bots", desc: "Hide items authored by bots (Dependabot, Renovate, ...)" do
-          options[:no_bots] = true
-        end
+        option :bots, desc: "Include items authored by bots (Dependabot, Renovate, ...); hidden by default"
 
         def run(*args)
           unexpected_arguments!(args)
-          run_family(self.class.command_name, activity_drafts: truthy_option?(:drafts), activity_no_bots: truthy_option?(:no_bots))
+          run_family(self.class.command_name, activity_drafts: truthy_option?(:drafts), activity_bots: truthy_option?(:bots))
         end
       end
 
@@ -2073,7 +2071,7 @@ module Kettle
           kinds: [kind],
           detail: true,
           include_drafts: options[:activity_drafts],
-          no_bots: options[:activity_no_bots],
+          no_bots: !options[:activity_bots],
           event_handler: repo_activity_event_handler(event_tape: event_tape, options: options)
         )
         activity.listings.map do |listing|
@@ -2084,7 +2082,7 @@ module Kettle
             participant.name, command, ["internal", command], target.root,
             data["count"].nil? ? 1 : 0, !data["count"].nil?,
             repo_activity_listing(kind, data, "#{target.owner}/#{target.repo}"), "", 0.0, false,
-            data["count"].nil? ? "unavailable (check gh auth and token scopes)" : "#{data["count"]} open",
+            data["count"].nil? ? "unavailable (check gh auth and token scopes)" : "#{data["count"]} open#{", #{data["bots_hidden"]} by bots hidden (use --bots)" if data["bots_hidden"].to_i.positive?}",
             nil, nil, nil, nil, nil, data["items"]
           )
         end
@@ -2102,7 +2100,7 @@ module Kettle
             "  ##{item["number"]} #{item["title"]}#{flags}#{by} #{item["url"]}"
           end
         end
-        hidden = data["count"].to_i - items.length
+        hidden = data["count"].to_i - items.length - data["bots_hidden"].to_i
         lines << "  ... #{hidden} more not shown (#{slug})" if hidden.positive? && items.length >= RepoActivity::LIST_LIMIT
         lines.join("\n")
       end
