@@ -11,7 +11,7 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs issues sec].freeze
+      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
@@ -524,7 +524,7 @@ module Kettle
       end
 
       class Issues < RepoActivityCommand
-        command_name "issues"
+        command_name "iss"
         usage "[options]"
         description "List open issues for each family repository."
       end
@@ -2030,7 +2030,7 @@ module Kettle
         )
       end
 
-      REPO_ACTIVITY_COMMANDS = {"prs" => :prs, "issues" => :issues, "sec" => :sec}.freeze
+      REPO_ACTIVITY_COMMANDS = {"prs" => :prs, "iss" => :issues, "sec" => :sec}.freeze
 
       # Open PR / issue / Dependabot-alert counts for the `state` columns, keyed
       # by the first member of each repository. nil when nothing was asked for
@@ -2063,7 +2063,7 @@ module Kettle
         end
       end
 
-      # `prs`, `issues`, `sec`: one result per repository, complete items in
+      # `prs`, `iss`, `sec`: one result per repository, complete items in
       # diagnostics (stdout is the human listing).
       def repo_activity_results(command:, config:, members:, options:, event_tape: nil)
         kind = REPO_ACTIVITY_COMMANDS.fetch(command)
@@ -2149,7 +2149,7 @@ module Kettle
       end
 
       def release_state_event_tape(command:, config:, options:)
-        return unless %w[release release-state prs issues sec].include?(command) || options[:events]
+        return unless %w[release release-state prs iss sec].include?(command) || options[:events]
         # Release event taping requires execute mode: dry-run release has no
         # child event streams to tape.
         return if command == "release" && !options[:execute]
