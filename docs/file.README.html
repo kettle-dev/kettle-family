@@ -646,6 +646,18 @@ publish command explicitly includes <code>--secrets-provider</code>.</p>
       <td><code>state</code></td>
       <td>Alias for <code>release-state</code>.</td>
     </tr>
+    <tr>
+      <td><code>prs</code></td>
+      <td>List open pull requests per family repository (drafts excluded unless <code>--drafts</code>; bot-authored hidden unless <code>--bots</code>). Requires the GitHub CLI (<code>gh</code>).</td>
+    </tr>
+    <tr>
+      <td><code>iss</code></td>
+      <td>List open issues per family repository (bot-authored hidden unless <code>--bots</code>). Requires <code>gh</code>.</td>
+    </tr>
+    <tr>
+      <td><code>sec</code></td>
+      <td>List open Dependabot security alerts per family repository. Requires <code>gh</code> with access to the alerts.</td>
+    </tr>
   </tbody>
 </table>
 
@@ -684,6 +696,20 @@ behind the latest release tag. The version columns are ordered as <code>V.rb</co
 when it does not match <code>V.rel</code>. The <code>T(n)</code> header shows the total number of<br>
 kettle-jem transfer changelog entries. Each row value in that column shows how<br>
 many entries are after that member’s stored replay cursor.</p>
+
+<h4 id="github-activity-columns-and-the-github-cli">GitHub activity columns and the GitHub CLI</h4>
+
+<p><code>state</code> also reports open pull requests (🔀), open issues (🐛), and open<br>
+Dependabot alerts (🔓) for each GitHub repository, in one GraphQL request through<br>
+the <a href="https://cli.github.com/">GitHub CLI</a> (<code>gh</code>). <strong><code>gh</code> must be installed and<br>
+authenticated</strong> (<code>gh auth login</code>, or <code>GH_TOKEN</code>/<code>GITHUB_TOKEN</code>); the <code>prs</code>,<br>
+<code>iss</code>, and <code>sec</code> commands need it too. Repository access covers pull requests and<br>
+issues; reading Dependabot alerts needs a token that can see them (for example<br>
+the <code>repo</code> scope, or <code>security_events</code> for a fine-grained token). Without <code>gh</code>,<br>
+auth, or access a count shows <code>?</code> — never <code>-</code>, which means zero — and the run<br>
+continues. A column is hidden when every count is zero. Skip the lookups with<br>
+<code>--no-prs</code>, <code>--no-iss</code>, and <code>--no-sec</code>. Only GitHub-hosted remotes are queried;<br>
+a monorepo’s shared repository is reported once, on its first member.</p>
 
 <p>Transfer entries are destination release notes. <code>kettle-jem</code> may replay one<br>
 only when the template change affects a destination gem’s users or developers,<br>
@@ -1221,7 +1247,7 @@ appreciate it if you suggest to your company to become a kettle-dev sponsor.</st
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-11.262-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-11.499-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>

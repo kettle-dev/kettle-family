@@ -20,10 +20,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- `prs`, `iss`, and `sec` commands list open pull requests (drafts excluded unless `--drafts`), open issues, and open Dependabot alerts for each family repository (bot-authored items are hidden unless `--bots`, with a count of how many were hidden; `--json` carries the complete items in `diagnostics`)
-
-- `state` gains 🔀 (open non-draft PRs), 🐛 (open issues), and 🔓 (open Dependabot alerts) count columns, fetched by default in one aliased GraphQL request via `gh` (skip with `--no-prs`, `--no-iss`, `--no-sec`). Columns self-hide when every count is 0, `0` renders as `-`, a count that could not be determined renders as `?` (never `-`), and a repository shared by several members is reported once, on its first member. Progress is printed to stderr and every step is taped as `repo_activity` events (NDJSON via `--events` and the family event tape)
-
 ### Changed
 
 ### Deprecated
@@ -33,6 +29,19 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.71] - 2026-12-05
+
+- TAG: [v1.3.71][1.3.71t]
+- COVERAGE: 93.72% -- 10777/11499 lines in 55 files
+- BRANCH COVERAGE: 78.41% -- 4572/5831 branches in 55 files
+- 39.71% documented
+
+### Added
+
+- `prs`, `iss`, and `sec` commands list open pull requests (drafts excluded unless `--drafts`), open issues, and open Dependabot alerts for each family repository (bot-authored items are hidden unless `--bots`, with a count of how many were hidden; `--json` carries the complete items in `diagnostics`)
+
+- `state` gains 🔀 (open non-draft PRs), 🐛 (open issues), and 🔓 (open Dependabot alerts) count columns, fetched by default in one aliased GraphQL request via `gh` (skip with `--no-prs`, `--no-iss`, `--no-sec`). Columns self-hide when every count is 0, `0` renders as `-`, a count that could not be determined renders as `?` (never `-`), and a repository shared by several members is reported once, on its first member. Progress is printed to stderr and every step is taped as `repo_activity` events (NDJSON via `--events` and the family event tape)
 
 ## [1.3.70] - 2026-12-04
 
@@ -3956,7 +3965,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.70...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.71...HEAD
+[1.3.71]: https://github.com/kettle-dev/kettle-family/compare/v1.3.70...v1.3.71
+[1.3.71t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.71
 [1.3.70]: https://github.com/kettle-dev/kettle-family/compare/v1.3.69...v1.3.70
 [1.3.70t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.70
 [1.3.69]: https://github.com/kettle-dev/kettle-family/compare/v1.3.68...v1.3.69
