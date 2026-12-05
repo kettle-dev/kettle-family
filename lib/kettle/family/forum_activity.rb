@@ -121,7 +121,7 @@ module Kettle
       def rubyforum_tags(path)
         return [nil, nil] unless File.file?(path)
 
-        section = (YAML.safe_load(File.read(path), aliases: true) || {})["rubyforum"]
+        section = (YAML.safe_load_file(path, aliases: true) || {})["rubyforum"]
         section.is_a?(Hash) ? [section["project_tag"], section["family_tag"]] : [nil, nil]
       rescue Psych::Exception, SystemCallError
         [nil, nil]
