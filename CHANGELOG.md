@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Render remaining unfinished CI workflows (`ci:wait:<workflow>` / `ci:wait:<workflow> (+N)`) in release progress bars when `github_tick` events include `remaining`, instead of staying frozen on the last completed workflow.
+
 ### Security
 
 ## [1.3.69] - 2026-12-04

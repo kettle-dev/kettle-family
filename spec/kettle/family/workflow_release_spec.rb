@@ -3579,14 +3579,18 @@ RSpec.describe Kettle::Family::Workflow do
       {"type" => "secret_provider", "action" => "otp_queue", "label" => "RubyGems MFA prompts", "queued" => 1, "total" => 4, "status" => "queued", "mark" => ">"},
       {"type" => "release_lockfile", "action" => "reset", "stage" => "before publish", "attempt" => 2, "attempts" => 3, "status" => "retrying", "mark" => ">"},
       {"type" => "release_probe", "action" => "availability", "gem" => "alpha", "version" => "1.2.3", "attempt" => 1, "attempts" => 15, "status" => "retrying", "mark" => ">"},
-      {"type" => "ci_monitor", "action" => "github_tick", "provider" => "github", "workflow" => "ci.yml", "completed" => 2, "total" => 5, "status" => "ok", "mark" => "."}
+      {"type" => "ci_monitor", "action" => "github_tick", "provider" => "github", "workflow" => "ci.yml", "completed" => 2, "total" => 5, "status" => "ok", "mark" => "."},
+      {"type" => "ci_monitor", "action" => "github_tick", "provider" => "github", "workflow" => "truffle.yml", "remaining" => %w[jruby-10.0.yml jruby.yml], "completed" => 19, "total" => 21, "status" => "started", "mark" => ">"},
+      {"type" => "ci_monitor", "action" => "github_tick", "provider" => "github", "workflow" => "jruby.yml", "remaining" => %w[jruby-10.0.yml], "completed" => 20, "total" => 21, "status" => "started", "mark" => ">"}
     ].each { |event| workflow.send(:emit_release_event_status, member, event, progress: progress) }
 
     expect(recorded).to eq([
       {status: "secret:otp_queue:RubyGems MFA prompts", mark: ">", secondary: "(1/4)"},
       {status: "lockfile:reset:before_publish", mark: ">", secondary: "(2/3)"},
       {status: "probe:availability:alpha-1.2.3", mark: ">", secondary: "(1/15)"},
-      {status: "ci:github_tick:github:ci.yml", mark: ".", secondary: "(2/5)"}
+      {status: "ci:github_tick:github:ci.yml", mark: ".", secondary: "(2/5)"},
+      {status: "ci:wait:jruby-10.0.yml (+1)", mark: ">", secondary: "(19/21)"},
+      {status: "ci:wait:jruby-10.0.yml", mark: ">", secondary: "(20/21)"}
     ])
   end
 

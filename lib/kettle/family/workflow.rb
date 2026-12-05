@@ -6828,6 +6828,14 @@ module Kettle
       def ci_monitor_event_label(event, include_count: true)
         action = event["action"].to_s
         provider = event["provider"].to_s
+        remaining = Array(event["remaining"]).map(&:to_s).reject(&:empty?)
+        if action == "github_tick" && !remaining.empty?
+          wait_label = (remaining.length == 1) ? remaining.first : "#{remaining.first} (+#{remaining.length - 1})"
+          parts = ["ci", "wait", wait_label]
+          parts << "#{event["completed"]}/#{event["total"]}" if include_count && event["completed"] && event["total"]
+          return parts.join(":")
+        end
+
         target = event["workflow"].to_s
         target = "pipeline" if target.empty? && provider == "gitlab"
         parts = ["ci"]
