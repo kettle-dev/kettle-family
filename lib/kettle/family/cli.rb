@@ -445,8 +445,8 @@ module Kettle
         option :no_prs, long: "--no-prs", desc: "Skip the open pull request count column" do
           options[:no_prs] = true
         end
-        option :no_issues, long: "--no-issues", desc: "Skip the open issue count column" do
-          options[:no_issues] = true
+        option :no_iss, long: "--no-iss", desc: "Skip the open issue count column" do
+          options[:no_iss] = true
         end
         option :no_sec, long: "--no-sec", desc: "Skip the open Dependabot alert count column" do
           options[:no_sec] = true
@@ -458,7 +458,7 @@ module Kettle
             "release-state",
             no_ci: truthy_option?(:no_ci),
             no_prs: truthy_option?(:no_prs),
-            no_issues: truthy_option?(:no_issues),
+            no_iss: truthy_option?(:no_iss),
             no_sec: truthy_option?(:no_sec)
           )
         end
@@ -2028,6 +2028,7 @@ module Kettle
         )
       end
 
+      REPO_ACTIVITY_SKIP_OPTIONS = {prs: :no_prs, issues: :no_iss, sec: :no_sec}.freeze
       REPO_ACTIVITY_COMMANDS = {"prs" => :prs, "iss" => :issues, "sec" => :sec}.freeze
 
       # Open PR / issue / Dependabot-alert counts for the `state` columns, keyed
@@ -2037,7 +2038,7 @@ module Kettle
       def repo_activity_counts_for_state(command:, config:, members:, options:, event_tape: nil)
         return nil unless command == "release-state"
 
-        kinds = RepoActivity::KINDS.reject { |kind| options[:"no_#{kind}"] }
+        kinds = RepoActivity::KINDS.reject { |kind| options[REPO_ACTIVITY_SKIP_OPTIONS.fetch(kind)] }
         return nil if kinds.empty? || members.empty?
 
         RepoActivity.new(config: config, members: members, kinds: kinds, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options)).counts
