@@ -22,14 +22,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- [kc] kettle-jem/template: updated 12 project files since the last release:
-  - code and tests (1)
-  - dependencies (9)
-  - other (2)
-
-- kettle-jem-template-20261204-001 - Documented the `autoload` library-loading
-  convention and the `kettle-jem`-managed `version.rb` `require_relative` exception in `AGENTS.md`.
-
 ### Deprecated
 
 ### Removed
@@ -37,6 +29,23 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.67] - 2026-12-04
+
+- TAG: [v1.3.67][1.3.67t]
+- COVERAGE: 93.69% -- 10280/10972 lines in 54 files
+- BRANCH COVERAGE: 78.51% -- 4354/5546 branches in 54 files
+- 40.08% documented
+
+### Changed
+
+- [kc] kettle-jem/template: updated 12 project files since the last release:
+  - code and tests (1)
+  - dependencies (9)
+  - other (2)
+
+- kettle-jem-template-20261204-001 - Documented the `autoload` library-loading
+  convention and the `kettle-jem`-managed `version.rb` `require_relative` exception in `AGENTS.md`.
 
 ## [1.3.66] - 2026-12-04
 
@@ -3900,7 +3909,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.66...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.67...HEAD
+[1.3.67]: https://github.com/kettle-dev/kettle-family/compare/v1.3.66...v1.3.67
+[1.3.67t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.67
 [1.3.66]: https://github.com/kettle-dev/kettle-family/compare/v1.3.65...v1.3.66
 [1.3.66t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.66
 [1.3.65]: https://github.com/kettle-dev/kettle-family/compare/v1.3.64...v1.3.65
