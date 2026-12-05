@@ -107,7 +107,9 @@ All four are fetched by default. `--no-prs`, `--no-iss`, `--no-sec`, and
   JSON carries the complete items in each result's `diagnostics`.
 - **Feedback and events.** Progress lines go to stderr unless `--json` or
   `--events` is given. Every step is also taped, and streamed with `--events`,
-  as NDJSON events with `"member": "family"`:
+  as NDJSON events. The `fetch_*` events carry `"member": "family"`; the
+  per-repository and per-tag events carry the first member of that repository
+  or tag:
   - `repo_activity` with `action` `fetch_start` (`repos`, `kinds`),
     `fetch_chunk` (`repos`, `status`, `elapsed_seconds`), `repo` (`member`,
     `repo`, `counts`), and `fetch_complete` (`status` `ok` or `partial`,

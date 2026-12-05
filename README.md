@@ -527,15 +527,20 @@ many entries are after that member's stored replay cursor.
 #### GitHub activity columns and the GitHub CLI
 
 `state` also reports open pull requests (🔀), open issues (🐛), and open
-Dependabot alerts (🔓) for each GitHub repository, in one GraphQL request through
-the [GitHub CLI](https://cli.github.com/) (`gh`). **`gh` must be installed and
-authenticated** (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`,
-`iss`, and `sec` commands need it too. Repository access covers pull requests and
-issues; reading Dependabot alerts needs a token that can see them (for example
-a classic token's `repo` scope, or the "Dependabot alerts: read" permission on a fine-grained token). Without `gh`,
-auth, or access a count shows `?` — never `-`, which means zero — and the run
-continues. A column is hidden when every count is zero. Skip the lookups with
-`--no-prs`, `--no-iss`, and `--no-sec`. Only GitHub-hosted remotes are queried;
+Dependabot alerts (🔓) for each GitHub repository. The counts come from the
+[GitHub CLI](https://cli.github.com/) (`gh`), in aliased GraphQL requests of up
+to 20 repositories each. **`gh` must be installed and authenticated**
+(`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`, `iss`, and `sec`
+commands need it too.
+
+Repository access covers pull requests and issues. Reading Dependabot alerts
+needs more, per GitHub's Dependabot alerts API documentation: a classic token
+with the `repo` or `security_events` scope, or a fine-grained token with the
+"Dependabot alerts: read" permission, and an account that has access to the
+repository's security alerts. Without `gh`, auth, or access a count shows `?`
+— never `-`, which means zero — and the run continues. A column is hidden when
+every count is zero. Skip the lookups with `--no-prs`, `--no-iss`, and
+`--no-sec`. Only GitHub-hosted remotes are queried;
 a monorepo's shared repository is reported once, on its first member.
 
 The 💬 column counts open [Ruby Users Forum](https://www.rubyforum.org) topics (not closed, including the
