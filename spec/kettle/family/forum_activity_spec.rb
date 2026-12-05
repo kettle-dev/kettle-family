@@ -95,17 +95,27 @@ RSpec.describe Kettle::Family::ForumActivity do
     end
     events = []
 
-    listings = described_class.new(config: config, members: [a, b], http_get: http, event_handler: events.method(:push)).listings
+    listings = described_class.new(config: config, members: [a, b], http_get: http, verify_tags: true, event_handler: events.method(:push)).listings
 
     expect(listings.map { |listing| [listing["target"].tag, listing["count"], listing["tag_exists"]] }).to eq([["typo", 0, false], ["real", 0, true]])
     expect(events.select { |event| event["action"] == "tag" }.map { |event| event["tag_exists"] }).to eq([false, true])
   end
 
-  it "does not check tag existence when topics are open" do
+  it "does not check tag existence unless asked (the state column stays at one request per tag)" do
+    a = member("a", family_tag: "fam")
+    http, urls = http_with("fam" => [[]])
+
+    listing = described_class.new(config: config, members: [a], http_get: http).listings.first
+
+    expect(urls.grep(%r{/tag/})).to be_empty
+    expect(listing).not_to have_key("tag_exists")
+  end
+
+  it "does not check tag existence when topics are open, even if asked" do
     a = member("a", family_tag: "fam")
     http, urls = http_with("fam" => [topics(1)])
 
-    described_class.new(config: config, members: [a], http_get: http).counts
+    described_class.new(config: config, members: [a], http_get: http, verify_tags: true).counts
 
     expect(urls.grep(%r{/tag/})).to be_empty
   end

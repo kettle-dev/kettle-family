@@ -41,13 +41,16 @@ module Kettle
 
       # @param http_get [#call, nil] ->(url) { [status_integer, body_string] }
       # @param event_handler [#call, nil] receives event hashes
-      def initialize(config:, members:, http_get: nil, event_handler: nil, clock: nil, debug: false, **options)
+      # @param verify_tags [Boolean] when a tag has no open topics, make one more
+      #   request to tell "no open topics" from "the tag does not exist"
+      def initialize(config:, members:, http_get: nil, event_handler: nil, clock: nil, debug: false, verify_tags: false, **options)
         @config = config
         @members = Array(members)
         @http_get = http_get || method(:default_get)
         @event_handler = event_handler
         @clock = clock || -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @debug = debug
+        @verify_tags = verify_tags
       end
 
       # @return [Hash{String=>Hash{String=>Integer,nil}}] {"rf" => count} keyed
@@ -91,8 +94,9 @@ module Kettle
           # The filter endpoint answers 200 with no topics for a tag that does
           # not exist, indistinguishable from a real tag with nothing open. The
           # forum owner creates tags up front, so a missing one is a typo or an
-          # uncreated tag: check, only when the count is 0.
-          data["tag_exists"] = tag_exists?(target.tag) if data["count"] == 0
+          # uncreated tag. Telling them apart costs a request per empty tag, so
+          # it is opt-in (verify_tags): `rf` asks, the `state` column does not.
+          data["tag_exists"] = tag_exists?(target.tag) if @verify_tags && data["count"] == 0
           emit("tag", "status" => data["count"].nil? ? "failed" : "ok", "member" => target.members.first.name, "tag" => target.tag,
             "count" => data["count"], "tag_exists" => data["tag_exists"], "elapsed_seconds" => (@clock.call - tag_started).round(3))
           [target, data]

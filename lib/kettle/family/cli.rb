@@ -2076,7 +2076,7 @@ module Kettle
 
       # `rf`: one result per forum tag, complete topics in diagnostics.
       def forum_activity_results(config:, members:, options:, event_tape: nil)
-        activity = ForumActivity.new(config: config, members: members, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options))
+        activity = ForumActivity.new(config: config, members: members, verify_tags: true, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options))
         activity.listings.map do |listing|
           target = listing.fetch("target")
           count = listing["count"]
@@ -2112,10 +2112,6 @@ module Kettle
             else
               repos = event["repos"].to_i
               stderr.puts("repo activity: querying #{repos} repositor#{(repos == 1) ? "y" : "ies"} (#{Array(event["kinds"]).join(", ")}) ...")
-            end
-          when "tag"
-            if forum && event["tag_exists"] == false
-              stderr.puts("forum activity: tag #{event["tag"].inspect} (#{event["member"]}) does not exist on the forum; check rubyforum.project_tag/family_tag")
             end
           when "fetch_complete"
             hint = forum ? "check network access to www.rubyforum.org" : "check gh auth and token scopes"
