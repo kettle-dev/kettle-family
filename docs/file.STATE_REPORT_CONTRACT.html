@@ -109,7 +109,12 @@ transfer applicability and release-selection flags are never suppressed. JSON<br
 retains every value and identifies the shared changelog root.</p>
 
 <p>Git ahead/behind counts compare repository refs against the selected version’s<br>
-tag. They are not path-filtered member change counts. Subgems sharing a tag and<br>
+tag. They are not path-filtered member change counts. Commits the release flow<br>
+itself makes after tagging, whose subjects start <code>chore(checksums):</code> or<br>
+<code>chore(release):</code>, are not counted as ahead: the tag sits on the “prepare<br>
+release” commit and the artifact checksums can only be committed afterwards, so<br>
+counting them would show every freshly released gem as ahead. The exclusion is<br>
+display-only and depends on that subject format. Subgems sharing a tag and<br>
 repository therefore legitimately share counts; independent versions can have<br>
 different counts in the same repository. Parenthesized values are remote-ref<br>
 counts, not additional local commits.</p>
@@ -123,12 +128,109 @@ ownership needs to be represented by that API before those counts can be<br>
 interpreted as family-root replay status; changing the root blindly would also<br>
 change member-specific applicability filters.</p>
 
+<h2 id="open-activity-columns">Open Activity Columns</h2>
+
+<p><code>state</code> can append count columns for open work outside the release state. They<br>
+are informational and never affect selection, <code>--only</code> tokens, or any release<br>
+decision.</p>
+
+<table>
+  <thead>
+    <tr>
+      <th>Column</th>
+      <th>Meaning</th>
+      <th>Source</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>🔀</td>
+      <td>Open, non-draft pull requests</td>
+      <td>GitHub GraphQL search via <code>gh</code>
+</td>
+    </tr>
+    <tr>
+      <td>🐛</td>
+      <td>Open issues</td>
+      <td>GitHub GraphQL via <code>gh</code>
+</td>
+    </tr>
+    <tr>
+      <td>🔓</td>
+      <td>Open Dependabot alerts</td>
+      <td>GitHub GraphQL <code>vulnerabilityAlerts</code> via <code>gh</code>
+</td>
+    </tr>
+    <tr>
+      <td>💬</td>
+      <td>Open Ruby Users Forum topics (not closed or archived)</td>
+      <td>Public Discourse <code>/filter.json?q=tag:&lt;tag&gt; status:open</code>
+</td>
+    </tr>
+  </tbody>
+</table>
+
+<p>All four are fetched by default. <code>--no-prs</code>, <code>--no-iss</code>, <code>--no-sec</code>, and<br>
+<code>--no-rf</code> skip them; none of them is affected by <code>--no-ci</code>.</p>
+
+<ul>
+  <li>
+<strong>Values.</strong> A positive count renders as the number, <code>0</code> as <code>-</code>, and a count<br>
+that could not be determined as <code>?</code>. <code>?</code> is never rendered as <code>-</code>: a failed<br>
+fetch must not look like a clean repository. A column is hidden when every<br>
+count is <code>0</code> or nothing was fetched; an unknown count keeps it visible.</li>
+  <li>
+<strong>Scope.</strong> Counts belong to a repository (🔀 🐛 🔓) or a forum tag (💬), not to<br>
+a member. A repository or tag shared by several members is asked about once<br>
+and reported on the first of them (in member order); the other members’ cells<br>
+are <code>-</code>. Repositories are deduplicated by canonical git root. Per release<br>
+target branch, only a member’s first result carries the counts.</li>
+  <li>
+<strong>GitHub.</strong> One aliased GraphQL request per 20 repositories, through<br>
+<code>gh api graphql --hostname github.com</code>. Only GitHub-hosted remotes are<br>
+queried; others yield no data. Repository security advisories (GHSA) are not<br>
+counted.</li>
+  <li>
+<strong>Forum.</strong> A member’s tag is <code>rubyforum.project_tag</code>, else<br>
+<code>rubyforum.family_tag</code>, from its <code>.structuredmerge/kettle-jem.yml</code>, else the<br>
+same keys in the family root’s file. <code>KJ_RUBYFORUM_FAMILY_TAG</code> is not read.<br>
+Results are paged 30 per request. The filter endpoint answers 200 with no<br>
+topics for a tag that does not exist, so <code>state</code> shows <code>-</code>/hidden for a<br>
+mistyped tag; only the <code>rf</code> command makes the extra <code>/tag/&lt;tag&gt;.json</code> request<br>
+that reports a missing tag.</li>
+  <li>
+<strong>Commands.</strong> <code>prs</code>, <code>iss</code>, <code>sec</code>, and <code>rf</code> list the items per repository or<br>
+tag. <code>prs</code> excludes drafts unless <code>--drafts</code>; <code>prs</code> and <code>iss</code> hide<br>
+bot-authored items unless <code>--bots</code> (the result says how many were hidden).<br>
+JSON carries the complete items in each result’s <code>diagnostics</code>.</li>
+  <li>
+<strong>Feedback and events.</strong> Progress lines go to stderr unless <code>--json</code> or<br>
+<code>--events</code> is given. Every step is also taped, and streamed with <code>--events</code>,<br>
+as NDJSON events. The <code>fetch_*</code> events carry <code>"member": "family"</code>; the<br>
+per-repository and per-tag events carry the first member of that repository<br>
+or tag:
+    <ul>
+      <li>
+<code>repo_activity</code> with <code>action</code> <code>fetch_start</code> (<code>repos</code>, <code>kinds</code>),<br>
+<code>fetch_chunk</code> (<code>repos</code>, <code>status</code>, <code>elapsed_seconds</code>), <code>repo</code> (<code>member</code>,<br>
+<code>repo</code>, <code>counts</code>), and <code>fetch_complete</code> (<code>status</code> <code>ok</code> or <code>partial</code>,<br>
+<code>unknown</code>, <code>elapsed_seconds</code>).</li>
+      <li>
+<code>forum_activity</code> with <code>action</code> <code>fetch_start</code> (<code>tags</code>), <code>tag</code> (<code>member</code>,<br>
+<code>tag</code>, <code>count</code>, <code>status</code>, plus <code>tag_exists</code> for <code>rf</code>), and <code>fetch_complete</code><br>
+(<code>status</code>, <code>unknown</code>, <code>elapsed_seconds</code>).</li>
+    </ul>
+  </li>
+</ul>
+
 <h2 id="regression-coverage">Regression Coverage</h2>
 
 <p>CLI specs exercise dependency ordering and cyclic inspection. State-check specs<br>
 exercise shared-root phase parity, independent member changelogs, branch targets,<br>
 and exact-tag missing/error results. Report specs distinguish missing, error,<br>
-and unknown values. Existing shared-version selection tests protect release<br>
+and unknown values and the activity columns’ hide, <code>-</code>, and <code>?</code> rules. Activity<br>
+specs cover request batching, pagination, unknown counts, shared repositories<br>
+and tags, and tag precedence. Existing shared-version selection tests protect release<br>
 selection independently of GitHub release presentation.</p>
 
 <h2 id="incremental-shared-github-releases">Incremental Shared GitHub Releases</h2>

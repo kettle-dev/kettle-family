@@ -70,7 +70,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 and <a href="https://tom.preston-werner.com/2022/05/23/major-version-numbers-are-not-sacred.html">yes</a>, platform and engine support are part of the <a href="https://github.com/semver/semver/issues/716#issuecomment-869336139">public API</a>.<br>
 Please file a bug if you notice a violation of semantic versioning.</p>
 
-<h2 id="unreleased"><a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.71...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.72...HEAD">Unreleased</a></h2>
 
 <h3 id="added">Added</h3>
 
@@ -84,6 +84,31 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 
 <h3 id="security">Security</h3>
 
+<h2 id="1372---2026-12-05">
+<a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.71...v1.3.72">1.3.72</a> - 2026-12-05</h2>
+
+<ul>
+  <li>TAG: <a href="https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.72">v1.3.72</a>
+</li>
+  <li>COVERAGE: 93.55% – 10881/11631 lines in 56 files</li>
+  <li>BRANCH COVERAGE: 78.22% – 4605/5887 branches in 56 files</li>
+  <li>39.84% documented</li>
+</ul>
+
+<h3 id="added-1">Added</h3>
+
+<ul>
+  <li>
+<code>state</code> gains a 💬 column with the number of open Ruby Users Forum topics for each project’s forum tag (<code>rubyforum.project_tag</code>, else <code>family_tag</code>, from the project’s <code>.structuredmerge/kettle-jem.yml</code>, else the family root’s), and an <code>rf</code> command lists them. Fetched by default over the forum’s public Discourse JSON API (<code>/filter.json?q=tag:&lt;tag&gt; status:open</code>, no key and no <code>gh</code>); tags are deduplicated, a shared tag is reported once on its first member, the column self-hides at 0, an unavailable count renders <code>?</code>, <code>--no-rf</code> skips it. The <code>rf</code> command also reports a tag the forum does not have (the filter endpoint cannot tell it from an empty one, so <code>rf</code> makes a second request to <code>/tag/&lt;tag&gt;.json</code> for tags with no open topics); <code>state</code> never makes that request, to stay fast. Progress goes to stderr and <code>forum_activity</code> events to the event tape</li>
+</ul>
+
+<h3 id="changed-1">Changed</h3>
+
+<ul>
+  <li>
+<code>state</code> git column: commits the release flow makes after tagging (<code>chore(checksums):</code> / <code>chore(release):</code> subjects) no longer count as ahead, so a freshly released gem shows <code>-</code> instead of <code>^1</code>; the legend and README say so</li>
+</ul>
+
 <h2 id="1371---2026-12-05">
 <a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.70...v1.3.71">1.3.71</a> - 2026-12-05</h2>
 
@@ -95,7 +120,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>39.71% documented</li>
 </ul>
 
-<h3 id="added-1">Added</h3>
+<h3 id="added-2">Added</h3>
 
 <ul>
   <li>
@@ -117,7 +142,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>39.86% documented</li>
 </ul>
 
-<h3 id="changed-1">Changed</h3>
+<h3 id="changed-2">Changed</h3>
 
 <ul>
   <li>Compact the <code>state</code> / <code>release-state</code> table for higher signal-to-noise: chain matching versions across <code>V.rb</code>/<code>ch</code>/<code>rel</code>/<code>GH</code> with <code>←</code>, collapse <code>unrel</code>/<code>prep</code>/<code>pend</code>/<code>bump</code> into a single <code>state</code> column, compact <code>^ / v / ~</code> into <code>git</code>, auto-hide <code>T(n)</code> when all rows have zero lag, auto-hide <code>br</code> (renamed from <code>checkout</code>) when all rows share <code>main</code>/<code>master</code>, render <code>CI</code> with distinct-shape emoji (<code>✅</code>/<code>⏳</code>/<code>❌</code>/<code>🔼</code>/<code>❓</code>/<code>-</code>), and add TTY-only ANSI dimming/highlighting (respecting <code>NO_COLOR</code> / <code>CLICOLOR_FORCE</code>).</li>
@@ -140,14 +165,14 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>40.19% documented</li>
 </ul>
 
-<h3 id="added-2">Added</h3>
+<h3 id="added-3">Added</h3>
 
 <ul>
   <li>Add point-in-time GitHub Actions CI snapshot slicing (<code>ci:pass</code>/<code>ci:p</code>, <code>ci:run</code>/<code>ci:r</code>, <code>ci:fail</code>/<code>ci:f</code>, <code>ci:unpushed</code>/<code>ci:u</code>, <code>ci:error</code>/<code>ci:?</code>, <code>ci:none</code>/<code>ci:-</code>) to <code>--only</code> and <code>--exclude</code>, with single-request-per-repo snapshots (<code>CiMonitor#snapshots</code>, <code>poll_jobs: false</code>), fail-fast <code>F</code> precedence, and pre-filtering by non-CI selectors before querying GitHub.</li>
   <li>Show a 1-character <code>CI</code> snapshot column (<code>P</code>/<code>R</code>/<code>F</code>/<code>U</code>/<code>?</code>/<code>-</code>) in <code>state</code> / <code>release-state</code> by default, with <code>--no-ci</code> to skip GitHub Actions lookups.</li>
 </ul>
 
-<h3 id="changed-2">Changed</h3>
+<h3 id="changed-3">Changed</h3>
 
 <ul>
   <li>Allow mixing explicit member names and wave selectors with release-state and CI tokens in <code>--only</code> and <code>--exclude</code>.</li>
@@ -182,7 +207,7 @@ Please file a bug if you notice a violation of semantic versioning.</p>
   <li>40.08% documented</li>
 </ul>
 
-<h3 id="changed-3">Changed</h3>
+<h3 id="changed-4">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/template: updated 12 project files since the last release:
@@ -207,13 +232,13 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.08% documented</li>
 </ul>
 
-<h3 id="added-3">Added</h3>
+<h3 id="added-4">Added</h3>
 
 <ul>
   <li>Support optional <code>only: [member, ...]</code> member scoping on entries in <code>.github/.kettle/sponsors.yml</code> / <code>.kettle/sponsors.yml</code> (<code>Config#sponsors_config_for</code>), so org-wide sponsor configs can keep project-scoped sponsors (for the org profile README) while syncing them only to the listed family members during <code>template</code>.</li>
 </ul>
 
-<h3 id="changed-4">Changed</h3>
+<h3 id="changed-5">Changed</h3>
 
 <ul>
   <li>Convert <code>Kettle::Family</code> (and <code>Kettle::Family::Secrets::Broker</code>) from eager/inline <code>require_relative</code> loading to <code>autoload</code> across <code>lib/kettle/family.rb</code> (keeping <code>kettle-jem</code>’s <code>require_relative "family/version"</code> setup intact) and remove redundant internal <code>require_relative</code> calls.</li>
@@ -254,7 +279,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.50% documented</li>
 </ul>
 
-<h3 id="changed-5">Changed</h3>
+<h3 id="changed-6">Changed</h3>
 
 <ul>
   <li>Widen StructuredMerge runtime dependencies (<code>ast-crispr</code>, <code>ast-crispr-ruby-prism</code>, <code>ast-crispr-toml</code>, <code>kettle-jem</code>, <code>psych-merge</code>, <code>toml-merge</code>) from <code>~&gt; 7.1</code> to <code>&gt;= 7.1.x, &lt; 9</code> to support StructuredMerge 8.x alongside 7.1.x.</li>
@@ -289,14 +314,14 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.50% documented</li>
 </ul>
 
-<h3 id="added-4">Added</h3>
+<h3 id="added-5">Added</h3>
 
 <ul>
   <li>Add <code>release --ci-time-limit SECONDS</code> / <code>release.ci_time_limit</code> and <code>release --ci-required-workflows LIST</code> / <code>release.ci_required_workflows</code> options, plumbed through to <code>kettle-release</code> (<code>--ci-time-limit</code>, <code>--ci-required-workflows</code>, <code>K_RELEASE_CI_TIME_LIMIT</code>, <code>K_RELEASE_CI_REQUIRED_WORKFLOWS</code>)</li>
   <li>Add <code>kettle-family ci</code> command (and managed <code>mise run ci</code> task) to monitor GitHub Actions CI for the current branch and <code>HEAD</code> commit across family repos with <code>--once</code>, <code>--all</code>, <code>--only</code>, <code>--interval</code>, <code>--timeout</code>, monorepo deduplication, unpushed-<code>HEAD</code> detection, and live <code>✓pass ✗fail</code> progress columns</li>
 </ul>
 
-<h3 id="changed-6">Changed</h3>
+<h3 id="changed-7">Changed</h3>
 
 <ul>
   <li>Render a <code>(family root)</code> member progress row with live <code>--events</code> updates in <code>template</code> (matching <code>bup</code>) before <code>template summary:</code>, so monorepo root templating shows active phase progress instead of going silent</li>
@@ -319,7 +344,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.46% documented</li>
 </ul>
 
-<h3 id="changed-7">Changed</h3>
+<h3 id="changed-8">Changed</h3>
 
 <ul>
   <li>Skip <code>PublishedVersionCheck</code> during <code>bup</code> when <code>Gemfile.lock</code> has no uncommitted git changes, and parallelize uncached registry lookups across 8 threads with a thread-safe <code>REGISTRY_MEMO</code> mutex</li>
@@ -336,7 +361,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.58% documented</li>
 </ul>
 
-<h3 id="added-5">Added</h3>
+<h3 id="added-6">Added</h3>
 
 <ul>
   <li>kettle-jem-template-20261025-001 - Duel performance regression guards: the<br>
@@ -345,7 +370,7 @@ schedule, the last release, and <code>rake duel</code> compares local changes, w
 the benchmarks in <code>duel/</code>.</li>
 </ul>
 
-<h3 id="changed-8">Changed</h3>
+<h3 id="changed-9">Changed</h3>
 
 <ul>
   <li>
@@ -388,7 +413,7 @@ Windows) out of <code>.github/workflows/current.yml</code> into <code>.github/wo
   <li>40.55% documented</li>
 </ul>
 
-<h3 id="changed-9">Changed</h3>
+<h3 id="changed-10">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 5 project files since the last release:
@@ -434,7 +459,7 @@ Vulnerability Reporting.</li>
   <li>40.55% documented</li>
 </ul>
 
-<h3 id="added-6">Added</h3>
+<h3 id="added-7">Added</h3>
 
 <ul>
   <li>
@@ -454,7 +479,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="changed-10">Changed</h3>
+<h3 id="changed-11">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 11 project files since the last release:
@@ -525,7 +550,7 @@ Vulnerability Reporting.</li>
   <li>39.41% documented</li>
 </ul>
 
-<h3 id="added-7">Added</h3>
+<h3 id="added-8">Added</h3>
 
 <ul>
   <li>
@@ -533,7 +558,7 @@ Vulnerability Reporting.</li>
   <li>selection: support 1-based wave slicers in <code>--only</code> (for example <code>--only wave1</code>, <code>--only wave2</code>, <code>--only wave1,wave3</code>, <code>--only wave1,member</code>, and <code>--only wave2,pending</code>), resolving against configured <code>release.waves</code> or dependency-inferred waves (#102)</li>
 </ul>
 
-<h3 id="changed-11">Changed</h3>
+<h3 id="changed-12">Changed</h3>
 
 <ul>
   <li>
@@ -617,7 +642,7 @@ Vulnerability Reporting.</li>
   <li>40.19% documented</li>
 </ul>
 
-<h3 id="added-8">Added</h3>
+<h3 id="added-9">Added</h3>
 
 <ul>
   <li>
@@ -628,7 +653,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="changed-12">Changed</h3>
+<h3 id="changed-13">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 8 project files since the last release:
@@ -661,7 +686,7 @@ Vulnerability Reporting.</li>
   <li>41.52% documented</li>
 </ul>
 
-<h3 id="added-9">Added</h3>
+<h3 id="added-10">Added</h3>
 
 <ul>
   <li>
@@ -720,7 +745,7 @@ Vulnerability Reporting.</li>
   <li>41.76% documented</li>
 </ul>
 
-<h3 id="changed-13">Changed</h3>
+<h3 id="changed-14">Changed</h3>
 
 <ul>
   <li>release report: a failed streamed step is summarized by its root-cause Ruby error header (class and message) instead of the last output line that mentions “error”, which was often a backtrace frame such as bundler/friendly_errors.rb; backtrace frames are never chosen, and known failure signatures (Bundler/RubyGems mismatch, frozen path-gem lockfile, unauthorized gem push, 1Password authorization) now attach a recommended fix</li>
@@ -765,7 +790,7 @@ Vulnerability Reporting.</li>
   <li>41.76% documented</li>
 </ul>
 
-<h3 id="changed-14">Changed</h3>
+<h3 id="changed-15">Changed</h3>
 
 <ul>
   <li>release secrets broker: an empty Enter at the manual MFA/passphrase prompt now asks the vault again (up to 3 attempts) instead of failing every queued member; the prompt states exactly what to paste, and repeats a reminder every minute while waiting</li>
@@ -782,7 +807,7 @@ Vulnerability Reporting.</li>
   <li>41.57% documented</li>
 </ul>
 
-<h3 id="added-10">Added</h3>
+<h3 id="added-11">Added</h3>
 
 <ul>
   <li>
@@ -799,7 +824,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="changed-15">Changed</h3>
+<h3 id="changed-16">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 17 project files:
@@ -873,7 +898,7 @@ Vulnerability Reporting.</li>
   <li>40.81% documented</li>
 </ul>
 
-<h3 id="changed-16">Changed</h3>
+<h3 id="changed-17">Changed</h3>
 
 <ul>
   <li>
@@ -898,13 +923,13 @@ Vulnerability Reporting.</li>
   <li>40.81% documented</li>
 </ul>
 
-<h3 id="added-11">Added</h3>
+<h3 id="added-12">Added</h3>
 
 <ul>
   <li>Parallel release waves update the Ruby advisory database once, serially, before fan-out (<code>bundle audit update</code>; failure is a warning) and pass <code>KETTLE_DEV_SKIP_AUDIT_UPDATE=true</code> to member releases, avoiding “cannot lock ref” races in the shared <code>ruby-advisory-db</code>. Disable with <code>release.advisory_db_update: false</code> or <code>KETTLE_FAMILY_SKIP_AUDIT_UPDATE=true</code>. (#38)</li>
 </ul>
 
-<h3 id="changed-17">Changed</h3>
+<h3 id="changed-18">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 9 project files:
@@ -940,13 +965,13 @@ Vulnerability Reporting.</li>
   <li>40.73% documented</li>
 </ul>
 
-<h3 id="added-12">Added</h3>
+<h3 id="added-13">Added</h3>
 
 <ul>
   <li>Pluggable release secrets adapters: <code>Secrets::Registry</code> selects a provider by name and third parties can register their own. Built-in adapters share one <code>CliAdapter</code> engine: <code>1password</code> (<code>op</code>), <code>bitwarden</code> (aliases <code>bw</code>, <code>vaultwarden</code>), <code>rbw</code>, and a generic <code>command</code> adapter that runs one configured command per secret without a shell. An adapter that cannot supply a secret (unsupported operation, or access not approved such as a locked vault) falls back to asking at the terminal without echo. (#35, #36)</li>
 </ul>
 
-<h3 id="changed-18">Changed</h3>
+<h3 id="changed-19">Changed</h3>
 
 <ul>
   <li>The release secrets broker no longer depends on 1Password wording: adapters raise <code>Secrets::AuthorizationError</code> when access is not approved. After such a failure, requests already queued fail at once with one clear message instead of each raising its own prompt (previously one member failed per minute). The signing passphrase is read once; the RubyGems OTP is always fetched fresh. (#35, #36)</li>
@@ -970,7 +995,7 @@ Vulnerability Reporting.</li>
   <li>39.49% documented</li>
 </ul>
 
-<h3 id="added-13">Added</h3>
+<h3 id="added-14">Added</h3>
 
 <ul>
   <li>Family bump lock: bump –execute holds an flock on <family-root>/tmp/kettle-family/bump.lock for the whole write-and-commit section; a concurrent bump fails closed naming the holder. flock releases on process death, so no stale lockfile cleanup is needed. (#28)</family-root>
@@ -994,7 +1019,7 @@ Vulnerability Reporting.</li>
   <li>39.49% documented</li>
 </ul>
 
-<h3 id="changed-19">Changed</h3>
+<h3 id="changed-20">Changed</h3>
 
 <ul>
   <li>
@@ -1022,13 +1047,13 @@ Vulnerability Reporting.</li>
   <li>39.53% documented</li>
 </ul>
 
-<h3 id="added-14">Added</h3>
+<h3 id="added-15">Added</h3>
 
 <ul>
   <li>[kc] template-root-outputs: Monorepo template runs can now update explicitly configured repository-root output paths through the template.root_outputs setting, alongside the nested member being templated. Those outputs are isolated, validated, synchronized, and committed with the template changes.</li>
 </ul>
 
-<h3 id="changed-20">Changed</h3>
+<h3 id="changed-21">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 13 project files:
@@ -1058,7 +1083,7 @@ Vulnerability Reporting.</li>
   <li>39.41% documented</li>
 </ul>
 
-<h3 id="added-15">Added</h3>
+<h3 id="added-16">Added</h3>
 
 <ul>
   <li>
@@ -1097,7 +1122,7 @@ Vulnerability Reporting.</li>
   <li>38.89% documented</li>
 </ul>
 
-<h3 id="changed-21">Changed</h3>
+<h3 id="changed-22">Changed</h3>
 
 <ul>
   <li>
@@ -1130,7 +1155,7 @@ Vulnerability Reporting.</li>
   <li>38.89% documented</li>
 </ul>
 
-<h3 id="changed-22">Changed</h3>
+<h3 id="changed-23">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 9 project files:
@@ -1164,7 +1189,7 @@ Vulnerability Reporting.</li>
   <li>38.89% documented</li>
 </ul>
 
-<h3 id="changed-23">Changed</h3>
+<h3 id="changed-24">Changed</h3>
 
 <ul>
   <li>
@@ -1198,7 +1223,7 @@ Vulnerability Reporting.</li>
   <li>38.81% documented</li>
 </ul>
 
-<h3 id="changed-24">Changed</h3>
+<h3 id="changed-25">Changed</h3>
 
 <ul>
   <li>
@@ -1248,7 +1273,7 @@ Vulnerability Reporting.</li>
   <li>38.57% documented</li>
 </ul>
 
-<h3 id="added-16">Added</h3>
+<h3 id="added-17">Added</h3>
 
 <ul>
   <li>release.preflight_commands family config: a list of command maintenance hooks run at the family root, in declaration order, as the FIRST release preflight phase — so template dependency floors, workflow pins, and similar generated-state maintenance land before version/state validation instead of failing the wave mid-publish. Commands may be strings or argv arrays; a failing command blocks the release; dry-run plans without executing. kettle-family ships only the mechanism — each family declares its own maintenance in its own .kettle-family.yml.</li>
@@ -1427,7 +1452,7 @@ Vulnerability Reporting.</li>
   <li>37.55% documented</li>
 </ul>
 
-<h3 id="added-17">Added</h3>
+<h3 id="added-18">Added</h3>
 
 <ul>
   <li>
@@ -1483,7 +1508,7 @@ Vulnerability Reporting.</li>
   <li>37.01% documented</li>
 </ul>
 
-<h3 id="added-18">Added</h3>
+<h3 id="added-19">Added</h3>
 
 <ul>
   <li>branch_dependencies config (dep_member -&gt; branch -&gt; dependent_member): branch-stack facts for sibling-repo families live in family config, never inferred from member names. Workflow checks out the mapped dependency branch before member phases and exports KETTLE_JEM_LOCAL_GEM_EXCLUSIONS during templating so _local.gemfile wiring skips dependencies whose checkout branch cannot satisfy the member requirement.</li>
@@ -1517,13 +1542,13 @@ Vulnerability Reporting.</li>
   <li>36.88% documented</li>
 </ul>
 
-<h3 id="added-19">Added</h3>
+<h3 id="added-20">Added</h3>
 
 <ul>
   <li>[kc] mise-tasks-command: kettle-family mise-tasks command — ensures the destination root mise.toml includes the kettle-family managed TOML task file ([task_config].includes), creates the managed file from the shipped baseline, warns on task redefinitions (redefinition allowed, root wins), removes duplicates with opt-in –clean, and registers the managed file as template-managed (keep_destination) in the destination kettle-jem config via psych-merge; backed by Kettle::Family::MiseTasks, ast-crispr-toml, and psych-merge</li>
 </ul>
 
-<h3 id="changed-25">Changed</h3>
+<h3 id="changed-26">Changed</h3>
 
 <ul>
   <li>Release progress pane renders member lines in execution order with wave-number labels (e.g. 2.kettle-jem), and all report summary lists (succeeded/skipped/failed/pending) are now alphabetical regardless of parallel completion order</li>
@@ -1580,7 +1605,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="changed-26">Changed</h3>
+<h3 id="changed-27">Changed</h3>
 
 <ul>
   <li>Bundler maintenance now delegates to Kettle::Dev::BundlerPinning (kettle-dev &gt;= 3.1.15): stable_bundler_version, bupb_command, pinned_bundler_update_command, and update-bundler share the single implementation with kettle-release instead of a divergent copy</li>
@@ -1597,7 +1622,7 @@ Vulnerability Reporting.</li>
   <li>35.42% documented</li>
 </ul>
 
-<h3 id="changed-27">Changed</h3>
+<h3 id="changed-28">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 8 project files:
@@ -1660,7 +1685,7 @@ Vulnerability Reporting.</li>
   <li>35.42% documented</li>
 </ul>
 
-<h3 id="added-20">Added</h3>
+<h3 id="added-21">Added</h3>
 
 <ul>
   <li>
@@ -1674,7 +1699,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="changed-28">Changed</h3>
+<h3 id="changed-29">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 2 project files:
@@ -1716,7 +1741,7 @@ Vulnerability Reporting.</li>
   <li>34.47% documented</li>
 </ul>
 
-<h3 id="changed-29">Changed</h3>
+<h3 id="changed-30">Changed</h3>
 
 <ul>
   <li>
@@ -1760,7 +1785,7 @@ Vulnerability Reporting.</li>
   <li>34.02% documented</li>
 </ul>
 
-<h3 id="added-21">Added</h3>
+<h3 id="added-22">Added</h3>
 
 <ul>
   <li>
@@ -1796,14 +1821,14 @@ Vulnerability Reporting.</li>
   <li>33.64% documented</li>
 </ul>
 
-<h3 id="added-22">Added</h3>
+<h3 id="added-23">Added</h3>
 
 <ul>
   <li>
 <code>Kettle::Family::ReleaseStateCheck</code> accepts a <code>branches:</code> scope, and <code>Kettle::Family::Selection.branches_matching</code> reports which of a member branch stack currently satisfies a release-state token. Both are the seams for per-branch release and bump decisions.</li>
 </ul>
 
-<h3 id="changed-30">Changed</h3>
+<h3 id="changed-31">Changed</h3>
 
 <ul>
   <li>
@@ -1856,7 +1881,7 @@ Vulnerability Reporting.</li>
   <li>33.33% documented</li>
 </ul>
 
-<h3 id="added-23">Added</h3>
+<h3 id="added-24">Added</h3>
 
 <ul>
   <li>kettle-family installs the latest stable Bundler and updates family lockfiles with <code>update-bundler</code>.</li>
@@ -1901,7 +1926,7 @@ Vulnerability Reporting.</li>
   <li>33.57% documented</li>
 </ul>
 
-<h3 id="added-24">Added</h3>
+<h3 id="added-25">Added</h3>
 
 <ul>
   <li>kettle-jem-template-20260913-001 - Templating now also surfaces a review<br>
@@ -1912,7 +1937,7 @@ dependency doesn’t support one or more of this project’s declared<br>
 engine support needs.</li>
 </ul>
 
-<h3 id="changed-31">Changed</h3>
+<h3 id="changed-32">Changed</h3>
 
 <ul>
   <li>[kc] kettle-jem/prepare: updated 13 project files:
@@ -2263,7 +2288,7 @@ engine support needs.</li>
   <li>32.41% documented</li>
 </ul>
 
-<h3 id="added-25">Added</h3>
+<h3 id="added-26">Added</h3>
 
 <ul>
   <li>
@@ -2467,7 +2492,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="added-26">Added</h3>
+<h3 id="added-27">Added</h3>
 
 <ul>
   <li>Template member target branches concurrently in isolated Git worktrees, while retaining the primary checkout for its current branch.</li>
@@ -2529,7 +2554,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="added-27">Added</h3>
+<h3 id="added-28">Added</h3>
 
 <ul>
   <li>Stream aggregate monorepo GitHub Release asset events through family release progress.</li>
@@ -2722,7 +2747,7 @@ engine support needs.</li>
   <li>30.32% documented</li>
 </ul>
 
-<h3 id="changed-32">Changed</h3>
+<h3 id="changed-33">Changed</h3>
 
 <ul>
   <li>
@@ -2784,7 +2809,7 @@ engine support needs.</li>
   <li>30.00% documented</li>
 </ul>
 
-<h3 id="changed-33">Changed</h3>
+<h3 id="changed-34">Changed</h3>
 
 <ul>
   <li>Make temporary CI/Appraisal dependency-bundle validation opt-in with release.validate_ci_bundles or –validate-ci-bundles.</li>
@@ -2821,7 +2846,7 @@ engine support needs.</li>
   <li>29.62% documented</li>
 </ul>
 
-<h3 id="changed-34">Changed</h3>
+<h3 id="changed-35">Changed</h3>
 
 <ul>
   <li>
@@ -2881,7 +2906,7 @@ engine support needs.</li>
   <li>29.78% documented</li>
 </ul>
 
-<h3 id="added-28">Added</h3>
+<h3 id="added-29">Added</h3>
 
 <ul>
   <li>Add –no-cleanup to preserve failed template output and autostashes for debugging while keeping cleanup enabled by default.</li>
@@ -2923,7 +2948,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="changed-35">Changed</h3>
+<h3 id="changed-36">Changed</h3>
 
 <ul>
   <li>Use kettle-dev lockfile inspection primitives for family release and reset validation.</li>
@@ -2968,7 +2993,7 @@ engine support needs.</li>
   <li>29.78% documented</li>
 </ul>
 
-<h3 id="added-29">Added</h3>
+<h3 id="added-30">Added</h3>
 
 <ul>
   <li>Family releases support member-scoped CI fast recovery and an explicit global remote-CI bypass.</li>
@@ -3087,7 +3112,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="added-30">Added</h3>
+<h3 id="added-31">Added</h3>
 
 <ul>
   <li>Add –skip-changelog to release orchestration while retaining pre-release gates and specs.</li>
@@ -3142,7 +3167,7 @@ engine support needs.</li>
 </li>
 </ul>
 
-<h3 id="changed-36">Changed</h3>
+<h3 id="changed-37">Changed</h3>
 
 <ul>
   <li>Historical release notes are unavailable in this changelog.</li>
@@ -3246,7 +3271,7 @@ engine support needs.</li>
   <li>29.72% documented</li>
 </ul>
 
-<h3 id="changed-37">Changed</h3>
+<h3 id="changed-38">Changed</h3>
 
 <ul>
   <li>Review deduplicated GitHub Actions metadata once per family, then run member pin updates in strict offline mode with configurable cache TTL.</li>
@@ -3303,7 +3328,7 @@ engine support needs.</li>
   <li>29.72% documented</li>
 </ul>
 
-<h3 id="added-31">Added</h3>
+<h3 id="added-32">Added</h3>
 
 <ul>
   <li>Support wave-aware release environments that shrink local sibling paths as selected dependencies become available from the registry.</li>
@@ -3552,7 +3577,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="added-32">Added</h3>
+<h3 id="added-33">Added</h3>
 
 <ul>
   <li>
@@ -3756,7 +3781,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="changed-38">Changed</h3>
+<h3 id="changed-39">Changed</h3>
 
 <ul>
   <li>Budget kettle-jem template workers across concurrent family members.</li>
@@ -3803,13 +3828,13 @@ preserving comments and trailing commas during template updates.</p>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="added-33">Added</h3>
+<h3 id="added-34">Added</h3>
 
 <ul>
   <li>Template runs can now use –autostash to preserve dirty worktrees while synchronizing and templating.</li>
 </ul>
 
-<h3 id="changed-39">Changed</h3>
+<h3 id="changed-40">Changed</h3>
 
 <ul>
   <li>
@@ -3867,7 +3892,7 @@ matching Galtzo-hosted asset exists.</p>
   <li>29.12% documented</li>
 </ul>
 
-<h3 id="added-34">Added</h3>
+<h3 id="added-35">Added</h3>
 
 <ul>
   <li>
@@ -3951,7 +3976,7 @@ unsupported command.</li>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="added-35">Added</h3>
+<h3 id="added-36">Added</h3>
 
 <ul>
   <li>Family template progress and final reports now aggregate checksum write<br>
@@ -4031,7 +4056,7 @@ of printing loose MFA status lines through the release tape.</li>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="added-36">Added</h3>
+<h3 id="added-37">Added</h3>
 
 <ul>
   <li>
@@ -4060,7 +4085,7 @@ progress.</p>
   </li>
 </ul>
 
-<h3 id="changed-40">Changed</h3>
+<h3 id="changed-41">Changed</h3>
 
 <ul>
   <li>Family release now keeps raw child <code>kettle-release</code> output in the per-member<br>
@@ -4222,7 +4247,7 @@ lockfiles.</p>
   <li>27.83% documented</li>
 </ul>
 
-<h3 id="added-37">Added</h3>
+<h3 id="added-38">Added</h3>
 
 <ul>
   <li>Release execution now prints a parent-process intent summary, a configurable<br>
@@ -4230,7 +4255,7 @@ countdown, and visible release preflight progress before member release work<br>
 starts.</li>
 </ul>
 
-<h3 id="changed-41">Changed</h3>
+<h3 id="changed-42">Changed</h3>
 
 <ul>
   <li>Releases using a configured secrets provider now authorize that provider as<br>
@@ -4376,7 +4401,7 @@ even when the gemspec is loaded from another working directory.</p>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="added-38">Added</h3>
+<h3 id="added-39">Added</h3>
 
 <h3 id="fixed-141">Fixed</h3>
 
@@ -4481,7 +4506,7 @@ unreleased dependency versions.</li>
   <li>28.20% documented</li>
 </ul>
 
-<h3 id="added-39">Added</h3>
+<h3 id="added-40">Added</h3>
 
 <ul>
   <li>
@@ -4511,7 +4536,7 @@ RSpec helpers provided by <code>kettle-test</code>.</p>
   </li>
 </ul>
 
-<h3 id="changed-42">Changed</h3>
+<h3 id="changed-43">Changed</h3>
 
 <ul>
   <li>
@@ -4598,7 +4623,7 @@ installs are not reported as project lint debt.</li>
   <li>28.16% documented</li>
 </ul>
 
-<h3 id="added-40">Added</h3>
+<h3 id="added-41">Added</h3>
 
 <ul>
   <li>
@@ -4606,7 +4631,7 @@ installs are not reported as project lint debt.</li>
 kettle-jem transfer changelog replay lag in a <code>T📰</code> column.</li>
 </ul>
 
-<h3 id="changed-43">Changed</h3>
+<h3 id="changed-44">Changed</h3>
 
 <ul>
   <li>
@@ -4641,7 +4666,7 @@ instead of only bootstrap commits.</li>
   <li>28.26% documented</li>
 </ul>
 
-<h3 id="added-41">Added</h3>
+<h3 id="added-42">Added</h3>
 
 <ul>
   <li>
@@ -4699,7 +4724,7 @@ NDJSON lines from terminal output while keeping them captured for progress and<b
 failure summaries.</li>
 </ul>
 
-<h3 id="changed-44">Changed</h3>
+<h3 id="changed-45">Changed</h3>
 
 <h2 id="115---2026-07-25">
 <a href="https://github.com/kettle-dev/kettle-family/compare/v1.1.4...v1.1.5">1.1.5</a> - 2026-07-25</h2>
@@ -4712,14 +4737,14 @@ failure summaries.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="added-42">Added</h3>
+<h3 id="added-43">Added</h3>
 
 <ul>
   <li>Release orchestration now passes <code>--events</code> through to <code>kettle-release</code> and<br>
 maps release NDJSON events into the family progress display.</li>
 </ul>
 
-<h3 id="changed-45">Changed</h3>
+<h3 id="changed-46">Changed</h3>
 
 <ul>
   <li>kettle-jem-template-initial - Initial templating by kettle-jem.</li>
@@ -4823,7 +4848,7 @@ disabled and refuse to auto-commit lockfiles containing local path remotes.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="changed-46">Changed</h3>
+<h3 id="changed-47">Changed</h3>
 
 <ul>
   <li>
@@ -4916,7 +4941,7 @@ release tag, allowing later pending members to continue.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="changed-47">Changed</h3>
+<h3 id="changed-48">Changed</h3>
 
 <ul>
   <li>
@@ -4951,7 +4976,7 @@ later member versions.</p>
   <li>28.63% documented</li>
 </ul>
 
-<h3 id="added-43">Added</h3>
+<h3 id="added-44">Added</h3>
 
 <ul>
   <li>
@@ -4965,7 +4990,7 @@ default branch onto it, then rebases the original checked-out branch onto the<br
 updated local default branch.</li>
 </ul>
 
-<h3 id="changed-48">Changed</h3>
+<h3 id="changed-49">Changed</h3>
 
 <ul>
   <li>
@@ -5004,7 +5029,7 @@ JRuby or TruffleRuby jobs for this MRI-only gem.</li>
   <li>29.10% documented</li>
 </ul>
 
-<h3 id="added-44">Added</h3>
+<h3 id="added-45">Added</h3>
 
 <ul>
   <li>
@@ -5071,7 +5096,7 @@ regeneration with the shared YARD postprocessing stack.</li>
   <li>29.29% documented</li>
 </ul>
 
-<h3 id="added-45">Added</h3>
+<h3 id="added-46">Added</h3>
 
 <ul>
   <li>
@@ -5079,7 +5104,7 @@ regeneration with the shared YARD postprocessing stack.</li>
 comma-separated workflow subset to member <code>kettle-release</code> runs.</li>
 </ul>
 
-<h3 id="changed-49">Changed</h3>
+<h3 id="changed-50">Changed</h3>
 
 <ul>
   <li>Promoted the gems that provide built-in <code>kettle-family</code> workflow commands to<br>
@@ -5161,7 +5186,7 @@ sibling path sources into release lockfiles.</li>
   <li>29.54% documented</li>
 </ul>
 
-<h3 id="added-46">Added</h3>
+<h3 id="added-47">Added</h3>
 
 <ul>
   <li>Family workflows now inject a derived local family path environment variable<br>
@@ -5176,7 +5201,7 @@ project-specific volatile image URLs.</li>
 <code>kettle-release</code> commands.</li>
 </ul>
 
-<h3 id="changed-50">Changed</h3>
+<h3 id="changed-51">Changed</h3>
 
 <ul>
   <li>
@@ -5198,7 +5223,7 @@ deterministically.</li>
   <li>30.04% documented</li>
 </ul>
 
-<h3 id="added-47">Added</h3>
+<h3 id="added-48">Added</h3>
 
 <ul>
   <li>Family releases now raise downstream family dependency floors after each<br>
@@ -5265,7 +5290,7 @@ worktree would block <code>git checkout</code> for configured release target bra
   <li>29.96% documented</li>
 </ul>
 
-<h3 id="changed-51">Changed</h3>
+<h3 id="changed-52">Changed</h3>
 
 <ul>
   <li>
@@ -5303,7 +5328,7 @@ each member’s editable version file.</li>
   <li>29.82% documented</li>
 </ul>
 
-<h3 id="added-48">Added</h3>
+<h3 id="added-49">Added</h3>
 
 <ul>
   <li>
@@ -5341,7 +5366,7 @@ TruffleRuby to avoid a TruffleRuby 24.2 internal <code>ENV.replace</code> crash 
   <li>37.71% documented</li>
 </ul>
 
-<h3 id="added-49">Added</h3>
+<h3 id="added-50">Added</h3>
 
 <ul>
   <li>
@@ -5371,7 +5396,7 @@ already-published version number.</li>
   <li>37.71% documented</li>
 </ul>
 
-<h3 id="added-50">Added</h3>
+<h3 id="added-51">Added</h3>
 
 <ul>
   <li>Family root configs can now set <code>release.member_target_branches</code> to override<br>
@@ -5390,7 +5415,7 @@ branch configs inherited.</li>
   <li>38.37% documented</li>
 </ul>
 
-<h3 id="added-51">Added</h3>
+<h3 id="added-52">Added</h3>
 
 <ul>
   <li>
@@ -5418,7 +5443,7 @@ soon as any member fails.</li>
   <li>38.37% documented</li>
 </ul>
 
-<h3 id="added-52">Added</h3>
+<h3 id="added-53">Added</h3>
 
 <ul>
   <li>
@@ -5437,7 +5462,7 @@ branch-stack workflows at a specific release target branch.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="added-53">Added</h3>
+<h3 id="added-54">Added</h3>
 
 <ul>
   <li>Added <code>kettle-family bup [GEM]</code> for family-wide <code>bundle update --all</code> or<br>
@@ -5464,7 +5489,7 @@ successful member update so branch-stack runs can continue to the next branch.</
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="added-54">Added</h3>
+<h3 id="added-55">Added</h3>
 
 <ul>
   <li>
@@ -5564,7 +5589,7 @@ member release commands unless <code>--debug</code> is enabled.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="changed-52">Changed</h3>
+<h3 id="changed-53">Changed</h3>
 
 <ul>
   <li>Local path environment suppression now uses <code>TSLP_DEV</code> for<br>
@@ -5591,7 +5616,7 @@ unreleased siblings from a failed parallel wave.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="added-55">Added</h3>
+<h3 id="added-56">Added</h3>
 
 <ul>
   <li>
@@ -5607,7 +5632,7 @@ RubyGems MFA prompts.</li>
 dependency-safe waves, using <code>--jobs</code> for parallelism.</li>
 </ul>
 
-<h3 id="changed-53">Changed</h3>
+<h3 id="changed-54">Changed</h3>
 
 <ul>
   <li>Family templating now invokes <code>kettle-jem</code> in quiet JSON mode and suppresses<br>
@@ -5655,7 +5680,7 @@ avoiding encoding crashes when a release command fails after PTY output.</li>
   <li>39.63% documented</li>
 </ul>
 
-<h3 id="added-56">Added</h3>
+<h3 id="added-57">Added</h3>
 
 <ul>
   <li>
@@ -5682,7 +5707,7 @@ the signing password as input.</li>
   <li>39.63% documented</li>
 </ul>
 
-<h3 id="added-57">Added</h3>
+<h3 id="added-58">Added</h3>
 
 <ul>
   <li>
@@ -5829,7 +5854,7 @@ allowing mixed sibling workspaces to report stacked gems correctly.</li>
   <li>39.73% documented</li>
 </ul>
 
-<h3 id="added-58">Added</h3>
+<h3 id="added-59">Added</h3>
 
 <ul>
   <li>
@@ -5844,7 +5869,7 @@ branch.</p>
   </li>
 </ul>
 
-<h3 id="changed-54">Changed</h3>
+<h3 id="changed-55">Changed</h3>
 
 <ul>
   <li>Retemplated project metadata and CI/development automation with <code>kettle-jem</code> v7.0.0.</li>
@@ -5878,7 +5903,7 @@ generated templating bundle wiring, and member command execution now respects<br
   <li>39.73% documented</li>
 </ul>
 
-<h3 id="changed-55">Changed</h3>
+<h3 id="changed-56">Changed</h3>
 
 <ul>
   <li>
@@ -5887,7 +5912,7 @@ templating commit by default; use <code>--no-commit</code> to pass <code>--skip-
 member templating commands.</li>
 </ul>
 
-<h3 id="added-59">Added</h3>
+<h3 id="added-60">Added</h3>
 
 <ul>
   <li>Added <code>--env KEY=VALUE</code> workflow overrides so <code>kettle-family</code> commands can<br>
@@ -5906,7 +5931,7 @@ defaults have loaded.</li>
   <li>39.73% documented</li>
 </ul>
 
-<h3 id="added-60">Added</h3>
+<h3 id="added-61">Added</h3>
 
 <ul>
   <li>Added <code>kettle-family install</code> to build and install selected local family gems,<br>
@@ -5914,7 +5939,7 @@ including config-defined <code>install.local_dependencies</code> resolved relati
 <code>.kettle-family.yml</code> file.</li>
 </ul>
 
-<h3 id="changed-56">Changed</h3>
+<h3 id="changed-57">Changed</h3>
 
 <ul>
   <li>Development dependency <code>kettle-dev</code> now requires 2.2.10 or newer.</li>
@@ -5931,7 +5956,7 @@ including config-defined <code>install.local_dependencies</code> resolved relati
   <li>40.14% documented</li>
 </ul>
 
-<h3 id="added-61">Added</h3>
+<h3 id="added-62">Added</h3>
 
 <ul>
   <li>Added configurable readiness checks, root/shared changelog support, release<br>
@@ -5957,7 +5982,7 @@ Prism available.</li>
   <li>44.00% documented</li>
 </ul>
 
-<h3 id="changed-57">Changed</h3>
+<h3 id="changed-58">Changed</h3>
 
 <ul>
   <li>Runtime dependency <code>kettle-dev</code> now requires 2.2.8 or newer.</li>
@@ -5982,7 +6007,7 @@ member’s potentially stale bundle.</li>
 <code>test/</code> directories are ignored.</li>
 </ul>
 
-<h3 id="added-62">Added</h3>
+<h3 id="added-63">Added</h3>
 
 <ul>
   <li>Added <code>kettle-family metadata</code> to report each family member’s version, Ruby<br>
@@ -6011,7 +6036,7 @@ requirement, licenses, and authors.</li>
   <li>41.80% documented</li>
 </ul>
 
-<h3 id="added-63">Added</h3>
+<h3 id="added-64">Added</h3>
 
 <ul>
   <li>Added configurable member discovery excludes via <code>members.exclude</code> /<br>
@@ -6020,7 +6045,7 @@ requirement, licenses, and authors.</li>
 family members using <code>kettle-changelog --release-state --json</code>.</li>
 </ul>
 
-<h3 id="changed-58">Changed</h3>
+<h3 id="changed-59">Changed</h3>
 
 <ul>
   <li>Retemplated generated project files with <code>kettle-dev</code> &gt;= 2.2.7.</li>
@@ -6047,7 +6072,7 @@ loading gemspecs, avoiding fixture load failures in family roots.</li>
   <li>42.34% documented</li>
 </ul>
 
-<h3 id="added-64">Added</h3>
+<h3 id="added-65">Added</h3>
 
 <ul>
   <li>Added the initial <code>kettle-family</code> CLI discovery slice with config loading, gemspec discovery, dependency ordering, selection, and JSON reports.</li>

@@ -20,11 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- `state` gains a 💬 column with the number of open Ruby Users Forum topics for each project's forum tag (`rubyforum.project_tag`, else `family_tag`, from the project's `.structuredmerge/kettle-jem.yml`, else the family root's), and an `rf` command lists them. Fetched by default over the forum's public Discourse JSON API (`/filter.json?q=tag:<tag> status:open`, no key and no `gh`); tags are deduplicated, a shared tag is reported once on its first member, the column self-hides at 0, an unavailable count renders `?`, `--no-rf` skips it. The `rf` command also reports a tag the forum does not have (the filter endpoint cannot tell it from an empty one, so `rf` makes a second request to `/tag/<tag>.json` for tags with no open topics); `state` never makes that request, to stay fast. Progress goes to stderr and `forum_activity` events to the event tape
-
 ### Changed
-
-- `state` git column: commits the release flow makes after tagging (`chore(checksums):` / `chore(release):` subjects) no longer count as ahead, so a freshly released gem shows `-` instead of `^1`; the legend and README say so
 
 ### Deprecated
 
@@ -33,6 +29,21 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.72] - 2026-12-05
+
+- TAG: [v1.3.72][1.3.72t]
+- COVERAGE: 93.55% -- 10881/11631 lines in 56 files
+- BRANCH COVERAGE: 78.22% -- 4605/5887 branches in 56 files
+- 39.84% documented
+
+### Added
+
+- `state` gains a 💬 column with the number of open Ruby Users Forum topics for each project's forum tag (`rubyforum.project_tag`, else `family_tag`, from the project's `.structuredmerge/kettle-jem.yml`, else the family root's), and an `rf` command lists them. Fetched by default over the forum's public Discourse JSON API (`/filter.json?q=tag:<tag> status:open`, no key and no `gh`); tags are deduplicated, a shared tag is reported once on its first member, the column self-hides at 0, an unavailable count renders `?`, `--no-rf` skips it. The `rf` command also reports a tag the forum does not have (the filter endpoint cannot tell it from an empty one, so `rf` makes a second request to `/tag/<tag>.json` for tags with no open topics); `state` never makes that request, to stay fast. Progress goes to stderr and `forum_activity` events to the event tape
+
+### Changed
+
+- `state` git column: commits the release flow makes after tagging (`chore(checksums):` / `chore(release):` subjects) no longer count as ahead, so a freshly released gem shows `-` instead of `^1`; the legend and README say so
 
 ## [1.3.71] - 2026-12-05
 
@@ -3969,7 +3980,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.71...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.72...HEAD
+[1.3.72]: https://github.com/kettle-dev/kettle-family/compare/v1.3.71...v1.3.72
+[1.3.72t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.72
 [1.3.71]: https://github.com/kettle-dev/kettle-family/compare/v1.3.70...v1.3.71
 [1.3.71t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.71
 [1.3.70]: https://github.com/kettle-dev/kettle-family/compare/v1.3.69...v1.3.70
