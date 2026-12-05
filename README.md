@@ -515,7 +515,9 @@ gem's current `version.rb`, latest versioned `CHANGELOG.md` section, latest
 published RubyGems release, latest GitHub release tag, transfer-changelog count,
 whether pending changelog work exists in either `Unreleased` or an unpublished
 prepared release section, and how many commits the current branch is ahead of or
-behind the latest release tag. The version columns are ordered as `V.rb`,
+behind the latest release tag. Commits the release flow itself makes after
+tagging (subjects starting `chore(checksums):` or `chore(release):`, such as the
+artifact checksums commit) are not counted as ahead. The version columns are ordered as `V.rb`,
 `V.ch.md`, `V.rel`, `GH.rel`, and `T(n)`; `GH.rel` is prefixed with a red circle
 when it does not match `V.rel`. The `T(n)` header shows the total number of
 kettle-jem transfer changelog entries. Each row value in that column shows how

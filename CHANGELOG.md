@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- `state` git column: commits the release flow makes after tagging (`chore(checksums):` / `chore(release):` subjects) no longer count as ahead, so a freshly released gem shows `-` instead of `^1`; the legend and README say so
+
 ### Deprecated
 
 ### Removed

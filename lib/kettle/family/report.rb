@@ -755,7 +755,7 @@ module Kettle
         lines << "  legend:"
         lines << "    versions: V.rb, ch (changelog), rel (RubyGems), GH (GitHub); #{SAME_AS_LEFT} matches column to left"
         lines << "    state: bump (unrel at rel), unrel (unreleased entries), prep (ready to publish), prep+ (prep + unrel), - (clean)"
-        lines << "    git: ^ahead vbehind (remote in parens if different) and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
+        lines << "    git: ^ahead vbehind the release tag, ignoring release-flow chore(checksums)/chore(release) commits (remote in parens if different), and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
         lines << "    br: checkout branch (- main)" if has_br
         lines << "    T(n): filter-aware kettle-jem transfer changelog lag (missing/applicable, xN excluded-present; - up to date)" if has_transfer
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees

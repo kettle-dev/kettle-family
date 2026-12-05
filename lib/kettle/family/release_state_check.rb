@@ -335,7 +335,20 @@ module Kettle
         return nil unless tag && git_ref_exists?(root, "HEAD")
 
         stdout, _stderr, status = Open3.capture3("git", "rev-list", "--count", "#{tag}..HEAD", chdir: root)
-        status.success? ? stdout.to_i : nil
+        return nil unless status.success?
+
+        [stdout.to_i - release_bookkeeping_commits(root, tag, "HEAD"), 0].max
+      end
+
+      # Commits the release flow itself makes after tagging: the tag points at
+      # the "prepare release" commit, and the artifact checksums can only be
+      # committed once the gem is built, so they always land after the tag.
+      # Counting them would show every freshly released gem as ahead until its
+      # next release.
+      RELEASE_BOOKKEEPING_SUBJECT = /\Achore\((?:checksums|release)\)[:!]/
+
+      def release_bookkeeping_commits(root, tag, ref)
+        git_output(root, "log", "--format=%s", "#{tag}..#{ref}").to_s.lines.count { |line| line.match?(RELEASE_BOOKKEEPING_SUBJECT) }
       end
 
       def release_tag_for_version(root, version)
@@ -569,7 +582,8 @@ module Kettle
         parts = stdout.to_s.split
         return nil unless parts.length == 2 && parts.all? { |part| part.match?(/\A\d+\z/) }
 
-        {behind: parts.fetch(0).to_i, ahead: parts.fetch(1).to_i}
+        ahead = [parts.fetch(1).to_i - release_bookkeeping_commits(root, tag, ref), 0].max
+        {behind: parts.fetch(0).to_i, ahead: ahead}
       end
 
       def git_output(root, *args)
