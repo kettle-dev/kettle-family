@@ -22,17 +22,28 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Compact the `state` / `release-state` table for higher signal-to-noise: chain matching versions across `V.rb`/`ch`/`rel`/`GH` with `←`, collapse `unrel`/`prep`/`pend`/`bump` into a single `state` column, compact `^ / v / ~` into `git`, auto-hide `T(n)` when all rows have zero lag, auto-hide `br` (renamed from `checkout`) when all rows share `main`/`master`, render `CI` with distinct-shape emoji (`✅`/`⏳`/`❌`/`🔼`/`❓`/`-`), and add TTY-only ANSI dimming/highlighting (respecting `NO_COLOR` / `CLICOLOR_FORCE`).
-
 ### Deprecated
 
 ### Removed
 
 ### Fixed
 
-- Render remaining unfinished CI workflows (`ci:wait:<workflow>` / `ci:wait:<workflow> (+N)`) in release progress bars when `github_tick` events include `remaining`, instead of staying frozen on the last completed workflow.
-
 ### Security
+
+## [1.3.70] - 2026-12-04
+
+- TAG: [v1.3.70][1.3.70t]
+- COVERAGE: 93.85% -- 10569/11262 lines in 54 files
+- BRANCH COVERAGE: 78.64% -- 4498/5720 branches in 54 files
+- 39.86% documented
+
+### Changed
+
+- Compact the `state` / `release-state` table for higher signal-to-noise: chain matching versions across `V.rb`/`ch`/`rel`/`GH` with `←`, collapse `unrel`/`prep`/`pend`/`bump` into a single `state` column, compact `^ / v / ~` into `git`, auto-hide `T(n)` when all rows have zero lag, auto-hide `br` (renamed from `checkout`) when all rows share `main`/`master`, render `CI` with distinct-shape emoji (`✅`/`⏳`/`❌`/`🔼`/`❓`/`-`), and add TTY-only ANSI dimming/highlighting (respecting `NO_COLOR` / `CLICOLOR_FORCE`).
+
+### Fixed
+
+- Render remaining unfinished CI workflows (`ci:wait:<workflow>` / `ci:wait:<workflow> (+N)`) in release progress bars when `github_tick` events include `remaining`, instead of staying frozen on the last completed workflow.
 
 ## [1.3.69] - 2026-12-04
 
@@ -3941,7 +3952,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.69...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.70...HEAD
+[1.3.70]: https://github.com/kettle-dev/kettle-family/compare/v1.3.69...v1.3.70
+[1.3.70t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.70
 [1.3.69]: https://github.com/kettle-dev/kettle-family/compare/v1.3.68...v1.3.69
 [1.3.69t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.69
 [1.3.68]: https://github.com/kettle-dev/kettle-family/compare/v1.3.67...v1.3.68
