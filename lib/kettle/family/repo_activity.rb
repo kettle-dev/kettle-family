@@ -27,6 +27,8 @@ module Kettle
       KINDS = %i[prs issues sec].freeze
       CHUNK = 20
       LIST_LIMIT = 100
+      # Detail mode follows connection cursors; this caps pages per repository and kind.
+      MAX_PAGES = 10
       NAME = /\A[A-Za-z0-9_.-]+\z/
 
       Target = Struct.new(:root, :owner, :repo, :members)
@@ -73,7 +75,8 @@ module Kettle
         emit("fetch_start", "status" => "running", "repos" => targets.length, "kinds" => @kinds.map(&:to_s))
         result = targets.each_slice(CHUNK).each_with_object({}) do |chunk, memo|
           chunk_started = @clock.call
-          data, errors = safely_query(chunk)
+          data, errors = safely_query(build_query(chunk))
+          paginate(chunk, data) if @detail && data
           chunk.each_with_index { |target, index| memo[target] = parse_target(data, errors, index) }
           emit("fetch_chunk", "status" => data ? "ok" : "failed", "repos" => chunk.length, "elapsed_seconds" => (@clock.call - chunk_started).round(3))
         end
@@ -115,8 +118,8 @@ module Kettle
         [nil, nil]
       end
 
-      def safely_query(chunk)
-        @gh.call(build_query(chunk))
+      def safely_query(query)
+        @gh.call(query)
       rescue => error
         [nil, [{"message" => "#{error.class}: #{error.message}"}]]
       end
@@ -131,6 +134,62 @@ module Kettle
           [(repository unless fields.empty?), (prs if @kinds.include?(:prs))].compact.join("\n  ")
         end.join("\n  ")
         "query {\n  #{body}\n}"
+      end
+
+      # Detail mode only: follows each connection's cursor, batching one request
+      # per round across every repository still having pages, and appends the
+      # nodes. Count-only requests never paginate. A failed page stops that
+      # round and keeps what was already fetched (the listing then reports the
+      # remainder as not shown).
+      def paginate(chunk, data)
+        (MAX_PAGES - 1).times do
+          pending = pending_pages(chunk, data)
+          break if pending.empty?
+
+          page, = safely_query(page_query(pending))
+          pending.each_with_index { |(_target, kind, node), index| merge_page(node, page && page["n#{index}"], kind) }
+          break unless page
+        end
+      end
+
+      def pending_pages(chunk, data)
+        chunk.each_with_index.flat_map do |target, index|
+          @kinds.filter_map do |kind|
+            node = connection_node(data, index, kind)
+            [target, kind, node] if node.is_a?(Hash) && node.dig("pageInfo", "hasNextPage")
+          end
+        end
+      end
+
+      def connection_node(data, index, kind)
+        case kind
+        when :prs then data["p#{index}"]
+        when :issues then data.dig("r#{index}", "issues")
+        when :sec then data.dig("r#{index}", "vulnerabilityAlerts")
+        end
+      end
+
+      def page_query(pending)
+        body = pending.each_with_index.map do |(target, kind, node), index|
+          after = ", after: #{node.dig("pageInfo", "endCursor").to_json}"
+          repository = "repository(owner: #{target.owner.to_json}, name: #{target.repo.to_json})"
+          case kind
+          when :prs then "n#{index}: search(query: #{pr_search(target).to_json}, type: ISSUE, first: #{LIST_LIMIT}#{after}) { issueCount#{pr_nodes} }"
+          when :issues then "n#{index}: #{repository} { issues(states: OPEN, first: #{LIST_LIMIT}#{after}) { totalCount#{issue_nodes} } }"
+          when :sec then "n#{index}: #{repository} { vulnerabilityAlerts(states: OPEN, first: #{LIST_LIMIT}#{after}) { totalCount#{alert_nodes} } }"
+          end
+        end.join("\n  ")
+        "query {\n  #{body}\n}"
+      end
+
+      def merge_page(node, page_data, kind)
+        fresh = (kind == :prs) ? page_data : page_data && page_data[(kind == :issues) ? "issues" : "vulnerabilityAlerts"]
+        if fresh.is_a?(Hash)
+          node["nodes"] = Array(node["nodes"]) + Array(fresh["nodes"])
+          node["pageInfo"] = fresh["pageInfo"]
+        else
+          node["pageInfo"] = {"hasNextPage" => false}
+        end
       end
 
       def pr_search(target)
@@ -148,19 +207,19 @@ module Kettle
       def issue_nodes
         return "" unless @detail
 
-        " nodes { number title url updatedAt author { login __typename } }"
+        " nodes { number title url updatedAt author { login __typename } } pageInfo { hasNextPage endCursor }"
       end
 
       def pr_nodes
         return "" unless @detail
 
-        " nodes { ... on PullRequest { number title url isDraft updatedAt author { login __typename } } }"
+        " nodes { ... on PullRequest { number title url isDraft updatedAt author { login __typename } } } pageInfo { hasNextPage endCursor }"
       end
 
       def alert_nodes
         return "" unless @detail
 
-        " nodes { number createdAt securityAdvisory { ghsaId summary } securityVulnerability { severity package { name } } }"
+        " nodes { number createdAt securityAdvisory { ghsaId summary } securityVulnerability { severity package { name } } } pageInfo { hasNextPage endCursor }"
       end
 
       # A field GitHub could not return (no scope, repository not visible) comes
@@ -196,7 +255,7 @@ module Kettle
       # response carries errors (and exits non-zero), so the body is parsed
       # regardless of status; unparseable output means the whole chunk is unknown.
       def default_gh(query)
-        out, err, _status = Open3.capture3("gh", "api", "graphql", "-f", "query=#{query}")
+        out, err, _status = Open3.capture3("gh", "api", "graphql", "--hostname", "github.com", "-f", "query=#{query}")
         body = JSON.parse(out)
         [body["data"], Array(body["errors"])]
       rescue JSON::ParserError

@@ -2006,9 +2006,15 @@ module Kettle
         results = enrich_release_state_results_with_ci(results, ci_snapshots) unless no_ci || ci_snapshots.nil?
         return results if repo_activity.nil? || repo_activity.empty?
 
+        # A member can emit several results (one per release target branch). The
+        # counts belong to the repository, so only the first result carries them.
+        reported = {}
         results.map do |result|
           counts = repo_activity[result.member_name]
-          counts ? rebuild_release_state_result(result, {"activity" => counts}) : result
+          next result unless counts && !reported[result.member_name]
+
+          reported[result.member_name] = true
+          rebuild_release_state_result(result, {"activity" => counts})
         end
       end
 
@@ -2078,7 +2084,9 @@ module Kettle
         activity.listings.map do |listing|
           target = listing.fetch("target")
           data = listing.fetch(kind.to_s)
-          participant = (target.members.length == 1) ? target.members.first : FamilyRoot.member(config, members)
+          # The first member, matching the `state` counts and the events: a
+          # real member, so resume hints and --start-at stay valid.
+          participant = target.members.first
           CommandResult.new(
             participant.name, command, ["internal", command], target.root,
             data["count"].nil? ? 1 : 0, !data["count"].nil?,
@@ -2102,7 +2110,7 @@ module Kettle
           end
         end
         hidden = data["count"].to_i - items.length - data["bots_hidden"].to_i
-        lines << "  ... #{hidden} more not shown (#{slug})" if hidden.positive? && items.length >= RepoActivity::LIST_LIMIT
+        lines << "  ... #{hidden} more not shown (#{slug})" if hidden.positive?
         lines.join("\n")
       end
 

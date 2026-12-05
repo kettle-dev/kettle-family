@@ -122,4 +122,43 @@ RSpec.describe Kettle::Family::RepoActivity do
     expect(events.map { |event| event["type"] }.uniq).to eq(["repo_activity"])
     expect(events.last).to include("status" => "ok", "unknown" => 0)
   end
+
+  it "follows cursors in detail mode, aggregating every page, and never in count mode" do
+    alpha = member("alpha", repo("alpha"))
+    node = ->(number) { {"number" => number, "title" => "t#{number}", "url" => "u", "author" => {"login" => "me", "__typename" => "User"}} }
+    queries = []
+    gh = lambda do |query|
+      queries << query
+      if query.include?("after:")
+        [{"n0" => {"issues" => {"totalCount" => 3, "nodes" => [node.call(3)], "pageInfo" => {"hasNextPage" => false, "endCursor" => "c2"}}}}, []]
+      else
+        [{"r0" => {"issues" => {"totalCount" => 3, "nodes" => [node.call(1), node.call(2)], "pageInfo" => {"hasNextPage" => true, "endCursor" => "c1"}}}}, []]
+      end
+    end
+
+    listing = described_class.new(config: config, members: [alpha], kinds: [:issues], detail: true, gh: gh).listings.first
+
+    expect(listing.fetch("issues").fetch("items").map { |item| item["number"] }).to eq([1, 2, 3])
+    expect(queries.length).to eq(2)
+    expect(queries.last).to include('after: "c1"')
+
+    count_queries = []
+    counter = lambda do |query|
+      count_queries << query
+      [{"r0" => {"issues" => {"totalCount" => 3}}}, []]
+    end
+    described_class.new(config: config, members: [alpha], kinds: [:issues], gh: counter).counts
+    expect(count_queries.length).to eq(1)
+    expect(count_queries.first).not_to include("pageInfo")
+  end
+
+  it "pins gh to github.com so GH_HOST cannot redirect the query" do
+    alpha = member("alpha", repo("alpha"))
+    allow(Open3).to receive(:capture3).and_call_original
+    allow(Open3).to receive(:capture3).with("gh", "api", "graphql", "--hostname", "github.com", "-f", anything).and_return(["{\"data\":{}}", "", nil])
+
+    described_class.new(config: config, members: [alpha]).counts
+
+    expect(Open3).to have_received(:capture3).with("gh", "api", "graphql", "--hostname", "github.com", "-f", anything)
+  end
 end
