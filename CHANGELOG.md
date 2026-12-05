@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Enable live `WorkflowProgress` output for `kettle-family ci` in `CLI#progress_io` (since `ci` is read-only and has no `--execute` flag, gating on `options[:execute]` made `kettle-family ci` appear silently hung while polling) and pass `count:` to `WorkflowProgress#finish_member` so settled repos show accurate `(done/total)` counts on first poll.
-
 ### Security
+
+## [1.3.68] - 2026-12-04
+
+- TAG: [v1.3.68][1.3.68t]
+- COVERAGE: 93.69% -- 10282/10974 lines in 54 files
+- BRANCH COVERAGE: 78.51% -- 4356/5548 branches in 54 files
+- 40.08% documented
+
+### Fixed
+
+- Enable live `WorkflowProgress` output for `kettle-family ci` in `CLI#progress_io` (since `ci` is read-only and has no `--execute` flag, gating on `options[:execute]` made `kettle-family ci` appear silently hung while polling) and pass `count:` to `WorkflowProgress#finish_member` so settled repos show accurate `(done/total)` counts on first poll.
 
 ## [1.3.67] - 2026-12-04
 
@@ -3911,7 +3920,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.67...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.68...HEAD
+[1.3.68]: https://github.com/kettle-dev/kettle-family/compare/v1.3.67...v1.3.68
+[1.3.68t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.68
 [1.3.67]: https://github.com/kettle-dev/kettle-family/compare/v1.3.66...v1.3.67
 [1.3.67t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.67
 [1.3.66]: https://github.com/kettle-dev/kettle-family/compare/v1.3.65...v1.3.66

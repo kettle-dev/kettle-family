@@ -70,7 +70,7 @@ and this project adheres to <a href="https://semver.org/spec/v2.0.0.html">Semant
 and <a href="https://tom.preston-werner.com/2022/05/23/major-version-numbers-are-not-sacred.html">yes</a>, platform and engine support are part of the <a href="https://github.com/semver/semver/issues/716#issuecomment-869336139">public API</a>.<br>
 Please file a bug if you notice a violation of semantic versioning.</p>
 
-<h2 id="unreleased"><a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.67...HEAD">Unreleased</a></h2>
+<h2 id="unreleased"><a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.68...HEAD">Unreleased</a></h2>
 
 <h3 id="added">Added</h3>
 
@@ -83,6 +83,23 @@ Please file a bug if you notice a violation of semantic versioning.</p>
 <h3 id="fixed">Fixed</h3>
 
 <h3 id="security">Security</h3>
+
+<h2 id="1368---2026-12-04">
+<a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.67...v1.3.68">1.3.68</a> - 2026-12-04</h2>
+
+<ul>
+  <li>TAG: <a href="https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.68">v1.3.68</a>
+</li>
+  <li>COVERAGE: 93.69% – 10282/10974 lines in 54 files</li>
+  <li>BRANCH COVERAGE: 78.51% – 4356/5548 branches in 54 files</li>
+  <li>40.08% documented</li>
+</ul>
+
+<h3 id="fixed-1">Fixed</h3>
+
+<ul>
+  <li>Enable live <code>WorkflowProgress</code> output for <code>kettle-family ci</code> in <code>CLI#progress_io</code> (since <code>ci</code> is read-only and has no <code>--execute</code> flag, gating on <code>options[:execute]</code> made <code>kettle-family ci</code> appear silently hung while polling) and pass <code>count:</code> to <code>WorkflowProgress#finish_member</code> so settled repos show accurate <code>(done/total)</code> counts on first poll.</li>
+</ul>
 
 <h2 id="1367---2026-12-04">
 <a href="https://github.com/kettle-dev/kettle-family/compare/v1.3.66...v1.3.67">1.3.67</a> - 2026-12-04</h2>
@@ -132,7 +149,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>Convert <code>Kettle::Family</code> (and <code>Kettle::Family::Secrets::Broker</code>) from eager/inline <code>require_relative</code> loading to <code>autoload</code> across <code>lib/kettle/family.rb</code> (keeping <code>kettle-jem</code>’s <code>require_relative "family/version"</code> setup intact) and remove redundant internal <code>require_relative</code> calls.</li>
 </ul>
 
-<h3 id="fixed-1">Fixed</h3>
+<h3 id="fixed-2">Fixed</h3>
 
 <ul>
   <li>Resolve <code>Kettle::Family::DependencyFloor</code> and <code>Kettle::Family::VersionBump</code> via <code>autoload</code> so referencing them before <code>ReleaseWaves</code> runs no longer fails with <code>NameError: uninitialized constant</code> under parallel/random spec ordering.</li>
@@ -149,7 +166,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.33% documented</li>
 </ul>
 
-<h3 id="fixed-2">Fixed</h3>
+<h3 id="fixed-3">Fixed</h3>
 
 <ul>
   <li>Load org-level <code>.github/.kettle/sponsors.yml</code> (and sibling <code>../.github/.kettle/sponsors.yml</code> for monorepos) in <code>Kettle::Family::Config#sponsors_config</code>, merging any family-root <code>.kettle/sponsors.yml</code> overrides on top, so families whose canonical sponsor config lives in the org <code>.github</code> repo sync sponsors into every member during <code>template</code>.</li>
@@ -184,7 +201,7 @@ convention and the <code>kettle-jem</code>-managed <code>version.rb</code> <code
   <li>40.50% documented</li>
 </ul>
 
-<h3 id="fixed-3">Fixed</h3>
+<h3 id="fixed-4">Fixed</h3>
 
 <ul>
   <li>Advance pessimistic (<code>~&gt; X.Y</code> / <code>~&gt; X.Y, &gt;= X.Y.Z</code>) family sibling dependency constraints in <code>Kettle::Family::VersionBump</code> when a major bump invalidates them (e.g., <code>~&gt; 7.1, &gt;= 7.1.8</code> → <code>~&gt; 8.0</code> on a <code>7.x</code> → <code>8.0.0</code> bump), while keeping still-satisfied pessimistic constraints unchanged.</li>
@@ -284,7 +301,7 @@ Windows) out of <code>.github/workflows/current.yml</code> into <code>.github/wo
 (with <code>fail-fast: false</code>) so macOS runner starvation does not turn the Current MRI badge red.</li>
 </ul>
 
-<h3 id="fixed-4">Fixed</h3>
+<h3 id="fixed-5">Fixed</h3>
 
 <ul>
   <li>Canonicalize absolute rebased <code>PATH</code> remotes in <code>rebase_lockfile_path_remotes</code> and canonicalize expected tmpdir paths in <code>workflow_template_spec.rb</code> so macOS <code>/var</code> → <code>/private/var</code> symlinked temp dirs match cleanly.</li>
@@ -389,7 +406,7 @@ Vulnerability Reporting.</li>
   <li>release waves: members missing from release.waves now join the earliest configured wave that follows all of their selected dependencies (a new trailing wave is only created when none is late enough), instead of always forming a separate wave after every configured wave. Dependency-free unconfigured members join the first wave</li>
 </ul>
 
-<h3 id="fixed-5">Fixed</h3>
+<h3 id="fixed-6">Fixed</h3>
 
 <ul>
   <li>
@@ -457,7 +474,7 @@ Vulnerability Reporting.</li>
   <li>Replaced Psych splicing of member <code>.structuredmerge/kettle-jem.yml</code> during sponsor sync with slug-based merging into member <code>.kettle/sponsors.yml</code> (#99).</li>
 </ul>
 
-<h3 id="fixed-6">Fixed</h3>
+<h3 id="fixed-7">Fixed</h3>
 
 <ul>
   <li>Fixed sponsor propagation into member repos to emit canonical <code>target_href</code> and <code>logo</code> fields in <code>.kettle/sponsors.yml</code> (#99).</li>
@@ -474,7 +491,7 @@ Vulnerability Reporting.</li>
   <li>39.88% documented</li>
 </ul>
 
-<h3 id="fixed-7">Fixed</h3>
+<h3 id="fixed-8">Fixed</h3>
 
 <ul>
   <li>
@@ -492,7 +509,7 @@ Vulnerability Reporting.</li>
   <li>39.94% documented</li>
 </ul>
 
-<h3 id="fixed-8">Fixed</h3>
+<h3 id="fixed-9">Fixed</h3>
 
 <ul>
   <li>remotes: report stale <code>.gemspec</code> URLs cleanly (without suggesting a backwards <code>git remote set-url</code>) when the git remote already matches the configured org or family majority and only the gemspec org disagrees (#96)</li>
@@ -509,7 +526,7 @@ Vulnerability Reporting.</li>
   <li>39.94% documented</li>
 </ul>
 
-<h3 id="fixed-9">Fixed</h3>
+<h3 id="fixed-10">Fixed</h3>
 
 <ul>
   <li>remotes: load member gemspecs via <code>Gem::Specification.load</code> and inspect only structured repository metadata (<code>source_code_uri</code>, <code>homepage</code>, <code>bug_tracker_uri</code>, <code>changelog_uri</code>, <code>homepage_uri</code>) instead of regex-matching raw gemspec text (which falsely matched comments and unrelated URLs like <code>simplecov-ruby</code> and <code>ruby-oauth</code>), and ignore the multi-pushurl aggregate <code>"all"</code> remote (#94)</li>
@@ -557,7 +574,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-10">Fixed</h3>
+<h3 id="fixed-11">Fixed</h3>
 
 <ul>
   <li>release resume hints: preserve <code>--start-step N</code> (such as <code>--start-step 10</code> on CI monitoring timeouts/failures) in both per-result and final summary <code>resume:</code> commands by extracting the resume step from failed <code>ci_monitor</code> (<code>restart_hint</code>/<code>reason</code>), <code>summary</code> (<code>error_message</code>), and blocking <code>diagnostic</code> events as well as plain-text <code>kettle-release</code> restart output, while ignoring non-failed events and <code>summary["start_step"]</code> (fixes #88)</li>
@@ -581,7 +598,7 @@ Vulnerability Reporting.</li>
 <code>state</code> (<code>release-state</code>): report single-char git working-tree dirty state (<code>-</code> clean, <code>+</code> staged, <code>?</code> untracked, <code>*</code> unstaged, <code>!</code> conflict) in the <code>^ / v / ~</code> column, a conditional <code>wt</code> column (<code>-</code>, <code>N</code>, <code>@</code>, <code>@+N</code>) when linked git worktrees are present, and structured <code>git_dirty</code>/<code>git_state</code>/<code>git_*_count</code>/<code>git_worktree</code>/<code>git_linked_worktrees</code> fields in <code>--json</code> output (fixes #86)</li>
 </ul>
 
-<h3 id="fixed-11">Fixed</h3>
+<h3 id="fixed-12">Fixed</h3>
 
 <ul>
   <li>progress pane secondary ticker: move remaining <code>N/M</code> counters (<code>attempt/attempts</code> for <code>release_lockfile</code>, <code>release_probe</code>, and <code>github_release</code>; <code>queued/total</code> for <code>secret_provider</code>) out of TTY status row text and into the dedicated <code>secondary:</code> ticker column while keeping counts in plain log lines (fixes #83)</li>
@@ -599,7 +616,7 @@ Vulnerability Reporting.</li>
   <li>41.69% documented</li>
 </ul>
 
-<h3 id="fixed-12">Fixed</h3>
+<h3 id="fixed-13">Fixed</h3>
 
 <ul>
   <li>release <code>family_changelog</code>: commit the updated root <code>CHANGELOG.md</code> and any files regenerated by <code>kettle-changelog</code> (such as YARD docs) immediately after <code>family_changelog</code> succeeds, before member publish worktrees and shared tags run, so releases never leave dirty files behind</li>
@@ -616,7 +633,7 @@ Vulnerability Reporting.</li>
   <li>41.69% documented</li>
 </ul>
 
-<h3 id="fixed-13">Fixed</h3>
+<h3 id="fixed-14">Fixed</h3>
 
 <ul>
   <li>manual RubyGems MFA prompt: a typed code is validated (exactly six digits; spaces ignored). The same code pasted more than once (for example 12 characters from a keyboard whose first Enter only woke it) is reduced to its first six digits; anything else is rejected and the prompt asks again, without ever echoing the code, instead of being sent to RubyGems and failing the release</li>
@@ -639,7 +656,7 @@ Vulnerability Reporting.</li>
   <li>release report: a failed streamed step is summarized by its root-cause Ruby error header (class and message) instead of the last output line that mentions “error”, which was often a backtrace frame such as bundler/friendly_errors.rb; backtrace frames are never chosen, and known failure signatures (Bundler/RubyGems mismatch, frozen path-gem lockfile, unauthorized gem push, 1Password authorization) now attach a recommended fix</li>
 </ul>
 
-<h3 id="fixed-14">Fixed</h3>
+<h3 id="fixed-15">Fixed</h3>
 
 <ul>
   <li>
@@ -661,7 +678,7 @@ Vulnerability Reporting.</li>
   <li>41.76% documented</li>
 </ul>
 
-<h3 id="fixed-15">Fixed</h3>
+<h3 id="fixed-16">Fixed</h3>
 
 <ul>
   <li>release resume hints no longer point a family changelog failure at its anchor member (often already released); the unfinished members are the resume set</li>
@@ -730,7 +747,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-16">Fixed</h3>
+<h3 id="fixed-17">Fixed</h3>
 
 <ul>
   <li>Family templating seeds corporate sponsors into member kettle-jem configuration, so standalone README generation retains them while preserving member-specific sponsors. (#74)</li>
@@ -751,7 +768,7 @@ Vulnerability Reporting.</li>
   <li>40.74% documented</li>
 </ul>
 
-<h3 id="fixed-17">Fixed</h3>
+<h3 id="fixed-18">Fixed</h3>
 
 <ul>
   <li>
@@ -769,7 +786,7 @@ Vulnerability Reporting.</li>
   <li>40.74% documented</li>
 </ul>
 
-<h3 id="fixed-18">Fixed</h3>
+<h3 id="fixed-19">Fixed</h3>
 
 <ul>
   <li>Family templating now self-heals a boot-time Bundler::GemNotFound in prepare_template_dependencies. kettle-jem prepare boots with RUBYOPT=-rbundler/setup, so a member lockfile pinning gems absent from the family runner’s gemset crashed at process boot before prepare’s own repair install could run, and lockfile recovery only re-locks (never installs), so the retry failed identically. The workflow now detects the materialize message, runs a RUBYOPT-stripped bundle install against the member bundle (new prepare_template_dependencies_install phase), and retries preparation once (#70)</li>
@@ -793,7 +810,7 @@ Vulnerability Reporting.</li>
 <code>pull</code> and <code>up</code> temporarily stash member worktree changes before syncing and restore them afterward. <code>up</code> pushes the rebased commits before restoring the stash. If restoring a stash containing only <code>Gemfile.lock</code> fails, the pulled lockfile is left clean, the stash is retained for recovery, and the family run continues with a warning. (#67)</li>
 </ul>
 
-<h3 id="fixed-19">Fixed</h3>
+<h3 id="fixed-20">Fixed</h3>
 
 <ul>
   <li>A release tooling bundle check repaired by <code>bundle install</code> no longer causes a false failure summary or an unnecessary release resume command. (#65, #66)</li>
@@ -836,7 +853,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-20">Fixed</h3>
+<h3 id="fixed-21">Fixed</h3>
 
 <ul>
   <li>Parallel release waves no longer start unless every Bundler version a member may use is installed and complete (<code>exe/bundle</code>, <code>lib/bundler.rb</code>, <code>lib/bundler/setup.rb</code> present). The prewarm now scans nested lockfiles (e.g. <code>gemfiles/**</code>), surfaces <code>gem install</code> failures instead of swallowing them, pre-installs the registry-latest stable Bundler that a member’s release would otherwise install mid-wave, and aborts before fan-out, preventing <code>LoadError</code> under <code>bundler-X/lib/bundler</code> when members install Bundler into the shared gem dir concurrently. (#38)</li>
@@ -866,7 +883,7 @@ Vulnerability Reporting.</li>
   <li>When several release members fail at the same resume step, the report prints one merged <code>--only a,b,c [--start-step N]</code> command instead of one line per member. (#32, #34)</li>
 </ul>
 
-<h3 id="fixed-21">Fixed</h3>
+<h3 id="fixed-22">Fixed</h3>
 
 <ul>
   <li>Parallel release waves no longer race to install Bundler into the shared gem dir: each Bundler version named by members’ <code>BUNDLED WITH</code>, plus the newest stable, is installed once, serially, before the fan-out. (#33, #34)</li>
@@ -890,7 +907,7 @@ Vulnerability Reporting.</li>
 </li>
 </ul>
 
-<h3 id="fixed-22">Fixed</h3>
+<h3 id="fixed-23">Fixed</h3>
 
 <ul>
   <li>bump –execute now refuses to bump a mid-prep member whose version already leads its latest release (double-bump guard; latest release from release state, falling back to the member changelog’s latest released section when the explicit –only path carries no state). Pass –force to bump a mid-prep member deliberately. Shared-changelog cohorts are unchanged. (#28)</li>
@@ -918,7 +935,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-23">Fixed</h3>
+<h3 id="fixed-24">Fixed</h3>
 
 <ul>
   <li>Release state now uses the checked-out branch’s release line, Git counts, and exact GitHub release when a member is on a configured stack branch, while retaining the separate branch report.</li>
@@ -982,7 +999,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-24">Fixed</h3>
+<h3 id="fixed-25">Fixed</h3>
 
 <ul>
   <li>
@@ -1060,7 +1077,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-25">Fixed</h3>
+<h3 id="fixed-26">Fixed</h3>
 
 <ul>
   <li>[kc] duplicate-family-member-diagnostics: Duplicate gem names found in different directories now report both roots and gemspecs, with guidance for excluding scratch checkouts or disabling discovery when <code>members.roots</code> is complete.</li>
@@ -1144,7 +1161,7 @@ Vulnerability Reporting.</li>
   <li>38.69% documented</li>
 </ul>
 
-<h3 id="fixed-26">Fixed</h3>
+<h3 id="fixed-27">Fixed</h3>
 
 <ul>
   <li>MiseTasks.materialize_managed_suite no longer silently deletes root mise.toml task definitions that duplicate the managed suite. Root redefinitions shadow the managed file under mise precedence and may be deliberate local overrides; they are now REPORTED (template workflow, kettle-jem plugin, and mise-tasks CLI all warn with the same message and remediation hint) and removal stays opt-in via kettle-family mise-tasks –clean. Previously the CLI’s documented warn-by-default path was dead code: materialize cleaned before the warning check ran, so redefinitions vanished without notice on every template run.</li>
@@ -1178,7 +1195,7 @@ Vulnerability Reporting.</li>
   <li>38.45% documented</li>
 </ul>
 
-<h3 id="fixed-27">Fixed</h3>
+<h3 id="fixed-28">Fixed</h3>
 
 <ul>
   <li>
@@ -1199,7 +1216,7 @@ Vulnerability Reporting.</li>
   <li>37.45% documented</li>
 </ul>
 
-<h3 id="fixed-28">Fixed</h3>
+<h3 id="fixed-29">Fixed</h3>
 
 <ul>
   <li>Release: the closing full-cohort aggregate GitHub Release now runs on execute runs, not only dry-runs. Per-member finalization appends only cover members published in the current run, so a resumed wave (–only on the unpublished remainder) previously never contributed artifacts published by earlier interrupted waves to the shared release. kettle-gh-release skips existing assets, so the full-cohort pass stays cheap on complete waves</li>
@@ -1216,7 +1233,7 @@ Vulnerability Reporting.</li>
   <li>37.45% documented</li>
 </ul>
 
-<h3 id="fixed-29">Fixed</h3>
+<h3 id="fixed-30">Fixed</h3>
 
 <ul>
   <li>Order the release progress pane by wave plan (execution order), then queueing order within each wave, instead of raw member order</li>
@@ -1233,7 +1250,7 @@ Vulnerability Reporting.</li>
   <li>37.45% documented</li>
 </ul>
 
-<h3 id="fixed-30">Fixed</h3>
+<h3 id="fixed-31">Fixed</h3>
 
 <ul>
   <li>
@@ -1255,7 +1272,7 @@ Vulnerability Reporting.</li>
   <li>37.68% documented</li>
 </ul>
 
-<h3 id="fixed-31">Fixed</h3>
+<h3 id="fixed-32">Fixed</h3>
 
 <ul>
   <li>Register template progress starts atomically with queue dispatch, and render progress rows in dependency-queue order.</li>
@@ -1272,7 +1289,7 @@ Vulnerability Reporting.</li>
   <li>37.68% documented</li>
 </ul>
 
-<h3 id="fixed-32">Fixed</h3>
+<h3 id="fixed-33">Fixed</h3>
 
 <ul>
   <li>[kc] bup-nomono-bootstrap: Reconcile stale nomono floors and lockfiles before member bup; commit each bootstrap</li>
@@ -1289,7 +1306,7 @@ Vulnerability Reporting.</li>
   <li>37.55% documented</li>
 </ul>
 
-<h3 id="fixed-33">Fixed</h3>
+<h3 id="fixed-34">Fixed</h3>
 
 <ul>
   <li>[kc] bup-nomono-bootstrap: Add a bup bootstrap phase that bumps stale nomono floors and reconciles member lockfiles with a pinned nomono update before member bundle update –all, so family-root floor raises no longer deadlock on older activated nomono releases. Dry-run bup plans the reconciliation without editing files.</li>
@@ -1306,7 +1323,7 @@ Vulnerability Reporting.</li>
   <li>37.55% documented</li>
 </ul>
 
-<h3 id="fixed-34">Fixed</h3>
+<h3 id="fixed-35">Fixed</h3>
 
 <ul>
   <li>Template dependency preparation records its changelog entries where the family config says changelogs go (K_CHANGELOG_PATH resolved from changelog mode/path), so a shared-changelog family no longer gets transferred template entries written into a member-local CHANGELOG.md — which split a lock-step member into its own release lane.</li>
@@ -1323,7 +1340,7 @@ Vulnerability Reporting.</li>
   <li>37.55% documented</li>
 </ul>
 
-<h3 id="fixed-35">Fixed</h3>
+<h3 id="fixed-36">Fixed</h3>
 
 <ul>
   <li>Family releases execute kettle-release from the family root bundle (BUNDLE_GEMFILE points member children at the family root Gemfile), so a stale member worktree lock can never resolve an ancient kettle-release whose fixes silently never load (observed: a member lock pinning kettle-dev 3.1.16 / kettle-family 1.3.11 skipped 3.1.17’s task-lockfile materialization and the build failed on kettle-family 1.3.13).</li>
@@ -1362,7 +1379,7 @@ Vulnerability Reporting.</li>
   <li>37.01% documented</li>
 </ul>
 
-<h3 id="fixed-36">Fixed</h3>
+<h3 id="fixed-37">Fixed</h3>
 
 <ul>
   <li>Lockstep bump catches up siblings left behind the cohort line: a version-locked member whose checkout version sits behind the aggregate’s version line is bump-pending on its own, independent of whether a sibling is actively bump-pending (the case after a cohort bump skips a brand-new member). The shared-changelog path (changelog mode: root) now applies lockstep normalization, and blank latest_released no longer parses as version 0 (Gem::Version.new(“”) =&gt; 0), which had made never-released members look mid-prep.</li>
@@ -1379,7 +1396,7 @@ Vulnerability Reporting.</li>
   <li>37.01% documented</li>
 </ul>
 
-<h3 id="fixed-37">Fixed</h3>
+<h3 id="fixed-38">Fixed</h3>
 
 <ul>
   <li>Version-locked siblings bump in lockstep: when any member of an aggregate release (members not listed in release.aggregate_validation.exclude_members) needs a version bump, every member of that aggregate is marked bump-pending — including members without unreleased changelog entries of their own and brand-new members that have never been released. Independently releasable members (e.g. kettle-jem in structuredmerge-ruby) keep per-member bump semantics, and members already mid-prep (checkout version past their last release) are never double-bumped.</li>
@@ -1413,7 +1430,7 @@ Vulnerability Reporting.</li>
   <li>36.88% documented</li>
 </ul>
 
-<h3 id="fixed-38">Fixed</h3>
+<h3 id="fixed-39">Fixed</h3>
 
 <ul>
   <li>Convert registered worktree owner PIDs to integers before checking process liveness on Ruby 4.</li>
@@ -1453,7 +1470,7 @@ Vulnerability Reporting.</li>
   <li>35.42% documented</li>
 </ul>
 
-<h3 id="fixed-39">Fixed</h3>
+<h3 id="fixed-40">Fixed</h3>
 
 <ul>
   <li>Route aggregate GitHub Release NDJSON events into the TTY member row instead of printing raw step lines between pane redraws during family release (raw lines remain for –verbose/–debug and non-TTY output)</li>
@@ -1470,7 +1487,7 @@ Vulnerability Reporting.</li>
   <li>35.42% documented</li>
 </ul>
 
-<h3 id="fixed-40">Fixed</h3>
+<h3 id="fixed-41">Fixed</h3>
 
 <ul>
   <li>
@@ -1529,7 +1546,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-41">Fixed</h3>
+<h3 id="fixed-42">Fixed</h3>
 
 <ul>
   <li>
@@ -1551,7 +1568,7 @@ Vulnerability Reporting.</li>
   <li>35.42% documented</li>
 </ul>
 
-<h3 id="fixed-42">Fixed</h3>
+<h3 id="fixed-43">Fixed</h3>
 
 <ul>
   <li>
@@ -1604,7 +1621,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-43">Fixed</h3>
+<h3 id="fixed-44">Fixed</h3>
 
 <ul>
   <li>
@@ -1648,7 +1665,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-44">Fixed</h3>
+<h3 id="fixed-45">Fixed</h3>
 
 <ul>
   <li>
@@ -1687,7 +1704,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-45">Fixed</h3>
+<h3 id="fixed-46">Fixed</h3>
 
 <ul>
   <li>
@@ -1738,7 +1755,7 @@ Vulnerability Reporting.</li>
   </li>
 </ul>
 
-<h3 id="fixed-46">Fixed</h3>
+<h3 id="fixed-47">Fixed</h3>
 
 <ul>
   <li>
@@ -1775,7 +1792,7 @@ Vulnerability Reporting.</li>
   <li>kettle-family installs the latest stable Bundler and updates family lockfiles with <code>update-bundler</code>.</li>
 </ul>
 
-<h3 id="fixed-47">Fixed</h3>
+<h3 id="fixed-48">Fixed</h3>
 
 <ul>
   <li>
@@ -1797,7 +1814,7 @@ Vulnerability Reporting.</li>
   <li>33.57% documented</li>
 </ul>
 
-<h3 id="fixed-48">Fixed</h3>
+<h3 id="fixed-49">Fixed</h3>
 
 <ul>
   <li>Compare filesystem paths by canonical identity throughout family workflows.</li>
@@ -1843,7 +1860,7 @@ engine support needs.</li>
   </li>
 </ul>
 
-<h3 id="fixed-49">Fixed</h3>
+<h3 id="fixed-50">Fixed</h3>
 
 <ul>
   <li>
@@ -1925,7 +1942,7 @@ engine support needs.</li>
   <li>33.49% documented</li>
 </ul>
 
-<h3 id="fixed-50">Fixed</h3>
+<h3 id="fixed-51">Fixed</h3>
 
 <ul>
   <li>
@@ -1950,7 +1967,7 @@ engine support needs.</li>
   <li>33.49% documented</li>
 </ul>
 
-<h3 id="fixed-51">Fixed</h3>
+<h3 id="fixed-52">Fixed</h3>
 
 <ul>
   <li>Serialize explicit release dependency graph contracts so CI-resident monorepo paths are preserved while sibling and branch-target releases reject ambient local paths.</li>
@@ -1967,7 +1984,7 @@ engine support needs.</li>
   <li>32.84% documented</li>
 </ul>
 
-<h3 id="fixed-52">Fixed</h3>
+<h3 id="fixed-53">Fixed</h3>
 
 <ul>
   <li>
@@ -1992,7 +2009,7 @@ engine support needs.</li>
   <li>32.75% documented</li>
 </ul>
 
-<h3 id="fixed-53">Fixed</h3>
+<h3 id="fixed-54">Fixed</h3>
 
 <ul>
   <li>
@@ -2014,7 +2031,7 @@ engine support needs.</li>
   <li>32.75% documented</li>
 </ul>
 
-<h3 id="fixed-54">Fixed</h3>
+<h3 id="fixed-55">Fixed</h3>
 
 <ul>
   <li>
@@ -2036,7 +2053,7 @@ engine support needs.</li>
   <li>32.75% documented</li>
 </ul>
 
-<h3 id="fixed-55">Fixed</h3>
+<h3 id="fixed-56">Fixed</h3>
 
 <ul>
   <li>Attribute release-preflight failures to the selected member so retry hints do not target an unselected family sibling.</li>
@@ -2053,7 +2070,7 @@ engine support needs.</li>
   <li>32.75% documented</li>
 </ul>
 
-<h3 id="fixed-56">Fixed</h3>
+<h3 id="fixed-57">Fixed</h3>
 
 <ul>
   <li>
@@ -2081,7 +2098,7 @@ engine support needs.</li>
   <li>32.58% documented</li>
 </ul>
 
-<h3 id="fixed-57">Fixed</h3>
+<h3 id="fixed-58">Fixed</h3>
 
 <ul>
   <li>Run release-target branch worktrees through the full template bootstrap workflow before member preparation.</li>
@@ -2098,7 +2115,7 @@ engine support needs.</li>
   <li>32.58% documented</li>
 </ul>
 
-<h3 id="fixed-58">Fixed</h3>
+<h3 id="fixed-59">Fixed</h3>
 
 <ul>
   <li>
@@ -2120,7 +2137,7 @@ engine support needs.</li>
   <li>32.41% documented</li>
 </ul>
 
-<h3 id="fixed-59">Fixed</h3>
+<h3 id="fixed-60">Fixed</h3>
 
 <ul>
   <li>Update family-root bundles before member bundles for bup and bupb, committing the root lockfile only when the family is a monorepo.</li>
@@ -2137,7 +2154,7 @@ engine support needs.</li>
   <li>32.41% documented</li>
 </ul>
 
-<h3 id="fixed-60">Fixed</h3>
+<h3 id="fixed-61">Fixed</h3>
 
 <ul>
   <li>Preserve pre-existing monorepo member changes while templating in parallel worktrees, reject concurrent member edits without overwriting them, and count only fully materialized members as successful.</li>
@@ -2154,7 +2171,7 @@ engine support needs.</li>
   <li>32.41% documented</li>
 </ul>
 
-<h3 id="fixed-61">Fixed</h3>
+<h3 id="fixed-62">Fixed</h3>
 
 <ul>
   <li>
@@ -2187,7 +2204,7 @@ engine support needs.</li>
   </li>
 </ul>
 
-<h3 id="fixed-62">Fixed</h3>
+<h3 id="fixed-63">Fixed</h3>
 
 <ul>
   <li>
@@ -2209,7 +2226,7 @@ engine support needs.</li>
   <li>31.79% documented</li>
 </ul>
 
-<h3 id="fixed-63">Fixed</h3>
+<h3 id="fixed-64">Fixed</h3>
 
 <ul>
   <li>
@@ -2231,7 +2248,7 @@ engine support needs.</li>
   <li>31.79% documented</li>
 </ul>
 
-<h3 id="fixed-64">Fixed</h3>
+<h3 id="fixed-65">Fixed</h3>
 
 <ul>
   <li>Autostash managed template outputs while rebasing a template checkout.</li>
@@ -2248,7 +2265,7 @@ engine support needs.</li>
   <li>31.79% documented</li>
 </ul>
 
-<h3 id="fixed-65">Fixed</h3>
+<h3 id="fixed-66">Fixed</h3>
 
 <ul>
   <li>Allow template-managed local lockfiles and modular Gemfiles to continue a template run without autostashing.</li>
@@ -2265,7 +2282,7 @@ engine support needs.</li>
   <li>31.88% documented</li>
 </ul>
 
-<h3 id="fixed-66">Fixed</h3>
+<h3 id="fixed-67">Fixed</h3>
 
 <ul>
   <li>
@@ -2290,7 +2307,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-67">Fixed</h3>
+<h3 id="fixed-68">Fixed</h3>
 
 <ul>
   <li>
@@ -2312,7 +2329,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-68">Fixed</h3>
+<h3 id="fixed-69">Fixed</h3>
 
 <ul>
   <li>Keep changelog tooling out of nomono-only template bootstrap resolution.</li>
@@ -2329,7 +2346,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-69">Fixed</h3>
+<h3 id="fixed-70">Fixed</h3>
 
 <ul>
   <li>Run aggregate monorepo release members in isolated worktrees and serialize shared release finalization.</li>
@@ -2346,7 +2363,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-70">Fixed</h3>
+<h3 id="fixed-71">Fixed</h3>
 
 <ul>
   <li>Keep the configured family local dependency graph active throughout template bootstrap and preparation; release-only lockfile cleanup remains isolated to release commands.</li>
@@ -2363,7 +2380,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-71">Fixed</h3>
+<h3 id="fixed-72">Fixed</h3>
 
 <ul>
   <li>Keep declared sibling dependencies available while bootstrapping template bundles.</li>
@@ -2386,7 +2403,7 @@ engine support needs.</li>
   <li>Template member target branches concurrently in isolated Git worktrees, while retaining the primary checkout for its current branch.</li>
 </ul>
 
-<h3 id="fixed-72">Fixed</h3>
+<h3 id="fixed-73">Fixed</h3>
 
 <ul>
   <li>
@@ -2408,7 +2425,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-73">Fixed</h3>
+<h3 id="fixed-74">Fixed</h3>
 
 <ul>
   <li>Skip sibling-repository dependency-floor reconciliation for configured monorepo releases, which intentionally retain family path dependencies.</li>
@@ -2425,7 +2442,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-74">Fixed</h3>
+<h3 id="fixed-75">Fixed</h3>
 
 <ul>
   <li>Retry dependency floor lockfile refreshes only while a newly released family gem is unavailable from the registry.</li>
@@ -2459,7 +2476,7 @@ engine support needs.</li>
   <li>30.69% documented</li>
 </ul>
 
-<h3 id="fixed-75">Fixed</h3>
+<h3 id="fixed-76">Fixed</h3>
 
 <ul>
   <li>
@@ -2481,7 +2498,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-76">Fixed</h3>
+<h3 id="fixed-77">Fixed</h3>
 
 <ul>
   <li>Restrict monorepo aggregate GitHub Releases to the shared-version cohort, preserving independently versioned excluded members’ own releases.</li>
@@ -2498,7 +2515,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-77">Fixed</h3>
+<h3 id="fixed-78">Fixed</h3>
 
 <ul>
   <li>Merge configured and generated child release skip steps.</li>
@@ -2515,7 +2532,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-78">Fixed</h3>
+<h3 id="fixed-79">Fixed</h3>
 
 <ul>
   <li>Generate release resume hints only from explicit child release-step metadata.</li>
@@ -2532,7 +2549,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-79">Fixed</h3>
+<h3 id="fixed-80">Fixed</h3>
 
 <ul>
   <li>
@@ -2554,7 +2571,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-80">Fixed</h3>
+<h3 id="fixed-81">Fixed</h3>
 
 <ul>
   <li>Preserve explicitly enabled monorepo template dependency graphs while reconciling release lockfiles.</li>
@@ -2571,7 +2588,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-81">Fixed</h3>
+<h3 id="fixed-82">Fixed</h3>
 
 <ul>
   <li>
@@ -2593,7 +2610,7 @@ engine support needs.</li>
   <li>30.50% documented</li>
 </ul>
 
-<h3 id="fixed-82">Fixed</h3>
+<h3 id="fixed-83">Fixed</h3>
 
 <ul>
   <li>
@@ -2618,7 +2635,7 @@ engine support needs.</li>
   <li>30.32% documented</li>
 </ul>
 
-<h3 id="fixed-83">Fixed</h3>
+<h3 id="fixed-84">Fixed</h3>
 
 <ul>
   <li>Exclude the optional member changelog dependency when resetting locks for a shared root changelog family.</li>
@@ -2646,7 +2663,7 @@ engine support needs.</li>
   </li>
 </ul>
 
-<h3 id="fixed-84">Fixed</h3>
+<h3 id="fixed-85">Fixed</h3>
 
 <ul>
   <li>Emit member-scoped family release recovery commands from failed child release steps.</li>
@@ -2663,7 +2680,7 @@ engine support needs.</li>
   <li>30.03% documented</li>
 </ul>
 
-<h3 id="fixed-85">Fixed</h3>
+<h3 id="fixed-86">Fixed</h3>
 
 <ul>
   <li>Derive monorepo release lockfile path policy from family configuration and keep sibling tool paths opt-in.</li>
@@ -2680,7 +2697,7 @@ engine support needs.</li>
   <li>30.00% documented</li>
 </ul>
 
-<h3 id="fixed-86">Fixed</h3>
+<h3 id="fixed-87">Fixed</h3>
 
 <ul>
   <li>Create individual GitHub Releases for standalone gems using the default monorepo mode.</li>
@@ -2703,7 +2720,7 @@ engine support needs.</li>
   <li>Make temporary CI/Appraisal dependency-bundle validation opt-in with release.validate_ci_bundles or –validate-ci-bundles.</li>
 </ul>
 
-<h3 id="fixed-87">Fixed</h3>
+<h3 id="fixed-88">Fixed</h3>
 
 <ul>
   <li>
@@ -2766,7 +2783,7 @@ engine support needs.</li>
   </li>
 </ul>
 
-<h3 id="fixed-88">Fixed</h3>
+<h3 id="fixed-89">Fixed</h3>
 
 <ul>
   <li>
@@ -2811,7 +2828,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-89">Fixed</h3>
+<h3 id="fixed-90">Fixed</h3>
 
 <ul>
   <li>
@@ -2859,7 +2876,7 @@ engine support needs.</li>
   <li>29.78% documented</li>
 </ul>
 
-<h3 id="fixed-90">Fixed</h3>
+<h3 id="fixed-91">Fixed</h3>
 
 <ul>
   <li>
@@ -2898,7 +2915,7 @@ engine support needs.</li>
   <li>29.78% documented</li>
 </ul>
 
-<h3 id="fixed-91">Fixed</h3>
+<h3 id="fixed-92">Fixed</h3>
 
 <ul>
   <li>Release secret brokers now choose a compact repository-local Unix socket path when deep checkout paths exceed the platform socket limit.</li>
@@ -2915,7 +2932,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-92">Fixed</h3>
+<h3 id="fixed-93">Fixed</h3>
 
 <ul>
   <li>Family version bumps now apply shared targets only to shared-root members and independently bump local-changelog members when release state marks them pending.</li>
@@ -2932,7 +2949,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-93">Fixed</h3>
+<h3 id="fixed-94">Fixed</h3>
 
 <ul>
   <li>Do not prepare the shared family changelog when releasing an independent member with its own changelog.</li>
@@ -2949,7 +2966,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-94">Fixed</h3>
+<h3 id="fixed-95">Fixed</h3>
 
 <ul>
   <li>Family releases now reconcile already-published sibling dependency floors and remote lockfiles before resuming a selected release set.</li>
@@ -2966,7 +2983,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-95">Fixed</h3>
+<h3 id="fixed-96">Fixed</h3>
 
 <ul>
   <li>Report templating failures and pending members accurately instead of counting sync-only members as successfully templated.</li>
@@ -2983,7 +3000,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-96">Fixed</h3>
+<h3 id="fixed-97">Fixed</h3>
 
 <ul>
   <li>Template dependency preparation now invokes standalone kettle-jem before Bundler evaluates modular Gemfiles.</li>
@@ -3006,7 +3023,7 @@ engine support needs.</li>
   <li>Add –skip-changelog to release orchestration while retaining pre-release gates and specs.</li>
 </ul>
 
-<h3 id="fixed-97">Fixed</h3>
+<h3 id="fixed-98">Fixed</h3>
 
 <ul>
   <li>
@@ -3072,7 +3089,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-98">Fixed</h3>
+<h3 id="fixed-99">Fixed</h3>
 
 <ul>
   <li>Let kettle-release own release lockfile normalization to prevent competing Bundler platform rewrites during family releases.</li>
@@ -3089,7 +3106,7 @@ engine support needs.</li>
   <li>29.86% documented</li>
 </ul>
 
-<h3 id="fixed-99">Fixed</h3>
+<h3 id="fixed-100">Fixed</h3>
 
 <ul>
   <li>
@@ -3117,7 +3134,7 @@ engine support needs.</li>
   <li>29.72% documented</li>
 </ul>
 
-<h3 id="fixed-100">Fixed</h3>
+<h3 id="fixed-101">Fixed</h3>
 
 <ul>
   <li>Delegate configured release secrets to kettle-release so its native OTP retry can complete all remaining release steps.</li>
@@ -3134,7 +3151,7 @@ engine support needs.</li>
   <li>29.64% documented</li>
 </ul>
 
-<h3 id="fixed-101">Fixed</h3>
+<h3 id="fixed-102">Fixed</h3>
 
 <ul>
   <li>
@@ -3165,7 +3182,7 @@ engine support needs.</li>
   <li>Review deduplicated GitHub Actions metadata once per family, then run member pin updates in strict offline mode with configurable cache TTL.</li>
 </ul>
 
-<h3 id="fixed-102">Fixed</h3>
+<h3 id="fixed-103">Fixed</h3>
 
 <ul>
   <li>Buffer interactive release prompts across PTY reads so split RubyGems MFA prompts are answered and surfaced through the dedicated notification line.</li>
@@ -3182,7 +3199,7 @@ engine support needs.</li>
   <li>29.72% documented</li>
 </ul>
 
-<h3 id="fixed-103">Fixed</h3>
+<h3 id="fixed-104">Fixed</h3>
 
 <ul>
   <li>
@@ -3222,7 +3239,7 @@ engine support needs.</li>
   <li>Support wave-aware release environments that shrink local sibling paths as selected dependencies become available from the registry.</li>
 </ul>
 
-<h3 id="fixed-104">Fixed</h3>
+<h3 id="fixed-105">Fixed</h3>
 
 <ul>
   <li>
@@ -3244,7 +3261,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-105">Fixed</h3>
+<h3 id="fixed-106">Fixed</h3>
 
 <ul>
   <li>
@@ -3269,7 +3286,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-106">Fixed</h3>
+<h3 id="fixed-107">Fixed</h3>
 
 <ul>
   <li>
@@ -3291,7 +3308,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-107">Fixed</h3>
+<h3 id="fixed-108">Fixed</h3>
 
 <ul>
   <li>
@@ -3316,7 +3333,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-108">Fixed</h3>
+<h3 id="fixed-109">Fixed</h3>
 
 <ul>
   <li>
@@ -3341,7 +3358,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-109">Fixed</h3>
+<h3 id="fixed-110">Fixed</h3>
 
 <ul>
   <li>Monorepo member releases now monitor the shared root GitHub Actions workflow.</li>
@@ -3358,7 +3375,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-110">Fixed</h3>
+<h3 id="fixed-111">Fixed</h3>
 
 <ul>
   <li>Shared-root monorepo member releases no longer fail changelog coverage against aggregate root thresholds.</li>
@@ -3375,7 +3392,7 @@ engine support needs.</li>
   <li>29.81% documented</li>
 </ul>
 
-<h3 id="fixed-111">Fixed</h3>
+<h3 id="fixed-112">Fixed</h3>
 
 <ul>
   <li>Shared-changelog monorepos now release members with their own CHANGELOG.md independently.</li>
@@ -3392,7 +3409,7 @@ engine support needs.</li>
   <li>29.61% documented</li>
 </ul>
 
-<h3 id="fixed-112">Fixed</h3>
+<h3 id="fixed-113">Fixed</h3>
 
 <ul>
   <li>Show completed member counters at 1/1 when GitHub Actions pinning finishes.</li>
@@ -3409,7 +3426,7 @@ engine support needs.</li>
   <li>29.61% documented</li>
 </ul>
 
-<h3 id="fixed-113">Fixed</h3>
+<h3 id="fixed-114">Fixed</h3>
 
 <ul>
   <li>Stream GitHub Actions pinning progress per member through the family event tape.</li>
@@ -3426,7 +3443,7 @@ engine support needs.</li>
   <li>29.61% documented</li>
 </ul>
 
-<h3 id="fixed-114">Fixed</h3>
+<h3 id="fixed-115">Fixed</h3>
 
 <ul>
   <li>bupb now updates Appraisal.root.gemfile.lock and resets generated appraisal lockfiles through appraisal:reset</li>
@@ -3443,7 +3460,7 @@ engine support needs.</li>
   <li>29.61% documented</li>
 </ul>
 
-<h3 id="fixed-115">Fixed</h3>
+<h3 id="fixed-116">Fixed</h3>
 
 <ul>
   <li>
@@ -3476,7 +3493,7 @@ engine support needs.</li>
   </li>
 </ul>
 
-<h3 id="fixed-116">Fixed</h3>
+<h3 id="fixed-117">Fixed</h3>
 
 <ul>
   <li>
@@ -3537,7 +3554,7 @@ engine support needs.</li>
   <li>29.23% documented</li>
 </ul>
 
-<h3 id="fixed-117">Fixed</h3>
+<h3 id="fixed-118">Fixed</h3>
 
 <ul>
   <li>Keep release notifications above the live progress tape without allowing wide Unicode labels to wrap rows.</li>
@@ -3554,7 +3571,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="fixed-118">Fixed</h3>
+<h3 id="fixed-119">Fixed</h3>
 
 <ul>
   <li>Keep provider-backed OTP events inside the TTY progress renderer.</li>
@@ -3571,7 +3588,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="fixed-119">Fixed</h3>
+<h3 id="fixed-120">Fixed</h3>
 
 <ul>
   <li>
@@ -3596,7 +3613,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="fixed-120">Fixed</h3>
+<h3 id="fixed-121">Fixed</h3>
 
 <ul>
   <li>Install normalized release bundles before invoking kettle-release</li>
@@ -3613,7 +3630,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="fixed-121">Fixed</h3>
+<h3 id="fixed-122">Fixed</h3>
 
 <ul>
   <li>
@@ -3635,7 +3652,7 @@ engine support needs.</li>
   <li>29.31% documented</li>
 </ul>
 
-<h3 id="fixed-122">Fixed</h3>
+<h3 id="fixed-123">Fixed</h3>
 
 <ul>
   <li>
@@ -3675,7 +3692,7 @@ engine support needs.</li>
   <li>Budget kettle-jem template workers across concurrent family members.</li>
 </ul>
 
-<h3 id="fixed-123">Fixed</h3>
+<h3 id="fixed-124">Fixed</h3>
 
 <ul>
   <li>
@@ -3743,7 +3760,7 @@ use ClickGems instead of BestGems.</p>
   </li>
 </ul>
 
-<h3 id="fixed-124">Fixed</h3>
+<h3 id="fixed-125">Fixed</h3>
 
 <ul>
   <li>
@@ -3791,7 +3808,7 @@ matching Galtzo-hosted asset exists.</p>
   </li>
 </ul>
 
-<h3 id="fixed-125">Fixed</h3>
+<h3 id="fixed-126">Fixed</h3>
 
 <ul>
   <li>
@@ -3828,7 +3845,7 @@ matching Galtzo-hosted asset exists.</p>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="fixed-126">Fixed</h3>
+<h3 id="fixed-127">Fixed</h3>
 
 <ul>
   <li>Legacy Bundler recovery preserves shell operators in configured compound lockfile commands while removing an unsupported <code>--add-checksums</code> flag.</li>
@@ -3845,7 +3862,7 @@ matching Galtzo-hosted asset exists.</p>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="fixed-127">Fixed</h3>
+<h3 id="fixed-128">Fixed</h3>
 
 <ul>
   <li>Legacy Bundler recovery now retries template lock normalization without<br>
@@ -3885,7 +3902,7 @@ local destination changes protected by the template-only checksum policy.</li>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="fixed-128">Fixed</h3>
+<h3 id="fixed-129">Fixed</h3>
 
 <ul>
   <li>Template branch-target workflows now recover a sole locally sourced<br>
@@ -3906,7 +3923,7 @@ once when the active Bundler rejects <code>--add-checksums</code>.</li>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="fixed-129">Fixed</h3>
+<h3 id="fixed-130">Fixed</h3>
 
 <ul>
   <li>Configured per-member branch-target workflows now preserve the parent<br>
@@ -3925,7 +3942,7 @@ beneath the target member checkout.</li>
   <li>28.88% documented</li>
 </ul>
 
-<h3 id="fixed-130">Fixed</h3>
+<h3 id="fixed-131">Fixed</h3>
 
 <ul>
   <li>Family-owned release OTP lookups now render as structured secret-provider<br>
@@ -3993,7 +4010,7 @@ counts, so CI monitoring no longer appears stuck while waiting for workflows.</l
 of printing separate start and finish lines for each successful phase.</li>
 </ul>
 
-<h3 id="fixed-131">Fixed</h3>
+<h3 id="fixed-132">Fixed</h3>
 
 <ul>
   <li>
@@ -4019,7 +4036,7 @@ still block release parity failures.</p>
   <li>28.84% documented</li>
 </ul>
 
-<h3 id="fixed-132">Fixed</h3>
+<h3 id="fixed-133">Fixed</h3>
 
 <ul>
   <li>
@@ -4108,7 +4125,7 @@ workflows that install through setup-ruby-flash.</p>
   <li>27.83% documented</li>
 </ul>
 
-<h3 id="fixed-133">Fixed</h3>
+<h3 id="fixed-134">Fixed</h3>
 
 <ul>
   <li>
@@ -4162,7 +4179,7 @@ before slower checks can consume operator attention.</li>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-134">Fixed</h3>
+<h3 id="fixed-135">Fixed</h3>
 
 <ul>
   <li>Shared-root changelog release phases now collect coverage from the family root<br>
@@ -4181,7 +4198,7 @@ bundle, preserving aggregate monorepo coverage stats while keeping<br>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-135">Fixed</h3>
+<h3 id="fixed-136">Fixed</h3>
 
 <ul>
   <li>Shared-root changelog release phases now run <code>kettle-changelog</code> inside the<br>
@@ -4200,7 +4217,7 @@ root changelog path explicitly.</li>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-136">Fixed</h3>
+<h3 id="fixed-137">Fixed</h3>
 
 <ul>
   <li>Monorepo <code>kettle-family template</code> now runs local <code>kettle-jem</code> through its<br>
@@ -4230,7 +4247,7 @@ whose sibling gems live under a subdirectory such as <code>gems/</code>.</li>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-137">Fixed</h3>
+<h3 id="fixed-138">Fixed</h3>
 
 <ul>
   <li>
@@ -4262,7 +4279,7 @@ release-style bundle refreshes.</li>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-138">Fixed</h3>
+<h3 id="fixed-139">Fixed</h3>
 
 <ul>
   <li>
@@ -4291,7 +4308,7 @@ even when the gemspec is loaded from another working directory.</p>
 
 <h3 id="added-36">Added</h3>
 
-<h3 id="fixed-139">Fixed</h3>
+<h3 id="fixed-140">Fixed</h3>
 
 <ul>
   <li>
@@ -4323,7 +4340,7 @@ cover both <code>version.rb</code> and <code>version_gem.rb</code>.</li>
   <li>28.01% documented</li>
 </ul>
 
-<h3 id="fixed-140">Fixed</h3>
+<h3 id="fixed-141">Fixed</h3>
 
 <ul>
   <li>
@@ -4352,7 +4369,7 @@ preparation when a member has no <code>Gemfile.lock</code>, instead of running a
   <li>28.10% documented</li>
 </ul>
 
-<h3 id="fixed-141">Fixed</h3>
+<h3 id="fixed-142">Fixed</h3>
 
 <ul>
   <li>
@@ -4374,7 +4391,7 @@ dumped raw into the final text report.</li>
   <li>28.10% documented</li>
 </ul>
 
-<h3 id="fixed-142">Fixed</h3>
+<h3 id="fixed-143">Fixed</h3>
 
 <ul>
   <li>
@@ -4463,7 +4480,7 @@ setup-ruby-flash planning and can prepare appraisal-only jobs without<br>
 installing the main Gemfile bundle.</li>
 </ul>
 
-<h3 id="fixed-143">Fixed</h3>
+<h3 id="fixed-144">Fixed</h3>
 
 <ul>
   <li>
@@ -4535,7 +4552,7 @@ or incompatible with the project’s runtime Ruby floor.</p>
   </li>
 </ul>
 
-<h3 id="fixed-144">Fixed</h3>
+<h3 id="fixed-145">Fixed</h3>
 
 <ul>
   <li>Monorepo templating now passes a shared Git operation lock to <code>kettle-jem</code>,<br>
@@ -4573,7 +4590,7 @@ column next to the local, changelog, and RubyGems version columns.</li>
   <li>28.26% documented</li>
 </ul>
 
-<h3 id="fixed-145">Fixed</h3>
+<h3 id="fixed-146">Fixed</h3>
 
 <ul>
   <li>Release and template orchestration now consume NDJSON event lines even when<br>
@@ -4597,7 +4614,7 @@ gitmoji grapheme accepted by generated commit hooks.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-146">Fixed</h3>
+<h3 id="fixed-147">Fixed</h3>
 
 <ul>
   <li>Release summaries now count only members that reached a release terminal<br>
@@ -4638,7 +4655,7 @@ maps release NDJSON events into the family progress display.</li>
   <li>kettle-jem-template-initial - Initial templating by kettle-jem.</li>
 </ul>
 
-<h3 id="fixed-147">Fixed</h3>
+<h3 id="fixed-148">Fixed</h3>
 
 <ul>
   <li>Failed release command reports now summarize release NDJSON diagnostics and<br>
@@ -4656,7 +4673,7 @@ final status instead of dumping the raw event stream into the human report.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-148">Fixed</h3>
+<h3 id="fixed-149">Fixed</h3>
 
 <ul>
   <li>Dependency floor propagation after a sibling release now retries<br>
@@ -4676,7 +4693,7 @@ checksums.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-149">Fixed</h3>
+<h3 id="fixed-150">Fixed</h3>
 
 <ul>
   <li>No-config single-member templating no longer injects a synthetic family-local<br>
@@ -4696,7 +4713,7 @@ while parallel workers report events out of order.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-150">Fixed</h3>
+<h3 id="fixed-151">Fixed</h3>
 
 <ul>
   <li>Release workflows now automatically normalize <code>Gemfile.lock</code> before readiness<br>
@@ -4717,7 +4734,7 @@ when a selected member lockfile contains local path remotes.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-151">Fixed</h3>
+<h3 id="fixed-152">Fixed</h3>
 
 <ul>
   <li>
@@ -4765,7 +4782,7 @@ as a fixed-width sliding event tape instead of dots or raw event dumps.</li>
   <li>29.23% documented</li>
 </ul>
 
-<h3 id="fixed-152">Fixed</h3>
+<h3 id="fixed-153">Fixed</h3>
 
 <ul>
   <li>Monorepo templating now passes a shared <code>kettle-jem</code> git commit lock so<br>
@@ -4783,7 +4800,7 @@ parallel member templating no longer races while updating <code>HEAD</code>.</li
   <li>29.23% documented</li>
 </ul>
 
-<h3 id="fixed-153">Fixed</h3>
+<h3 id="fixed-154">Fixed</h3>
 
 <ul>
   <li>Family releases now retry <code>bundle update</code> for dependent members after<br>
@@ -4809,7 +4826,7 @@ changelogs when present and retaining branch-stack release-state output.</li>
   <li>28.68% documented</li>
 </ul>
 
-<h3 id="fixed-154">Fixed</h3>
+<h3 id="fixed-155">Fixed</h3>
 
 <ul>
   <li>
@@ -4837,7 +4854,7 @@ release tag, allowing later pending members to continue.</li>
 truncate checkout branch names to 10 characters.</li>
 </ul>
 
-<h3 id="fixed-155">Fixed</h3>
+<h3 id="fixed-156">Fixed</h3>
 
 <ul>
   <li>
@@ -4894,7 +4911,7 @@ omit JRuby and TruffleRuby jobs when project config declares MRI-only engines.</
 now include a RubyForum help badge.</li>
 </ul>
 
-<h3 id="fixed-156">Fixed</h3>
+<h3 id="fixed-157">Fixed</h3>
 
 <ul>
   <li>Default member discovery now excludes benchmark fixture gemspecs so benchmark<br>
@@ -4952,7 +4969,7 @@ diagnostic, and summary events as member-prefixed progress lines.</li>
 <code>kettle-family bump-version</code> is now deprecated in favor of <code>kettle-family bump</code>.</li>
 </ul>
 
-<h3 id="fixed-157">Fixed</h3>
+<h3 id="fixed-158">Fixed</h3>
 
 <ul>
   <li>The templating prepare phase now disables only the implicit family local path<br>
@@ -5007,7 +5024,7 @@ the next <code>kettle-jem</code> release depends on unreleased <code>kettle-fami
 repository-only files by default to reduce downstream distro packaging churn.</li>
 </ul>
 
-<h3 id="fixed-158">Fixed</h3>
+<h3 id="fixed-159">Fixed</h3>
 
 <ul>
   <li>Root-mode family changelog release commands now pass the configured family<br>
@@ -5033,7 +5050,7 @@ forwarding them to shell-backed <code>kettle-release</code> commands.</li>
   <li>29.29% documented</li>
 </ul>
 
-<h3 id="fixed-159">Fixed</h3>
+<h3 id="fixed-160">Fixed</h3>
 
 <ul>
   <li>Family release now waits for just-published prerequisite family gems to appear<br>
@@ -5052,7 +5069,7 @@ and release steps.</li>
   <li>29.54% documented</li>
 </ul>
 
-<h3 id="fixed-160">Fixed</h3>
+<h3 id="fixed-161">Fixed</h3>
 
 <ul>
   <li>Command runner child processes now use a per-child unbundled environment<br>
@@ -5130,7 +5147,7 @@ member release by default, with <code>--no-auto-floors</code> and<br>
   <li>29.82% documented</li>
 </ul>
 
-<h3 id="fixed-161">Fixed</h3>
+<h3 id="fixed-162">Fixed</h3>
 
 <ul>
   <li>Root-configured member branch target commands now rediscover the checked-out<br>
@@ -5149,7 +5166,7 @@ being bumped to the current branch’s version.</li>
   <li>29.82% documented</li>
 </ul>
 
-<h3 id="fixed-162">Fixed</h3>
+<h3 id="fixed-163">Fixed</h3>
 
 <ul>
   <li>Branch-target workflows now fail before doing member work when a dirty<br>
@@ -5192,7 +5209,7 @@ version bump engine directly.</li>
   <li>Runtime dependency <code>kettle-dev</code> now requires 2.3.0 or newer.</li>
 </ul>
 
-<h3 id="fixed-163">Fixed</h3>
+<h3 id="fixed-164">Fixed</h3>
 
 <ul>
   <li>
@@ -5227,7 +5244,7 @@ available, selecting all members except the comma-separated exclusions.</li>
 <code>command_kit</code>, keeping naked help focused on global options.</li>
 </ul>
 
-<h3 id="fixed-164">Fixed</h3>
+<h3 id="fixed-165">Fixed</h3>
 
 <ul>
   <li>
@@ -5262,7 +5279,7 @@ TruffleRuby to avoid a TruffleRuby 24.2 internal <code>ENV.replace</code> crash 
 preserving command arguments after <code>--</code> and committing member changes by default.</li>
 </ul>
 
-<h3 id="fixed-165">Fixed</h3>
+<h3 id="fixed-166">Fixed</h3>
 
 <ul>
   <li>Package configured license files in gem release file lists.</li>
@@ -5313,7 +5330,7 @@ workflows.</li>
 dependency-safe release groups are visible.</li>
 </ul>
 
-<h3 id="fixed-166">Fixed</h3>
+<h3 id="fixed-167">Fixed</h3>
 
 <ul>
   <li>Parallel <code>kettle-family release</code> waves now stop assigning queued releases as<br>
@@ -5358,7 +5375,7 @@ targeted <code>bundle update GEM</code>, and <code>kettle-family bupb</code> for
 <code>bundle update --bundler</code>.</li>
 </ul>
 
-<h3 id="fixed-167">Fixed</h3>
+<h3 id="fixed-168">Fixed</h3>
 
 <ul>
   <li>
@@ -5396,7 +5413,7 @@ through to <code>kettle-release</code> commands for recovery releases.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="fixed-168">Fixed</h3>
+<h3 id="fixed-169">Fixed</h3>
 
 <ul>
   <li>
@@ -5415,7 +5432,7 @@ assignments so quiet release commands run correctly through <code>mise exec</cod
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="fixed-169">Fixed</h3>
+<h3 id="fixed-170">Fixed</h3>
 
 <ul>
   <li>
@@ -5436,7 +5453,7 @@ environment variables whose presence enables resolver/debug output.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="fixed-170">Fixed</h3>
+<h3 id="fixed-171">Fixed</h3>
 
 <ul>
   <li>
@@ -5455,7 +5472,7 @@ overrides to release commands and release lockfile normalization.</li>
   <li>38.60% documented</li>
 </ul>
 
-<h3 id="fixed-171">Fixed</h3>
+<h3 id="fixed-172">Fixed</h3>
 
 <ul>
   <li>
@@ -5485,7 +5502,7 @@ member release commands unless <code>--debug</code> is enabled.</li>
 <code>TREE_SITTER_LANGUAGE_PACK_DEV</code>.</li>
 </ul>
 
-<h3 id="fixed-172">Fixed</h3>
+<h3 id="fixed-173">Fixed</h3>
 
 <ul>
   <li>Release failure reports now suggest rerunning the full executed release command,<br>
@@ -5528,7 +5545,7 @@ noisy Bundler/debug environment by default, overriding inherited debug<br>
 variables unless <code>--debug</code> is passed.</li>
 </ul>
 
-<h3 id="fixed-173">Fixed</h3>
+<h3 id="fixed-174">Fixed</h3>
 
 <ul>
   <li>Parallel release MFA coordination now shares an entered OTP only with prompts<br>
@@ -5548,7 +5565,7 @@ RubyGems OTP prompts.</li>
   <li>39.63% documented</li>
 </ul>
 
-<h3 id="fixed-174">Fixed</h3>
+<h3 id="fixed-175">Fixed</h3>
 
 <ul>
   <li>Interactive release commands now leave RubyGems MFA/OTP prompts for the user<br>
@@ -5576,7 +5593,7 @@ avoiding encoding crashes when a release command fails after PTY output.</li>
 whether interactive confirmation prompts are answered automatically.</li>
 </ul>
 
-<h3 id="fixed-175">Fixed</h3>
+<h3 id="fixed-176">Fixed</h3>
 
 <ul>
   <li>Interactive release commands now answer <code>[y/N]</code> confirmation prompts before<br>
@@ -5613,7 +5630,7 @@ member from each member’s current version.</li>
 version so local runs show which executable is active.</li>
 </ul>
 
-<h3 id="fixed-176">Fixed</h3>
+<h3 id="fixed-177">Fixed</h3>
 
 <ul>
   <li>Branch-stack commands now allow <code>main</code> as a configured branch target for<br>
@@ -5654,7 +5671,7 @@ branch.</li>
   <li>40.40% documented</li>
 </ul>
 
-<h3 id="fixed-177">Fixed</h3>
+<h3 id="fixed-178">Fixed</h3>
 
 <ul>
   <li>Release reports now label plain <code>release</code> as build-only mode and<br>
@@ -5681,7 +5698,7 @@ resulting lockfile changes.</li>
   <li>40.14% documented</li>
 </ul>
 
-<h3 id="fixed-178">Fixed</h3>
+<h3 id="fixed-179">Fixed</h3>
 
 <ul>
   <li>Workflow commands now honor member-local <code>.kettle-family.yml</code> release target<br>
@@ -5700,7 +5717,7 @@ those member-local branch targets.</li>
   <li>39.73% documented</li>
 </ul>
 
-<h3 id="fixed-179">Fixed</h3>
+<h3 id="fixed-180">Fixed</h3>
 
 <ul>
   <li>Member workflow commands now run with the parent Bundler environment removed,<br>
@@ -5722,7 +5739,7 @@ overrides.</li>
   <li>39.73% documented</li>
 </ul>
 
-<h3 id="fixed-180">Fixed</h3>
+<h3 id="fixed-181">Fixed</h3>
 
 <ul>
   <li>
@@ -5763,7 +5780,7 @@ branch.</p>
   <li>Retemplated project metadata and CI/development automation with <code>kettle-jem</code> v7.0.0.</li>
 </ul>
 
-<h3 id="fixed-181">Fixed</h3>
+<h3 id="fixed-182">Fixed</h3>
 
 <ul>
   <li>Corrected OpenCollective funding metadata to use the <code>kettle-dev</code> collective.</li>
@@ -5852,7 +5869,7 @@ environment overrides, and an optional family changelog release phase for<br>
 monorepo gem families whose members share root release metadata.</li>
 </ul>
 
-<h3 id="fixed-182">Fixed</h3>
+<h3 id="fixed-183">Fixed</h3>
 
 <ul>
   <li>Fixed the Ruby 3.2 CI appraisal so root changelog release-state checks have<br>
@@ -5886,7 +5903,7 @@ toolchain instead of depending on <code>kettle-dev</code> as a published runtime
 dependency.</li>
 </ul>
 
-<h3 id="fixed-183">Fixed</h3>
+<h3 id="fixed-184">Fixed</h3>
 
 <ul>
   <li>Fixed release-state checks to use the active <code>kettle-dev</code> API instead of each<br>
@@ -5939,7 +5956,7 @@ family members using <code>kettle-changelog --release-state --json</code>.</li>
   <li>Retemplated generated project files with <code>kettle-dev</code> &gt;= 2.2.7.</li>
 </ul>
 
-<h3 id="fixed-184">Fixed</h3>
+<h3 id="fixed-185">Fixed</h3>
 
 <ul>
   <li>Member discovery now filters configured excludes and git-ignored paths before<br>
@@ -5974,7 +5991,7 @@ loading gemspecs, avoiding fixture load failures in family roots.</li>
   <li>Added explicit runtime dependency wiring for extracted stdlib gems used by the CLI.</li>
 </ul>
 
-<h3 id="fixed-185">Fixed</h3>
+<h3 id="fixed-186">Fixed</h3>
 
 <ul>
   <li>Updated generated project metadata links to use the migrated <code>kettle-dev</code><br>

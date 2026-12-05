@@ -222,7 +222,7 @@
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#finish_member-instance_method" title="#finish_member (instance method)">#<strong>finish_member</strong>(member, success:, status:, key: member.name, label: member.name, secondary: nil, events: nil)  &#x21d2; Object </a>
+      <a href="#finish_member-instance_method" title="#finish_member (instance method)">#<strong>finish_member</strong>(member, success:, status:, key: member.name, label: member.name, count: nil, secondary: nil, events: nil)  &#x21d2; Object </a>
     
 
     
@@ -650,20 +650,20 @@ redraw block instead of making the terminal cursor its first row.</p>
       <pre class="lines">
 
 
-173
-174
-175
-176
 177
 178
 179
 180
 181
 182
-183</pre>
+183
+184
+185
+186
+187</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 173</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 177</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_finish'>finish</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@enabled</span>
@@ -684,7 +684,7 @@ redraw block instead of making the terminal cursor its first row.</p>
       <div class="method_details ">
   <h3 class="signature " id="finish_member-instance_method">
   
-    #<strong>finish_member</strong>(member, success:, status:, key: member.name, label: member.name, secondary: nil, events: nil)  &#x21d2; <tt>Object</tt> 
+    #<strong>finish_member</strong>(member, success:, status:, key: member.name, label: member.name, count: nil, secondary: nil, events: nil)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -716,12 +716,16 @@ redraw block instead of making the terminal cursor its first row.</p>
 155
 156
 157
-158</pre>
+158
+159
+160
+161
+162</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 138</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_finish_member'>finish_member</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='label'>success:</span><span class='comma'>,</span> <span class='label'>status:</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>secondary:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>events:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_finish_member'>finish_member</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='label'>success:</span><span class='comma'>,</span> <span class='label'>status:</span><span class='comma'>,</span> <span class='label'>key:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>label:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='label'>count:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>secondary:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>events:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@enabled</span>
 
   <span class='id identifier rubyid_synchronize'>synchronize</span> <span class='kw'>do</span>
@@ -732,8 +736,12 @@ redraw block instead of making the terminal cursor its first row.</p>
       <span class='ivar'>@member_secondary</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_secondary'>secondary</span>
     <span class='kw'>end</span>
     <span class='ivar'>@member_events</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_events'>events</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span> <span class='kw'>unless</span> <span class='id identifier rubyid_events'>events</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
-    <span class='id identifier rubyid_total'>total</span> <span class='op'>=</span> <span class='ivar'>@member_totals</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span>
-    <span class='ivar'>@member_counts</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_total'>total</span> <span class='kw'>if</span> <span class='id identifier rubyid_total'>total</span><span class='period'>.</span><span class='id identifier rubyid_positive?'>positive?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_events'>events</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_count'>count</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+      <span class='id identifier rubyid_total'>total</span> <span class='op'>=</span> <span class='ivar'>@member_totals</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span>
+      <span class='ivar'>@member_counts</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_total'>total</span> <span class='kw'>if</span> <span class='id identifier rubyid_total'>total</span><span class='period'>.</span><span class='id identifier rubyid_positive?'>positive?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_events'>events</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span>
+    <span class='kw'>else</span>
+      <span class='ivar'>@member_counts</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_count'>count</span><span class='period'>.</span><span class='id identifier rubyid_to_i'>to_i</span>
+    <span class='kw'>end</span>
     <span class='ivar'>@member_finished_elapsed</span><span class='lbracket'>[</span><span class='id identifier rubyid_key'>key</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_elapsed_seconds_by_name'>elapsed_seconds_by_name</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='rparen'>)</span>
     <span class='kw'>if</span> <span class='ivar'>@tty</span>
       <span class='id identifier rubyid_render'>render</span><span class='lparen'>(</span><span class='id identifier rubyid_key'>key</span><span class='comma'>,</span> <span class='label'>status:</span> <span class='id identifier rubyid_status'>status</span><span class='rparen'>)</span>
@@ -762,10 +770,6 @@ redraw block instead of making the terminal cursor its first row.</p>
       <pre class="lines">
 
 
-198
-199
-200
-201
 202
 203
 204
@@ -773,10 +777,14 @@ redraw block instead of making the terminal cursor its first row.</p>
 206
 207
 208
-209</pre>
+209
+210
+211
+212
+213</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 198</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 202</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_notification'>notification</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@enabled</span>
@@ -978,18 +986,18 @@ redraw block instead of making the terminal cursor its first row.</p>
       <pre class="lines">
 
 
-160
-161
-162
-163
 164
 165
 166
 167
-168</pre>
+168
+169
+170
+171
+172</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 160</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 164</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_stop'>stop</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@enabled</span>
@@ -1020,17 +1028,17 @@ redraw block instead of making the terminal cursor its first row.</p>
       <pre class="lines">
 
 
-189
-190
-191
-192
 193
 194
 195
-196</pre>
+196
+197
+198
+199
+200</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 189</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 193</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_summary'>summary</span><span class='lparen'>(</span><span class='id identifier rubyid_message'>message</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>unless</span> <span class='ivar'>@enabled</span>
@@ -1083,12 +1091,12 @@ redraw block instead of making the terminal cursor its first row.</p>
       <pre class="lines">
 
 
-185
-186
-187</pre>
+189
+190
+191</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 185</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow_progress.rb', line 189</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_tty?'>tty?</span>
   <span class='ivar'>@tty</span>
