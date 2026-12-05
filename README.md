@@ -532,7 +532,7 @@ the [GitHub CLI](https://cli.github.com/) (`gh`). **`gh` must be installed and
 authenticated** (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`,
 `iss`, and `sec` commands need it too. Repository access covers pull requests and
 issues; reading Dependabot alerts needs a token that can see them (for example
-the `repo` scope, or `security_events` for a fine-grained token). Without `gh`,
+a classic token's `repo` scope, or the "Dependabot alerts: read" permission on a fine-grained token). Without `gh`,
 auth, or access a count shows `?` — never `-`, which means zero — and the run
 continues. A column is hidden when every count is zero. Skip the lookups with
 `--no-prs`, `--no-iss`, and `--no-sec`. Only GitHub-hosted remotes are queried;
