@@ -180,19 +180,14 @@ RSpec.describe Kettle::Family::Report do
     expect(plain).not_to include("T(")
     header = plain.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
     expect(header.split).to eq(%w[gem br V.rb ch rel GH git state CI])
-    expect(plain.lines.find { |line| line.strip.start_with?("synced ") }.split).to eq(%w[synced - 2.0.3 ← ← ← - - P])
-    expect(plain.lines.find { |line| line.strip.start_with?("bumped ") }.split).to eq(%w[bumped feat/ci-sl 4.0.3 4.0.2 ← ← ^3 * unrel R])
-    expect(plain.lines.find { |line| line.strip.start_with?("prepared ") }.split).to eq(%w[prepared - 1.2.4 ← 1.2.3 ← ^1 prep+ F])
-    expect(plain.lines.find { |line| line.strip.start_with?("unreleased-gem ") }.split).to eq(%w[unreleased-gem - 0.1.0 none unknown missing ^1 ! bump U])
-    expect(plain.lines.find { |line| line.strip.start_with?("errored ") }.split).to eq(%w[errored - 0.2.0 ← ← error - pend ?])
+    expect(plain.lines.find { |line| line.strip.start_with?("synced ") }.split).to eq(%w[synced - 2.0.3 ← ← ← - - ✅])
+    expect(plain.lines.find { |line| line.strip.start_with?("bumped ") }.split).to eq(%w[bumped feat/ci-sl 4.0.3 4.0.2 ← ← ^3 * unrel ⏳])
+    expect(plain.lines.find { |line| line.strip.start_with?("prepared ") }.split).to eq(%w[prepared - 1.2.4 ← 1.2.3 ← ^1 prep+ ❌])
+    expect(plain.lines.find { |line| line.strip.start_with?("unreleased-gem ") }.split).to eq(%w[unreleased-gem - 0.1.0 none unknown missing ^1 ! bump 🔼])
+    expect(plain.lines.find { |line| line.strip.start_with?("errored ") }.split).to eq(%w[errored - 0.2.0 ← ← error - pend ❓])
 
     colored = report.to_text(color: true)
     expect(colored).to include("\e[2m←\e[0m")
-    expect(colored).to include("\e[32mP\e[0m")
-    expect(colored).to include("\e[33mR\e[0m")
-    expect(colored).to include("\e[1;31mF\e[0m")
-    expect(colored).to include("\e[36mU\e[0m")
-    expect(colored).to include("\e[35m?\e[0m")
     expect(colored).to include("\e[31mmissing\e[0m")
     expect(colored).to include("\e[32mprep+\e[0m")
     expect(colored).to include("\e[33mbump\e[0m")
@@ -349,11 +344,11 @@ RSpec.describe Kettle::Family::Report do
     text = report.to_text
     header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
     expect(header.split).to eq(%w[gem V.rb ch rel GH git state CI])
-    expect(text).to include("CI: GitHub Actions snapshot (P pass, R run, F fail, U unpushed, ? error, - n/a)")
-    expect(text.lines.find { |line| line.strip.start_with?("pass-gem ") }.split.last).to eq("P")
-    expect(text.lines.find { |line| line.strip.start_with?("run-gem ") }.split.last).to eq("R")
-    expect(text.lines.find { |line| line.strip.start_with?("fail-gem ") }.split.last).to eq("F")
-    expect(text.lines.find { |line| line.strip.start_with?("unpushed-gem ") }.split.last).to eq("U")
+    expect(text).to include("CI: GitHub Actions snapshot (✅ pass, ⏳ run, ❌ fail, 🔼 unpushed, ❓ error, - n/a)")
+    expect(text.lines.find { |line| line.strip.start_with?("pass-gem ") }.split.last).to eq("✅")
+    expect(text.lines.find { |line| line.strip.start_with?("run-gem ") }.split.last).to eq("⏳")
+    expect(text.lines.find { |line| line.strip.start_with?("fail-gem ") }.split.last).to eq("❌")
+    expect(text.lines.find { |line| line.strip.start_with?("unpushed-gem ") }.split.last).to eq("🔼")
     expect(text.lines.find { |line| line.strip.start_with?("na-gem ") }.split.last).to eq("-")
   end
 

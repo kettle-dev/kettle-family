@@ -54,6 +54,16 @@ module Kettle
         cyan: "\e[36m"
       }.freeze
 
+      CI_STATE_GLYPHS = {
+        "P" => "✅",
+        "R" => "⏳",
+        "F" => "❌",
+        "U" => "🔼",
+        "?" => "❓",
+        "-" => "-"
+      }.freeze
+
+      WIDE_GLYPHS = "🔴✅⏳❌🔼❓"
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
       SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
@@ -748,7 +758,7 @@ module Kettle
         lines << "    T(n): filter-aware kettle-jem transfer changelog lag (missing/applicable, xN excluded-present; - up to date)" if has_transfer
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
-        lines << "    CI: GitHub Actions snapshot (P pass, R run, F fail, U unpushed, ? error, - n/a)" if has_ci
+        lines << "    CI: GitHub Actions snapshot (✅ pass, ⏳ run, ❌ fail, 🔼 unpushed, ❓ error, - n/a)" if has_ci
 
         rows = [columns.map(&:last)]
         shared_rows = {}
@@ -886,7 +896,9 @@ module Kettle
 
       def release_state_ci(state)
         value = state.fetch("ci_state", nil).to_s
-        value.empty? ? "-" : value
+        return "-" if value.empty?
+
+        CI_STATE_GLYPHS.fetch(value, value)
       end
 
       def release_state_transfer_changelog_header
@@ -1021,7 +1033,7 @@ module Kettle
 
       def display_width(text)
         str = text.to_s
-        str.length + str.count("🔴")
+        str.length + str.count(WIDE_GLYPHS)
       end
 
       def format_release_state_table(rows, col_keys)
@@ -1076,14 +1088,6 @@ module Kettle
           when "prep", "prep+" then :green
           when "unrel" then :cyan
           when "bump", "pend" then :yellow
-          end
-        when :ci
-          case value
-          when "P" then :green
-          when "R" then :yellow
-          when "F" then :bold_red
-          when "U" then :cyan
-          when "?" then :magenta
           end
         end
       end

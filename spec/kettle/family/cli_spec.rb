@@ -426,7 +426,7 @@ RSpec.describe Kettle::Family::CLI do
     expect(status).to eq(0)
     expect(queried_members).to eq(["alpha"])
     expect(out.string).to include("CI: GitHub Actions snapshot")
-    expect(out.string.lines.find { |line| line.strip.start_with?("alpha ") }.split.last).to eq("P")
+    expect(out.string.lines.find { |line| line.strip.start_with?("alpha ") }.split.last).to eq("✅")
 
     expect(Kettle::Family::CiMonitor).not_to receive(:new)
     no_ci_out = StringIO.new
