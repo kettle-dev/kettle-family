@@ -91,8 +91,7 @@ RSpec.describe Kettle::Family::ForumActivity do
       next [404, ""] if url.include?("/tag/typo.json")
       next [200, "{}"] if url.include?("/tag/real.json")
 
-      tag = URI.decode_www_form(URI(url).query).to_h.fetch("q")[/tag:(\S+)/, 1]
-      [200, {"topic_list" => {"topics" => (tag == "real") ? [] : []}}.to_json]
+      [200, {"topic_list" => {"topics" => []}}.to_json]
     end
     events = []
 
