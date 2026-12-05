@@ -10,7 +10,7 @@ GIT
 PATH
   remote: .
   specs:
-    kettle-family (1.3.66)
+    kettle-family (1.3.67)
       ast-crispr (>= 7.1.11, < 9)
       ast-crispr-ruby-prism (>= 7.1.10, < 9)
       ast-crispr-toml (>= 7.1.11, < 9)
@@ -295,7 +295,7 @@ GEM
       racc (~> 1.4)
     nokogiri (1.19.7-x86_64-linux-musl)
       racc (~> 1.4)
-    nomono (1.1.22)
+    nomono (1.1.23)
       version_gem (~> 1.1, >= 1.1.17)
     openssl (4.0.2)
     ostruct (0.6.3)
@@ -643,7 +643,7 @@ DEPENDENCIES
   kramdown (~> 2.6, >= 2.6.1)
   kramdown-parser-gfm (~> 1.1)
   mutex_m (~> 0.2)
-  nomono (~> 1.1, >= 1.1.22)
+  nomono (~> 1.1, >= 1.1.23)
   ostruct (~> 0.6, >= 0.6.1)
   rake (~> 13.0)
   rbs (>= 4.2.0)
@@ -730,7 +730,7 @@ CHECKSUMS
   kettle-changelog (1.0.26) sha256=f34158aa0c961ddd848dca5ce7992f2abd92fbfd0ff47016774eb116a8b9e624
   kettle-deps-floor (0.1.6) sha256=534e95b6103fdf6ed4791295c0e198b7575828cdedfb7ce420609b12d0629216
   kettle-dev (3.1.41) sha256=7a9bc2622ce8c5cb84980cdc2541f0b62e7aa76f492eca2ba6d15b06c58fa4e4
-  kettle-family (1.3.66)
+  kettle-family (1.3.67)
   kettle-gha-pins (0.3.23) sha256=7892988278cc73ee8a9c37519b83f58602dc6ac5aaa6afb46006cd79278c9773
   kettle-jem (8.0.0) sha256=991027668560928e72a42d2c7fb8730dbbeeb122c95b54507acae90d483747b8
   kettle-ndjson (0.1.27) sha256=9cdd920064877e19e976e86e9331d050173c6a476b38c31d86cb6b39b95da0a5
@@ -758,7 +758,7 @@ CHECKSUMS
   nokogiri (1.19.7-x86_64-darwin) sha256=508e81e8c5f84aaa240dce981bf1c43faae60808726f0ce7024ee92effc5cafe
   nokogiri (1.19.7-x86_64-linux-gnu) sha256=25865ccb462f714e712fdf8906fde07849cb6704a808e3d629d75baa5af5dd3b
   nokogiri (1.19.7-x86_64-linux-musl) sha256=464d1f3dfb0d53cf54c0c6a7e23e8e91cf68ec3cafc2b27dc4a7682f2d9bf546
-  nomono (1.1.22) sha256=63fd8f12dcb3f95c704b6cb84f148d7f28020fd043931ac6300d4256845daccb
+  nomono (1.1.23) sha256=cbaa6e8f182e8e611f281b19da9f5560ce6acc0f8969efd67fbccd8ee75bc13f
   openssl (4.0.2) sha256=1037ad2868ae58df9ad917891c0c0f9815a1172f6846d4bcdd508e4c2ee747c2
   ostruct (0.6.3) sha256=95a2ed4a4bd1d190784e666b47b2d3f078e4a9efda2fccf18f84ddc6538ed912
   parallel (1.28.0) sha256=33e6de1484baf2524792d178b0913fc8eb94c628d6cfe45599ad4458c638c970
