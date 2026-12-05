@@ -2103,6 +2103,23 @@ RSpec.describe Kettle::Family::CLI do
     expect(out.string).to include("prep")
   end
 
+  it "lists open pull requests per repository with the prs command" do
+    write_gem("alpha")
+    member = Kettle::Family::Member.new(name: "alpha", root: File.join(@tmpdir, "alpha"), gemspec_path: nil, version_file: nil, version: nil, dependencies: [])
+    target = Kettle::Family::RepoActivity::Target.new(member.root, "acme", "alpha", [member])
+    items = [{"number" => 7, "title" => "Add thing", "url" => "https://github.com/acme/alpha/pull/7", "isDraft" => false, "author" => "me"}]
+    activity = instance_double(Kettle::Family::RepoActivity, listings: [{"target" => target, "prs" => {"count" => 1, "items" => items}}])
+    allow(Kettle::Family::RepoActivity).to receive(:new).and_return(activity)
+    out = StringIO.new
+
+    status = described_class.call(["prs", "--root", @tmpdir], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(Kettle::Family::RepoActivity).to have_received(:new).with(hash_including(kinds: [:prs], detail: true, include_drafts: false, no_bots: true))
+    expect(out.string).to include("alpha prs 1 open")
+    expect(out.string).to include("#7 Add thing (me) https://github.com/acme/alpha/pull/7")
+  end
+
   it "keeps state as a release-state alias" do
     write_gem("alpha")
     checker = instance_double(Kettle::Family::ReleaseStateCheck, results: [])

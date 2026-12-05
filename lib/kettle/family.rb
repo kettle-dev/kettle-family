@@ -15,6 +15,7 @@ module Kettle
     autoload :BundlerVersionCheck, "kettle/family/bundler_version_check"
     autoload :ChangelogCheck, "kettle/family/changelog_check"
     autoload :CiMonitor, "kettle/family/ci_monitor"
+    autoload :RepoActivity, "kettle/family/repo_activity"
     autoload :CleanInstalled, "kettle/family/clean_installed"
     autoload :CLI, "kettle/family/cli"
     autoload :CommandResult, "kettle/family/command_result"

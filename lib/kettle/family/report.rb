@@ -63,7 +63,8 @@ module Kettle
         "-" => "-"
       }.freeze
 
-      WIDE_GLYPHS = "🔴✅⏳❌🔼❓"
+      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓"
+      ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓"}.freeze
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
       SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
@@ -747,6 +748,7 @@ module Kettle
         has_worktrees = col_keys.include?(:wt)
         has_remote_issues = col_keys.include?(:remote)
         has_ci = col_keys.include?(:ci)
+        has_activity = ACTIVITY_COLUMNS.keys.any? { |kind| col_keys.include?(kind) }
 
         lines << "release state:"
         lines << "  br: #{uniform_branch}" if uniform_branch
@@ -759,6 +761,7 @@ module Kettle
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
         lines << "    CI: GitHub Actions snapshot (✅ pass, ⏳ run, ❌ fail, 🔼 unpushed, ❓ error, - n/a)" if has_ci
+        lines << "    🔀 open non-draft PRs, 🐛 open issues, 🔓 open Dependabot alerts per GitHub repository (? unavailable, - none); a shared repository is reported once, on its first member" if has_activity
 
         rows = [columns.map(&:last)]
         shared_rows = {}
@@ -814,6 +817,7 @@ module Kettle
         columns << [:remote, "remote"] if release_state_has_remote_issues?
         columns << [:state, "state"]
         columns << [:ci, "CI"] if release_state_has_ci?
+        ACTIVITY_COLUMNS.each { |kind, header| columns << [kind, header] if release_state_has_activity?(kind) }
         columns
       end
 
@@ -846,7 +850,10 @@ module Kettle
           wt: release_state_worktree(state),
           remote: release_state_remote(state),
           state: release_state_summary_state(state),
-          ci: release_state_ci(state)
+          ci: release_state_ci(state),
+          prs: release_state_activity(state, "prs"),
+          issues: release_state_activity(state, "issues"),
+          sec: release_state_activity(state, "sec")
         }
       end
 
@@ -892,6 +899,27 @@ module Kettle
 
       def release_state_has_ci?
         results.any? { |result| result.state.is_a?(Hash) && !result.state["ci_state"].to_s.empty? }
+      end
+
+      # A count column shows only when some repository has open items or an
+      # unknown count; all-zero (and never-fetched) columns self-hide.
+      def release_state_has_activity?(kind)
+        results.any? do |result|
+          counts = (result.state || {})["activity"]
+          counts.is_a?(Hash) && counts.key?(kind.to_s) && (counts[kind.to_s].nil? || counts[kind.to_s].positive?)
+        end
+      end
+
+      # 0 -> "-" like every other column; nil (could not be determined) -> "?",
+      # never "-": a failed fetch must not look like a clean repository.
+      def release_state_activity(state, kind)
+        counts = state["activity"]
+        return "-" unless counts.is_a?(Hash) && counts.key?(kind)
+
+        value = counts[kind]
+        return "?" if value.nil?
+
+        value.zero? ? "-" : value.to_s
       end
 
       def release_state_ci(state)

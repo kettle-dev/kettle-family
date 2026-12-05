@@ -479,6 +479,9 @@ The command names below are available from `kettle-family --help`:
 | `branch-lanes` | Audit configured long-lived release branches. |
 | `release-state` | Report release state for selected members. |
 | `state` | Alias for `release-state`. |
+| `prs` | List open pull requests per family repository (drafts excluded unless `--drafts`; bot-authored hidden unless `--bots`). Requires the GitHub CLI (`gh`). |
+| `iss` | List open issues per family repository (bot-authored hidden unless `--bots`). Requires `gh`. |
+| `sec` | List open Dependabot security alerts per family repository. Requires `gh` with access to the alerts. |
 
 Use `kettle-family help COMMAND` for command-specific options. Most workflow
 commands also accept `--only`, `--exclude`, `--start-at`, `--jobs`,
@@ -517,6 +520,20 @@ behind the latest release tag. The version columns are ordered as `V.rb`,
 when it does not match `V.rel`. The `T(n)` header shows the total number of
 kettle-jem transfer changelog entries. Each row value in that column shows how
 many entries are after that member's stored replay cursor.
+
+#### GitHub activity columns and the GitHub CLI
+
+`state` also reports open pull requests (🔀), open issues (🐛), and open
+Dependabot alerts (🔓) for each GitHub repository, in one GraphQL request through
+the [GitHub CLI](https://cli.github.com/) (`gh`). **`gh` must be installed and
+authenticated** (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`,
+`iss`, and `sec` commands need it too. Repository access covers pull requests and
+issues; reading Dependabot alerts needs a token that can see them (for example
+the `repo` scope, or `security_events` for a fine-grained token). Without `gh`,
+auth, or access a count shows `?` — never `-`, which means zero — and the run
+continues. A column is hidden when every count is zero. Skip the lookups with
+`--no-prs`, `--no-iss`, and `--no-sec`. Only GitHub-hosted remotes are queried;
+a monorepo's shared repository is reported once, on its first member.
 
 Transfer entries are destination release notes. `kettle-jem` may replay one
 only when the template change affects a destination gem's users or developers,
