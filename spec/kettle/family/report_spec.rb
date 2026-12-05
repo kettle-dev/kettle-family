@@ -257,7 +257,7 @@ RSpec.describe Kettle::Family::Report do
     text = report.to_text
 
     expect(text).to include("br: main")
-    expect(text).to include("git: ^ahead vbehind (remote in parens if different) and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean")
+    expect(text).to include("git: ^ahead vbehind the release tag, ignoring release-flow chore(checksums)/chore(release) commits (remote in parens if different), and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean")
     expect(text).not_to include("wt: linked git worktrees")
     expect(text).not_to include("T(")
     expect(text.lines.find { |line| line.strip.start_with?("clean-gem ") }.split).to eq(%w[clean-gem 1.0.0 none unknown unknown - -])
