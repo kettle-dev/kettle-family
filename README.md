@@ -482,6 +482,7 @@ The command names below are available from `kettle-family --help`:
 | `prs` | List open pull requests per family repository (drafts excluded unless `--drafts`; bot-authored hidden unless `--bots`). Requires the GitHub CLI (`gh`). |
 | `iss` | List open issues per family repository (bot-authored hidden unless `--bots`). Requires `gh`. |
 | `sec` | List open Dependabot security alerts per family repository. Requires `gh` with access to the alerts. |
+| `rf` | List open Ruby Users Forum topics for each project's forum tag. Plain HTTPS, no `gh`. |
 
 Use `kettle-family help COMMAND` for command-specific options. Most workflow
 commands also accept `--only`, `--exclude`, `--start-at`, `--jobs`,
@@ -515,7 +516,9 @@ gem's current `version.rb`, latest versioned `CHANGELOG.md` section, latest
 published RubyGems release, latest GitHub release tag, transfer-changelog count,
 whether pending changelog work exists in either `Unreleased` or an unpublished
 prepared release section, and how many commits the current branch is ahead of or
-behind the latest release tag. The version columns are ordered as `V.rb`,
+behind the latest release tag. Commits the release flow itself makes after
+tagging (subjects starting `chore(checksums):` or `chore(release):`, such as the
+artifact checksums commit) are not counted as ahead. The version columns are ordered as `V.rb`,
 `V.ch.md`, `V.rel`, `GH.rel`, and `T(n)`; `GH.rel` is prefixed with a red circle
 when it does not match `V.rel`. The `T(n)` header shows the total number of
 kettle-jem transfer changelog entries. Each row value in that column shows how
@@ -524,16 +527,30 @@ many entries are after that member's stored replay cursor.
 #### GitHub activity columns and the GitHub CLI
 
 `state` also reports open pull requests (🔀), open issues (🐛), and open
-Dependabot alerts (🔓) for each GitHub repository, in one GraphQL request through
-the [GitHub CLI](https://cli.github.com/) (`gh`). **`gh` must be installed and
-authenticated** (`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`,
-`iss`, and `sec` commands need it too. Repository access covers pull requests and
-issues; reading Dependabot alerts needs a token that can see them (for example
-the `repo` scope, or `security_events` for a fine-grained token). Without `gh`,
-auth, or access a count shows `?` — never `-`, which means zero — and the run
-continues. A column is hidden when every count is zero. Skip the lookups with
-`--no-prs`, `--no-iss`, and `--no-sec`. Only GitHub-hosted remotes are queried;
+Dependabot alerts (🔓) for each GitHub repository. The counts come from the
+[GitHub CLI](https://cli.github.com/) (`gh`), in aliased GraphQL requests of up
+to 20 repositories each. **`gh` must be installed and authenticated**
+(`gh auth login`, or `GH_TOKEN`/`GITHUB_TOKEN`); the `prs`, `iss`, and `sec`
+commands need it too.
+
+Repository access covers pull requests and issues. Reading Dependabot alerts
+needs more, per GitHub's Dependabot alerts API documentation: a classic token
+with the `repo` or `security_events` scope, or a fine-grained token with the
+"Dependabot alerts: read" permission, and an account that has access to the
+repository's security alerts. Without `gh`, auth, or access a count shows `?`
+— never `-`, which means zero — and the run continues. A column is hidden when
+every count is zero. Skip the lookups with `--no-prs`, `--no-iss`, and
+`--no-sec`. Only GitHub-hosted remotes are queried;
 a monorepo's shared repository is reported once, on its first member.
+
+The 💬 column counts open [Ruby Users Forum](https://www.rubyforum.org) topics (not closed, including the
+forum's automatic close after inactivity, and not archived) for each project's
+forum tag, over the forum's public Discourse JSON API (no key and no `gh`). The
+tag is `rubyforum.project_tag`, else `rubyforum.family_tag`, from the project's
+`.structuredmerge/kettle-jem.yml` (templating writes the family tag there from
+`KJ_RUBYFORUM_FAMILY_TAG`), else the same keys in the family root's file. A tag
+shared by several members is queried once and reported on the first of them.
+Skip it with `--no-rf`; `kettle-family rf` lists the topics.
 
 Transfer entries are destination release notes. `kettle-jem` may replay one
 only when the template change affects a destination gem's users or developers,

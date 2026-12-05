@@ -63,8 +63,8 @@ module Kettle
         "-" => "-"
       }.freeze
 
-      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓"
-      ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓"}.freeze
+      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓💬"
+      ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓", rf: "💬"}.freeze
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
       SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
@@ -755,13 +755,13 @@ module Kettle
         lines << "  legend:"
         lines << "    versions: V.rb, ch (changelog), rel (RubyGems), GH (GitHub); #{SAME_AS_LEFT} matches column to left"
         lines << "    state: bump (unrel at rel), unrel (unreleased entries), prep (ready to publish), prep+ (prep + unrel), - (clean)"
-        lines << "    git: ^ahead vbehind (remote in parens if different) and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
+        lines << "    git: ^ahead vbehind the release tag, ignoring release-flow chore(checksums)/chore(release) commits (remote in parens if different), and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
         lines << "    br: checkout branch (- main)" if has_br
         lines << "    T(n): filter-aware kettle-jem transfer changelog lag (missing/applicable, xN excluded-present; - up to date)" if has_transfer
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
         lines << "    CI: GitHub Actions snapshot (✅ pass, ⏳ run, ❌ fail, 🔼 unpushed, ❓ error, - n/a)" if has_ci
-        lines << "    🔀 open non-draft PRs, 🐛 open issues, 🔓 open Dependabot alerts per GitHub repository (? unavailable, - none); a shared repository is reported once, on its first member" if has_activity
+        lines << "    🔀 open non-draft PRs, 🐛 open issues, 🔓 open Dependabot alerts per GitHub repository, 💬 open Ruby Users Forum topics per forum tag (? unavailable, - none); a repository or tag shared by several members is reported once, on its first member" if has_activity
 
         rows = [columns.map(&:last)]
         shared_rows = {}
@@ -853,7 +853,8 @@ module Kettle
           ci: release_state_ci(state),
           prs: release_state_activity(state, "prs"),
           issues: release_state_activity(state, "issues"),
-          sec: release_state_activity(state, "sec")
+          sec: release_state_activity(state, "sec"),
+          rf: release_state_activity(state, "rf")
         }
       end
 

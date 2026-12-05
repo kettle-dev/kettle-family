@@ -520,6 +520,28 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
     expect(check.send(:commits_ahead_of_release, repo, "1.0.0")).to eq(2)
   end
 
+  it "does not count the release flow's own post-tag checksum commits as ahead" do
+    repo = File.join(@tmpdir, "repo")
+    run_git(repo, "init", "--quiet")
+    run_git(repo, "config", "user.email", "kettle-family@example.test")
+    run_git(repo, "config", "user.name", "Kettle Family")
+    File.write(File.join(repo, "README.md"), "main\n")
+    run_git(repo, "add", ".")
+    run_git(repo, "commit", "--quiet", "-m", "chore(release): prepare release v1.0.0")
+    run_git(repo, "tag", "-m", "v1.0.0", "v1.0.0")
+    File.write(File.join(repo, "README.md"), "checksums\n")
+    run_git(repo, "commit", "--quiet", "-am", "chore(checksums): update checksums for v1.0.0")
+    check = described_class.new(members: [])
+
+    expect(check.send(:commits_ahead_of_release, repo, "1.0.0")).to eq(0)
+
+    File.write(File.join(repo, "README.md"), "real work\n")
+    run_git(repo, "commit", "--quiet", "-am", "Add a feature")
+
+    expect(check.send(:commits_ahead_of_release, repo, "1.0.0")).to eq(1)
+    expect(check.send(:release_counts_for_ref, repo, "1.0.0", "HEAD")).to eq(behind: 0, ahead: 1)
+  end
+
   it "enriches release state with current branch and local default ahead/behind counts" do
     repo = File.join(@tmpdir, "repo")
     run_git(repo, "init", "--quiet")

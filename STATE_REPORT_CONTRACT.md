@@ -46,7 +46,12 @@ transfer applicability and release-selection flags are never suppressed. JSON
 retains every value and identifies the shared changelog root.
 
 Git ahead/behind counts compare repository refs against the selected version's
-tag. They are not path-filtered member change counts. Subgems sharing a tag and
+tag. They are not path-filtered member change counts. Commits the release flow
+itself makes after tagging, whose subjects start `chore(checksums):` or
+`chore(release):`, are not counted as ahead: the tag sits on the "prepare
+release" commit and the artifact checksums can only be committed afterwards, so
+counting them would show every freshly released gem as ahead. The exclusion is
+display-only and depends on that subject format. Subgems sharing a tag and
 repository therefore legitimately share counts; independent versions can have
 different counts in the same repository. Parenthesized values are remote-ref
 counts, not additional local commits.
@@ -60,12 +65,67 @@ ownership needs to be represented by that API before those counts can be
 interpreted as family-root replay status; changing the root blindly would also
 change member-specific applicability filters.
 
+## Open Activity Columns
+
+`state` can append count columns for open work outside the release state. They
+are informational and never affect selection, `--only` tokens, or any release
+decision.
+
+| Column | Meaning | Source |
+|--------|---------|--------|
+| 🔀 | Open, non-draft pull requests | GitHub GraphQL search via `gh` |
+| 🐛 | Open issues | GitHub GraphQL via `gh` |
+| 🔓 | Open Dependabot alerts | GitHub GraphQL `vulnerabilityAlerts` via `gh` |
+| 💬 | Open Ruby Users Forum topics (not closed or archived) | Public Discourse `/filter.json?q=tag:<tag> status:open` |
+
+All four are fetched by default. `--no-prs`, `--no-iss`, `--no-sec`, and
+`--no-rf` skip them; none of them is affected by `--no-ci`.
+
+- **Values.** A positive count renders as the number, `0` as `-`, and a count
+  that could not be determined as `?`. `?` is never rendered as `-`: a failed
+  fetch must not look like a clean repository. A column is hidden when every
+  count is `0` or nothing was fetched; an unknown count keeps it visible.
+- **Scope.** Counts belong to a repository (🔀 🐛 🔓) or a forum tag (💬), not to
+  a member. A repository or tag shared by several members is asked about once
+  and reported on the first of them (in member order); the other members' cells
+  are `-`. Repositories are deduplicated by canonical git root. Per release
+  target branch, only a member's first result carries the counts.
+- **GitHub.** One aliased GraphQL request per 20 repositories, through
+  `gh api graphql --hostname github.com`. Only GitHub-hosted remotes are
+  queried; others yield no data. Repository security advisories (GHSA) are not
+  counted.
+- **Forum.** A member's tag is `rubyforum.project_tag`, else
+  `rubyforum.family_tag`, from its `.structuredmerge/kettle-jem.yml`, else the
+  same keys in the family root's file. `KJ_RUBYFORUM_FAMILY_TAG` is not read.
+  Results are paged 30 per request. The filter endpoint answers 200 with no
+  topics for a tag that does not exist, so `state` shows `-`/hidden for a
+  mistyped tag; only the `rf` command makes the extra `/tag/<tag>.json` request
+  that reports a missing tag.
+- **Commands.** `prs`, `iss`, `sec`, and `rf` list the items per repository or
+  tag. `prs` excludes drafts unless `--drafts`; `prs` and `iss` hide
+  bot-authored items unless `--bots` (the result says how many were hidden).
+  JSON carries the complete items in each result's `diagnostics`.
+- **Feedback and events.** Progress lines go to stderr unless `--json` or
+  `--events` is given. Every step is also taped, and streamed with `--events`,
+  as NDJSON events. The `fetch_*` events carry `"member": "family"`; the
+  per-repository and per-tag events carry the first member of that repository
+  or tag:
+  - `repo_activity` with `action` `fetch_start` (`repos`, `kinds`),
+    `fetch_chunk` (`repos`, `status`, `elapsed_seconds`), `repo` (`member`,
+    `repo`, `counts`), and `fetch_complete` (`status` `ok` or `partial`,
+    `unknown`, `elapsed_seconds`).
+  - `forum_activity` with `action` `fetch_start` (`tags`), `tag` (`member`,
+    `tag`, `count`, `status`, plus `tag_exists` for `rf`), and `fetch_complete`
+    (`status`, `unknown`, `elapsed_seconds`).
+
 ## Regression Coverage
 
 CLI specs exercise dependency ordering and cyclic inspection. State-check specs
 exercise shared-root phase parity, independent member changelogs, branch targets,
 and exact-tag missing/error results. Report specs distinguish missing, error,
-and unknown values. Existing shared-version selection tests protect release
+and unknown values and the activity columns' hide, `-`, and `?` rules. Activity
+specs cover request batching, pagination, unknown counts, shared repositories
+and tags, and tag precedence. Existing shared-version selection tests protect release
 selection independently of GitHub release presentation.
 
 ## Incremental Shared GitHub Releases

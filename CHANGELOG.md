@@ -20,7 +20,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `state` gains a 💬 column with the number of open Ruby Users Forum topics for each project's forum tag (`rubyforum.project_tag`, else `family_tag`, from the project's `.structuredmerge/kettle-jem.yml`, else the family root's), and an `rf` command lists them. Fetched by default over the forum's public Discourse JSON API (`/filter.json?q=tag:<tag> status:open`, no key and no `gh`); tags are deduplicated, a shared tag is reported once on its first member, the column self-hides at 0, an unavailable count renders `?`, `--no-rf` skips it. The `rf` command also reports a tag the forum does not have (the filter endpoint cannot tell it from an empty one, so `rf` makes a second request to `/tag/<tag>.json` for tags with no open topics); `state` never makes that request, to stay fast. Progress goes to stderr and `forum_activity` events to the event tape
+
 ### Changed
+
+- `state` git column: commits the release flow makes after tagging (`chore(checksums):` / `chore(release):` subjects) no longer count as ahead, so a freshly released gem shows `-` instead of `^1`; the legend and README say so
 
 ### Deprecated
 
