@@ -43,8 +43,8 @@ GEM
       bundler (>= 1.17.3)
       rake (>= 10)
       thor (>= 0.14)
-    appraisal2-rubocop (1.0.6)
-      appraisal2 (>= 3.2.7)
+    appraisal2-rubocop (1.0.7)
+      appraisal2 (>= 3.2.8)
       rubocop (>= 1.0)
       version_gem (~> 1.1, >= 1.1.17)
     ast (2.4.3)
@@ -153,7 +153,7 @@ GEM
     gem_bench (2.0.6)
       bundler (>= 1.14)
       version_gem (~> 1.1, >= 1.1.17)
-    gem_mine (0.1.10)
+    gem_mine (0.1.11)
       version_gem (~> 1.1, >= 1.1.17)
     geom2d (0.4.1)
     gitmoji-regex (2.0.17)
@@ -677,7 +677,7 @@ CHECKSUMS
   anonymous_loader (0.1.5) sha256=c96a4a1b5f49f320037fae63e931ac15b3823686e4f0ee6f24f75a0ade4227cb
   ansi (1.6.1) sha256=0465a830a375a15f513096d7bbc1ff9fd49e5db94b6c598e5c25e63d1f3e55a9
   appraisal2 (3.2.8) sha256=ab0b1a549826d536cf53dc716ff114708107b1b9b3e3aea54d7125e526d52142
-  appraisal2-rubocop (1.0.6) sha256=d3d42484ea336943c2c97eb4900540c98da6fb7a88f298eb48c7de74f1476ac3
+  appraisal2-rubocop (1.0.7) sha256=eb913757cac7674f6097d0feaef6f3d4a36dd675c01fa61c4598a3494b1e9563
   ast (2.4.3) sha256=954615157c1d6a382bc27d690d973195e79db7f55e9765ac7c481c60bdb4d383
   ast-crispr (8.0.0) sha256=4efac152cf23df8f0cc14391ba5d2925bbba4d7a22cf0c2700d39af06b226110
   ast-crispr-markdown-markly (8.0.0) sha256=365b1a7a109136cd75f6bf9cdcfcbc60285011ccd1ff4a3d4c4f83aa5f6594f6
@@ -719,7 +719,7 @@ CHECKSUMS
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   fiddle (1.1.8) sha256=7fa8ee3627271497f3add5503acdbc3f40b32f610fc1cf49634f083ef3f32eee
   gem_bench (2.0.6) sha256=d55646e90506bea72759c64690c85665c06408314daa7ebdc81cadf5ba007f3a
-  gem_mine (0.1.10) sha256=7a826d2b2a43a0d8bfd3085dd7cc8a2c65387bbfeecd905433e135351b331097
+  gem_mine (0.1.11) sha256=cb0fd539ce6f81742e7684d41485640d5cb8fbb93ee426af6c8e15c383b4c1bc
   geom2d (0.4.1) sha256=ea0998ea90c4f2752e24fe13d85a4f89bee689d151316140ebcc6369bf634ed9
   gitmoji-regex (2.0.17) sha256=b5613403eeeed0c01310cefb0c8b0eb196623800468942ecfc3ef33715b67c89
   hexapdf (1.11.2) sha256=c69ea394cc1c4b291ee17cbf2707956ad975948db4f9cf7b9d9d3bfca87b5f1c
