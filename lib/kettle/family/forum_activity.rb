@@ -88,8 +88,13 @@ module Kettle
         result = targets.to_h do |target|
           tag_started = @clock.call
           data = fetch_tag(target.tag)
+          # The filter endpoint answers 200 with no topics for a tag that does
+          # not exist, indistinguishable from a real tag with nothing open. The
+          # forum owner creates tags up front, so a missing one is a typo or an
+          # uncreated tag: check, only when the count is 0.
+          data["tag_exists"] = tag_exists?(target.tag) if data["count"] == 0
           emit("tag", "status" => data["count"].nil? ? "failed" : "ok", "member" => target.members.first.name, "tag" => target.tag,
-            "count" => data["count"], "elapsed_seconds" => (@clock.call - tag_started).round(3))
+            "count" => data["count"], "tag_exists" => data["tag_exists"], "elapsed_seconds" => (@clock.call - tag_started).round(3))
           [target, data]
         end
         unknown = result.values.count { |data| data["count"].nil? }
@@ -131,6 +136,17 @@ module Kettle
         end
         # Page cap reached: report what was counted as a floor, flagged.
         {"count" => items.length, "items" => items, "truncated" => true}
+      end
+
+      # true / false / nil (could not tell: only a definite 404 means missing).
+      def tag_exists?(tag)
+        status, = @http_get.call("#{BASE_URL}/tag/#{tag}.json")
+        return true if status == 200
+        return false if status == 404
+
+        nil
+      rescue SystemCallError, Timeout::Error, SocketError, OpenSSL::SSL::SSLError
+        nil
       end
 
       def fetch_page(tag, page)

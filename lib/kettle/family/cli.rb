@@ -2085,7 +2085,13 @@ module Kettle
           CommandResult.new(
             target.members.first.name, "rf", ["internal", "rf"], "https://www.rubyforum.org/tag/#{target.tag}",
             count.nil? ? 1 : 0, !count.nil?, lines.join("\n"), "", 0.0, false,
-            count.nil? ? "unavailable (network or rate limit)" : "#{count} open on tag #{target.tag}",
+            if count.nil?
+              "unavailable (network or rate limit)"
+            elsif listing["tag_exists"] == false
+              "0 open (tag #{target.tag.inspect} does not exist on the forum; check rubyforum.project_tag/family_tag)"
+            else
+              "#{count} open on tag #{target.tag}"
+            end,
             nil, nil, nil, nil, nil, listing["items"]
           )
         end
@@ -2106,6 +2112,10 @@ module Kettle
             else
               repos = event["repos"].to_i
               stderr.puts("repo activity: querying #{repos} repositor#{(repos == 1) ? "y" : "ies"} (#{Array(event["kinds"]).join(", ")}) ...")
+            end
+          when "tag"
+            if forum && event["tag_exists"] == false
+              stderr.puts("forum activity: tag #{event["tag"].inspect} (#{event["member"]}) does not exist on the forum; check rubyforum.project_tag/family_tag")
             end
           when "fetch_complete"
             hint = forum ? "check network access to www.rubyforum.org" : "check gh auth and token scopes"

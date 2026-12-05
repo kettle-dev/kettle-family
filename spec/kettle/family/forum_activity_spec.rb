@@ -82,6 +82,35 @@ RSpec.describe Kettle::Family::ForumActivity do
     expect(described_class.new(config: config, members: [a], http_get: http).counts).to eq("a" => {"rf" => 1})
   end
 
+  it "flags a tag the forum does not have, only when the count is 0" do
+    a = member("a", project_tag: "typo", family_tag: "fam")
+    b = member("b", family_tag: "real")
+    urls = []
+    http = lambda do |url|
+      urls << url
+      next [404, ""] if url.include?("/tag/typo.json")
+      next [200, "{}"] if url.include?("/tag/real.json")
+
+      tag = URI.decode_www_form(URI(url).query).to_h.fetch("q")[/tag:(\S+)/, 1]
+      [200, {"topic_list" => {"topics" => (tag == "real") ? [] : []}}.to_json]
+    end
+    events = []
+
+    listings = described_class.new(config: config, members: [a, b], http_get: http, event_handler: events.method(:push)).listings
+
+    expect(listings.map { |listing| [listing["target"].tag, listing["count"], listing["tag_exists"]] }).to eq([["typo", 0, false], ["real", 0, true]])
+    expect(events.select { |event| event["action"] == "tag" }.map { |event| event["tag_exists"] }).to eq([false, true])
+  end
+
+  it "does not check tag existence when topics are open" do
+    a = member("a", family_tag: "fam")
+    http, urls = http_with("fam" => [topics(1)])
+
+    described_class.new(config: config, members: [a], http_get: http).counts
+
+    expect(urls.grep(%r{/tag/})).to be_empty
+  end
+
   it "returns topic items with urls for the listing and emits events" do
     a = member("a", family_tag: "fam")
     http, = http_with("fam" => [topics(1)])
