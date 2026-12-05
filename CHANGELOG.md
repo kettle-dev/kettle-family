@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Compact the `state` / `release-state` table for higher signal-to-noise: chain matching versions across `V.rb`/`ch`/`rel`/`GH` with `←`, collapse `unrel`/`prep`/`pend`/`bump` into a single `state` column, compact `^ / v / ~` into `git`, auto-hide `T(n)` when all rows have zero lag, auto-hide `br` (renamed from `checkout`) when all rows share `main`/`master`, and add TTY-only ANSI dimming/highlighting (respecting `NO_COLOR` / `CLICOLOR_FORCE`).
+
 ### Deprecated
 
 ### Removed

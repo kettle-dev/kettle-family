@@ -884,7 +884,7 @@ module Kettle
             report: report.to_h
           )
         else
-          stdout.puts(options[:json] ? report.to_json : report.to_text)
+          stdout.puts(options[:json] ? report.to_json : report.to_text(color: color_output?))
         end
         report.success? ? 0 : 1
       rescue Error, OptionParser::ParseError => error
@@ -893,6 +893,13 @@ module Kettle
       end
 
       private
+
+      def color_output?
+        return false if ENV.key?("NO_COLOR") && !ENV["NO_COLOR"].to_s.empty?
+        return true if ENV["CLICOLOR_FORCE"] == "1"
+
+        stdout.respond_to?(:tty?) && stdout.tty?
+      end
 
       def emit_command_result_events(event_tape, command, results)
         return unless event_tape

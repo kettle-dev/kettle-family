@@ -43,9 +43,24 @@ module Kettle
         "conflict" => "!"
       }.freeze
 
+      ANSI_CODES = {
+        reset: "\e[0m",
+        dim: "\e[2m",
+        red: "\e[31m",
+        bold_red: "\e[1;31m",
+        green: "\e[32m",
+        yellow: "\e[33m",
+        magenta: "\e[35m",
+        cyan: "\e[36m"
+      }.freeze
+
+      DEFAULT_BRANCH_NAMES = %w[main master].freeze
+      SAME_AS_LEFT = "←"
+      SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
+
       attr_reader :family_name, :family_mode, :order_mode, :members, :selected_members, :config_path, :command, :results, :branch_lanes, :release_target_branches, :member_release_target_branches, :release_mode, :release_resume_arguments, :warnings, :event_log_dirs
 
-      def initialize(family_name:, order_mode:, members:, selected_members:, config_path:, family_mode: nil, branch_lanes: {}, release_target_branches: [], member_release_target_branches: {}, release_mode: nil, release_resume_arguments: [], command: nil, results: [], warnings: [], event_log_dirs: [], elapsed_seconds: nil)
+      def initialize(family_name:, order_mode:, members:, selected_members:, config_path:, family_mode: nil, branch_lanes: {}, release_target_branches: [], member_release_target_branches: {}, release_mode: nil, release_resume_arguments: [], command: nil, results: [], warnings: [], event_log_dirs: [], elapsed_seconds: nil, color: false, **options)
         @family_name = family_name
         @family_mode = family_mode
         @order_mode = order_mode
@@ -62,6 +77,7 @@ module Kettle
         @warnings = warnings
         @event_log_dirs = event_log_dirs
         @elapsed_seconds = elapsed_seconds
+        @color = !!color
       end
 
       def to_h
@@ -90,7 +106,8 @@ module Kettle
         JSON.pretty_generate(to_h, *args)
       end
 
-      def to_text
+      def to_text(color: @color, **options)
+        @active_color = !!color
         lines = report_context_lines
         append_member_release_targets(lines)
         append_warnings(lines)
@@ -104,6 +121,8 @@ module Kettle
         append_results(lines)
         append_summary(lines)
         lines.join("\n")
+      ensure
+        @active_color = false
       end
 
       def success?
@@ -710,51 +729,55 @@ module Kettle
       end
 
       def append_release_state_results(lines)
-        has_worktrees = release_state_has_worktrees?
-        has_remote_issues = release_state_has_remote_issues?
-        has_ci = release_state_has_ci?
+        uniform_branch = release_state_uniform_branch
+        columns = release_state_columns(uniform_branch: uniform_branch)
+        col_keys = columns.map(&:first)
+        has_br = col_keys.include?(:br)
+        has_transfer = col_keys.include?(:transfer)
+        has_worktrees = col_keys.include?(:wt)
+        has_remote_issues = col_keys.include?(:remote)
+        has_ci = col_keys.include?(:ci)
+
         lines << "release state:"
-        lines << "  boolean columns:"
-        lines << "    unrel: unreleased changelog entries are present (including replayed transfer entries)"
-        lines << "    prep: V.ch.md matches V.rb and is ready to publish"
-        lines << "    pend: unrel or prep"
-        lines << "    bump: unrel is yes and V.rb matches V.rel"
-        lines << "  count columns:"
-        lines << "    T(n): filter-aware kettle-jem transfer changelog lag; n is the total source entry count and row values are missing / applicable (x excluded-present)"
-        lines << "    ^ / v / ~: commits ahead / behind latest release tag (remote in parentheses if different) / git state (- clean, + staged, ? untracked, * unstaged, ! conflict)"
+        lines << "  br: #{uniform_branch}" if uniform_branch
+        lines << "  legend:"
+        lines << "    versions: V.rb, ch (changelog), rel (RubyGems), GH (GitHub); #{SAME_AS_LEFT} matches column to left"
+        lines << "    state: bump (unrel at rel), unrel (unreleased entries), prep (ready to publish), prep+ (prep + unrel), - (clean)"
+        lines << "    git: ^ahead vbehind (remote in parens if different) and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
+        lines << "    br: checkout branch (- main)" if has_br
+        lines << "    T(n): filter-aware kettle-jem transfer changelog lag (missing/applicable, xN excluded-present; - up to date)" if has_transfer
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
-        lines << "    CI: GitHub Actions snapshot for current checkout (P passing, R running, F failing, U unpushed, ? error, - n/a)" if has_ci
-        rows = release_state_header(has_worktrees: has_worktrees, has_remote_issues: has_remote_issues, has_ci: has_ci)
+        lines << "    CI: GitHub Actions snapshot (P pass, R run, F fail, U unpushed, ? error, - n/a)" if has_ci
+
+        rows = [columns.map(&:last)]
         shared_rows = {}
+        shared_deduped = false
         results.each do |result|
-          row = release_state_row(result, has_worktrees: has_worktrees, has_remote_issues: has_remote_issues, has_ci: has_ci)
+          row_hash = release_state_row_hash(result, collapse_main_branch: has_br && release_state_mixed_branches?)
           state = result.state || {}
           shared_root = state["shared_changelog_root"]
           if shared_root
-            # Only explicit shared-changelog cohorts share presentation. Keep
-            # member versions, registry state, transfer filters and flags intact.
             key = [shared_root, result.branch, state["latest_released"]]
-            offset = release_state_has_branches? ? 1 : 0
-            shared_columns = [1, 3, 5, 7]
-            next_col = 8
-            if has_worktrees
-              shared_columns << next_col
-              next_col += 1
-            end
-            shared_columns << next_col if has_remote_issues
             if shared_rows.key?(key)
-              shared_columns.each do |column|
-                row[column + offset] = "-" if row[column + offset] == shared_rows[key][column + offset]
+              SHARED_COHORT_KEYS.each do |col_key|
+                next unless row_hash.key?(col_key)
+
+                value = row_hash[col_key]
+                next if value == SAME_AS_LEFT || value == "-"
+                next unless value == shared_rows[key][col_key]
+
+                row_hash[col_key] = "-"
+                shared_deduped = true
               end
             else
-              shared_rows[key] = row.dup
+              shared_rows[key] = row_hash.dup
             end
           end
-          rows << row
+          rows << col_keys.map { |col_key| row_hash.fetch(col_key) }
         end
-        lines << "  -: shared family value reported on the first matching cohort row" unless shared_rows.empty?
-        lines.concat(format_table(rows).map { |line| "  #{line}" })
+        lines << "    -: shared family value reported on the first matching cohort row" if shared_deduped
+        lines.concat(format_release_state_table(rows, col_keys).map { |line| "  #{line}" })
         append_release_state_remote_warnings(lines) if has_remote_issues
         failures = results.reject(&:ok?)
         return if failures.empty?
@@ -766,41 +789,95 @@ module Kettle
         end
       end
 
-      def release_state_row(result, has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?, has_ci: release_state_has_ci?)
-        state = result.state || {}
-        row = [
-          state.fetch("gem_name", result.member_name).to_s,
-          release_state_checkout(state),
-          state.fetch("version", "unknown").to_s,
-          state.fetch("latest_changelog_version", nil).to_s.empty? ? "none" : state.fetch("latest_changelog_version").to_s,
-          state.fetch("latest_released", nil).to_s.empty? ? "unknown" : state.fetch("latest_released").to_s,
-          release_state_github_release(state),
-          release_state_transfer_changelog_value(state),
-          release_state_ahead_behind(state)
-        ]
-        row << release_state_worktree(state) if has_worktrees
-        row << release_state_remote(state) if has_remote_issues
-        row.concat([
-          yes_no(state.fetch("unreleased_entries", nil)),
-          yes_no(state.fetch("prepared_release_pending", nil)),
-          yes_no(state.fetch("pending_release", nil)),
-          yes_no(state.fetch("bump_release_pending", nil))
-        ])
-        row << release_state_ci(state) if has_ci
-        return row unless release_state_has_branches?
-
-        [result.branch.to_s.empty? ? "current" : result.branch.to_s, *row]
+      def release_state_columns(uniform_branch: release_state_uniform_branch)
+        columns = []
+        columns << [:branch, "branch"] if release_state_has_branches?
+        columns << [:gem, "gem"]
+        columns << [:br, "br"] unless uniform_branch
+        columns << [:v_rb, "V.rb"]
+        columns << [:ch, "ch"]
+        columns << [:rel, "rel"]
+        columns << [:gh, "GH"]
+        columns << [:transfer, release_state_transfer_changelog_header] if release_state_has_transfer_lag?
+        columns << [:git, "git"]
+        columns << [:wt, "wt"] if release_state_has_worktrees?
+        columns << [:remote, "remote"] if release_state_has_remote_issues?
+        columns << [:state, "state"]
+        columns << [:ci, "CI"] if release_state_has_ci?
+        columns
       end
 
-      def release_state_header(has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?, has_ci: release_state_has_ci?)
-        columns = ["gem", "checkout", "V.rb", "V.ch.md", "V.rel", "GH.rel", release_state_transfer_changelog_header, "^ / v / ~"]
-        columns << "wt" if has_worktrees
-        columns << "remote" if has_remote_issues
-        columns.concat(["unrel", "prep", "pend", "bump"])
-        columns << "CI" if has_ci
-        return [columns] unless release_state_has_branches?
+      def release_state_row_hash(result, collapse_main_branch: false)
+        state = result.state || {}
+        v_rb = state.fetch("version", "unknown").to_s
+        v_ch = state.fetch("latest_changelog_version", nil).to_s
+        v_ch = "none" if v_ch.empty?
+        v_rel = state.fetch("latest_released", nil).to_s
+        v_rel = "unknown" if v_rel.empty?
+        v_gh_raw = release_state_github_release(state)
 
-        [["branch", *columns]]
+        ch_cell = (v_rb != "unknown" && v_ch == v_rb) ? SAME_AS_LEFT : v_ch
+        rel_cell = (v_ch != "none" && v_ch != "unknown" && v_rel == v_ch) ? SAME_AS_LEFT : v_rel
+        gh_cell = release_state_chained_github_release(v_rel, v_gh_raw)
+
+        br_value = release_state_checkout(state)
+        br_value = "-" if collapse_main_branch && br_value == "main"
+
+        {
+          branch: result.branch.to_s.empty? ? "current" : result.branch.to_s,
+          gem: state.fetch("gem_name", result.member_name).to_s,
+          br: br_value,
+          v_rb: v_rb,
+          ch: ch_cell,
+          rel: rel_cell,
+          gh: gh_cell,
+          transfer: release_state_transfer_changelog_value(state),
+          git: release_state_ahead_behind(state),
+          wt: release_state_worktree(state),
+          remote: release_state_remote(state),
+          state: release_state_summary_state(state),
+          ci: release_state_ci(state)
+        }
+      end
+
+      def release_state_chained_github_release(latest_released, github_release)
+        return github_release if %w[missing error unknown].include?(github_release) || github_release.start_with?("🔴 ")
+        return github_release if latest_released.empty? || latest_released == "unknown"
+
+        release_state_release_versions_match?(latest_released, github_release) ? SAME_AS_LEFT : github_release
+      end
+
+      def release_state_summary_state(state)
+        unrel = state["unreleased_entries"] == true
+        prep = state["prepared_release_pending"] == true
+        bump = state["bump_release_pending"] == true
+        pend = state["pending_release"] == true
+
+        return "prep+" if prep && unrel
+        return "prep" if prep
+        return "bump" if bump
+        return "unrel" if unrel
+        return "pend" if pend
+
+        "-"
+      end
+
+      def release_state_uniform_branch
+        return nil if results.empty?
+
+        branches = results.map { |result| release_state_checkout(result.state || {}) }.uniq
+        return nil unless branches.length == 1
+        return nil unless DEFAULT_BRANCH_NAMES.include?(branches.first)
+
+        branches.first
+      end
+
+      def release_state_mixed_branches?
+        results.map { |result| release_state_checkout(result.state || {}) }.uniq.length > 1
+      end
+
+      def release_state_has_transfer_lag?
+        results.any? { |result| (result.state || {}).fetch("transfer_changelog_lag", 0).to_i.positive? }
       end
 
       def release_state_has_ci?
@@ -822,12 +899,14 @@ module Kettle
 
       def release_state_transfer_changelog_value(state)
         missing = state.fetch("transfer_changelog_lag", 0).to_i
+        return "-" if missing.zero?
+
         applicable = state.fetch("transfer_changelog_applicable", nil)
         return missing.to_s if applicable.nil?
 
         excluded_present = state.fetch("transfer_changelog_excluded_present", 0).to_i
-        value = "#{missing} / #{applicable.to_i}"
-        excluded_present.positive? ? "#{value} (x#{excluded_present})" : value
+        value = "#{missing}/#{applicable.to_i}"
+        excluded_present.positive? ? "#{value} x#{excluded_present}" : value
       end
 
       def release_state_github_release(state)
@@ -856,12 +935,22 @@ module Kettle
         local_ahead = state.fetch("ahead", nil)
         local_behind = state.fetch("behind", nil)
         dirty = release_state_git_dirty_indicator(state)
+        dirty_flag = (dirty && dirty != "-") ? dirty : nil
         if local_ahead.nil? && local_behind.nil?
-          return dirty ? "unknown / #{dirty}" : "unknown"
+          return dirty_flag ? "unknown #{dirty_flag}" : "unknown"
         end
 
-        counts = "#{release_state_count(local_ahead, state.fetch("remote_ahead", nil))} / #{release_state_count(local_behind, state.fetch("remote_behind", nil))}"
-        dirty ? "#{counts} / #{dirty}" : counts
+        remote_ahead = state.fetch("remote_ahead", nil)
+        remote_behind = state.fetch("remote_behind", nil)
+        parts = []
+        if local_ahead.to_i.positive? || (remote_ahead && remote_ahead != local_ahead)
+          parts << "^#{release_state_count(local_ahead, remote_ahead)}"
+        end
+        if local_behind.to_i.positive? || (remote_behind && remote_behind != local_behind)
+          parts << "v#{release_state_count(local_behind, remote_behind)}"
+        end
+        parts << dirty_flag if dirty_flag
+        parts.empty? ? "-" : parts.join(" ")
       end
 
       def release_state_git_dirty_indicator(state)
@@ -920,32 +1009,90 @@ module Kettle
       end
 
       def release_state_count(local_value, remote_value)
-        local_text = local_value.nil? ? "unknown" : local_value.to_s
+        local_text = local_value.nil? ? "?" : local_value.to_s
         return local_text if remote_value.nil? || remote_value == local_value
 
-        "#{local_text} (#{remote_value})"
+        "#{local_text}(#{remote_value})"
       end
 
       def release_state_has_branches?
         results.any? { |result| !result.branch.to_s.empty? }
       end
 
-      def format_table(rows)
-        widths = rows.transpose.map { |column| column.map(&:length).max }
+      def display_width(text)
+        str = text.to_s
+        str.length + str.count("🔴")
+      end
+
+      def format_release_state_table(rows, col_keys)
+        widths = rows.transpose.map { |column| column.map { |cell| display_width(cell) }.max }
         rows.flat_map.with_index do |row, index|
-          line = row.each_with_index.map { |value, i| value.ljust(widths.fetch(i)) }.join("  ").rstrip
-          index.zero? ? [line, widths.map { |width| "-" * width }.join("  ")] : [line]
+          if index.zero?
+            header = row.each_with_index.map { |value, i| pad_cell(value, widths.fetch(i), style: :dim) }.join("  ").rstrip
+            divider = widths.map { |width| colorize("-" * width, :dim) }.join("  ")
+            [header, divider]
+          else
+            line = row.each_with_index.map do |value, i|
+              pad_cell(value, widths.fetch(i), style: release_state_cell_style(col_keys.fetch(i), value))
+            end.join("  ").rstrip
+            [line]
+          end
         end
       end
 
-      def yes_no(value)
-        case value
-        when true
-          "yes"
-        when false
-          "no"
-        else
-          "unknown"
+      def pad_cell(value, width, style: nil)
+        text = value.to_s
+        padding = " " * [width - display_width(text), 0].max
+        "#{colorize(text, style)}#{padding}"
+      end
+
+      def colorize(text, style)
+        return text unless @active_color && style
+
+        code = ANSI_CODES[style]
+        code ? "#{code}#{text}#{ANSI_CODES[:reset]}" : text
+      end
+
+      def release_state_cell_style(col_key, value)
+        return :dim if value == SAME_AS_LEFT || value == "-"
+
+        case col_key
+        when :gh
+          (:red if %w[missing error].include?(value) || value.start_with?("🔴 "))
+        when :git
+          if value.include?("!")
+            :red
+          elsif value.match?(/[+*?]|v\d/)
+            :yellow
+          end
+        when :br, :wt
+          :cyan
+        when :transfer
+          :yellow
+        when :remote
+          :red
+        when :state
+          case value
+          when "prep", "prep+" then :green
+          when "unrel" then :cyan
+          when "bump", "pend" then :yellow
+          end
+        when :ci
+          case value
+          when "P" then :green
+          when "R" then :yellow
+          when "F" then :bold_red
+          when "U" then :cyan
+          when "?" then :magenta
+          end
+        end
+      end
+
+      def format_table(rows)
+        widths = rows.transpose.map { |column| column.map { |cell| display_width(cell) }.max }
+        rows.flat_map.with_index do |row, index|
+          line = row.each_with_index.map { |value, i| pad_cell(value, widths.fetch(i)) }.join("  ").rstrip
+          index.zero? ? [line, widths.map { |width| "-" * width }.join("  ")] : [line]
         end
       end
 

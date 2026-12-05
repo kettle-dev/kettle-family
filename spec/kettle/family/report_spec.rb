@@ -93,13 +93,18 @@ RSpec.describe Kettle::Family::Report do
     report = described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: results)
 
     text = report.to_text
+    expect(text).to include("br: main")
+    expect(text).to include("-: shared family value reported on the first matching cohort row")
+    alpha = text.lines.find { |line| line.strip.start_with?("alpha ") }.split
     beta = text.lines.find { |line| line.strip.start_with?("beta ") }.split
-    expect(beta[1..5]).to eq(%w[- 1.0.0 - 1.0.0 -])
-    expect(text.lines.find { |line| line.strip.start_with?("independent ") }).to include("v1.0.0", "main")
+    independent = text.lines.find { |line| line.strip.start_with?("independent ") }.split
+    expect(alpha).to eq(%w[alpha 1.0.0 ← ← ← ^5 -])
+    expect(beta).to eq(%w[beta 1.0.0 ← ← ← - -])
+    expect(independent).to eq(%w[independent 1.0.0 ← ← ← ^5 -])
     expect(results[1].state.fetch("github_latest_release")).to eq("v1.0.0")
   end
 
-  it "renders release-state results with a branch column when branches are present" do
+  it "renders release-state results with a branch column, br header for non-default checkouts, version chaining, and T(n) when lag exists" do
     result = Kettle::Family::ReleaseStateResult.new(
       member_name: "rubocop-lts",
       command: ["internal", "release-state"],
@@ -140,34 +145,59 @@ RSpec.describe Kettle::Family::Report do
 
     text = report.to_text
 
-    expect(text).to include("boolean columns:")
-    expect(text).to include("unrel: unreleased changelog entries are present")
-    expect(text).to include("prep: V.ch.md matches V.rb and is ready to publish")
-    expect(text).to include("pend: unrel or prep")
-    expect(text).to include("bump: unrel is yes and V.rb matches V.rel")
-    expect(text).to include("count columns:")
-    expect(text).to include("T(n): filter-aware kettle-jem transfer changelog lag; n is the total source entry count and row values are missing / applicable (x excluded-present)")
+    expect(text).to include("legend:")
+    expect(text).to include("versions: V.rb, ch (changelog), rel (RubyGems), GH (GitHub); ← matches column to left")
+    expect(text).to include("state: bump (unrel at rel), unrel (unreleased entries), prep (ready to publish), prep+ (prep + unrel), - (clean)")
+    expect(text).to include("br: checkout branch (- main)")
+    expect(text).to include("T(n): filter-aware kettle-jem transfer changelog lag")
     expect(text).to include("branch")
-    expect(text).to include("V.rb")
-    expect(text).to include("V.ch.md")
-    expect(text).to include("V.rel")
-    expect(text).to include("GH.rel")
     expect(text).to include("T(9)")
-    expect(text).to include("2 / 6 (x1)")
-    expect(text).to include("^ / v")
-    expect(text).to include("unrel")
-    expect(text).to include("prep")
-    expect(text).to include("pend")
-    expect(text).to include("bump")
+    expect(text).to include("2/6 x1")
     expect(text).to include("r3_2-even-v24")
     expect(text).to include("feature/re")
     expect(text).not_to include("feature/release-state-compaction")
     expect(text).to include("rubocop-lts")
-    header = text.lines.find { |line| line.include?("GH.rel") }
-    expect(header.index("V.rb")).to be < header.index("V.ch.md")
-    expect(header.index("V.ch.md")).to be < header.index("V.rel")
-    expect(header.index("V.rel")).to be < header.index("GH.rel")
-    expect(header.index("GH.rel")).to be < header.index("T(9)")
+    header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+    expect(header.split).to eq(%w[branch gem br V.rb ch rel GH T(9) git state])
+    row = text.lines.find { |line| line.include?("rubocop-lts") && line.include?("24.2.0") }
+    expect(row).to include("24.2.0", "←", "2/6 x1", "prep")
+  end
+
+  it "chains version columns with left arrows, collapses mixed checkout branches, and supports ANSI coloring" do
+    rows = [
+      ["synced", {"current_branch" => "main", "version" => "2.0.3", "latest_changelog_version" => "2.0.3", "latest_released" => "2.0.3", "github_latest_release" => "v2.0.3", "ahead" => 0, "behind" => 0, "git_state" => "clean", "ci_state" => "P"}],
+      ["bumped", {"current_branch" => "feat/ci-slice", "version" => "4.0.3", "latest_changelog_version" => "4.0.2", "latest_released" => "4.0.2", "github_latest_release" => "v4.0.2", "ahead" => 3, "behind" => 0, "git_state" => "unstaged", "unreleased_entries" => true, "ci_state" => "R"}],
+      ["prepared", {"current_branch" => "main", "version" => "1.2.4", "latest_changelog_version" => "1.2.4", "latest_released" => "1.2.3", "github_latest_release" => "v1.2.3", "ahead" => 1, "behind" => 0, "git_state" => "clean", "prepared_release_pending" => true, "unreleased_entries" => true, "ci_state" => "F"}],
+      ["unreleased-gem", {"current_branch" => "main", "version" => "0.1.0", "latest_changelog_version" => nil, "latest_released" => nil, "github_release_status" => "missing", "ahead" => 1, "behind" => 0, "git_state" => "conflict", "bump_release_pending" => true, "unreleased_entries" => true, "ci_state" => "U"}],
+      ["errored", {"current_branch" => "main", "version" => "0.2.0", "latest_changelog_version" => "0.2.0", "latest_released" => "0.2.0", "github_release_status" => "error", "ahead" => 0, "behind" => 0, "git_state" => "clean", "pending_release" => true, "ci_state" => "?"}]
+    ].map do |name, state|
+      Kettle::Family::ReleaseStateResult.new(member_name: name, command: [], workdir: "/repo/#{name}", status: 0, success: true, stdout: "", stderr: "", elapsed_seconds: 0.0, state: {"gem_name" => name}.merge(state))
+    end
+    report = described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: rows)
+
+    plain = report.to_text
+    expect(plain).not_to include("\e[")
+    expect(plain).not_to include("T(")
+    header = plain.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+    expect(header.split).to eq(%w[gem br V.rb ch rel GH git state CI])
+    expect(plain.lines.find { |line| line.strip.start_with?("synced ") }.split).to eq(%w[synced - 2.0.3 ← ← ← - - P])
+    expect(plain.lines.find { |line| line.strip.start_with?("bumped ") }.split).to eq(%w[bumped feat/ci-sl 4.0.3 4.0.2 ← ← ^3 * unrel R])
+    expect(plain.lines.find { |line| line.strip.start_with?("prepared ") }.split).to eq(%w[prepared - 1.2.4 ← 1.2.3 ← ^1 prep+ F])
+    expect(plain.lines.find { |line| line.strip.start_with?("unreleased-gem ") }.split).to eq(%w[unreleased-gem - 0.1.0 none unknown missing ^1 ! bump U])
+    expect(plain.lines.find { |line| line.strip.start_with?("errored ") }.split).to eq(%w[errored - 0.2.0 ← ← error - pend ?])
+
+    colored = report.to_text(color: true)
+    expect(colored).to include("\e[2m←\e[0m")
+    expect(colored).to include("\e[32mP\e[0m")
+    expect(colored).to include("\e[33mR\e[0m")
+    expect(colored).to include("\e[1;31mF\e[0m")
+    expect(colored).to include("\e[36mU\e[0m")
+    expect(colored).to include("\e[35m?\e[0m")
+    expect(colored).to include("\e[31mmissing\e[0m")
+    expect(colored).to include("\e[32mprep+\e[0m")
+    expect(colored).to include("\e[33mbump\e[0m")
+    expect(colored).to include("\e[36munrel\e[0m")
+    expect(colored.gsub(/\e\[[0-9;]*m/, "")).to eq(plain)
   end
 
   it "marks GitHub release values that do not match the RubyGems release" do
@@ -206,7 +236,7 @@ RSpec.describe Kettle::Family::Report do
     expect(report.to_text).to include("🔴 v1.2.2")
   end
 
-  it "renders single-char git dirty states in ^ / v / ~ and omits wt when no worktrees exist" do
+  it "renders compact git states and omits wt, T(n), and uniform br when not needed" do
     rows = [
       ["clean-gem", {"ahead" => 0, "behind" => 0, "git_state" => "clean"}],
       ["staged-gem", {"ahead" => 2, "behind" => 0, "git_state" => "staged"}],
@@ -231,15 +261,16 @@ RSpec.describe Kettle::Family::Report do
 
     text = report.to_text
 
-    expect(text).to include("^ / v / ~")
-    expect(text).to include("git state (- clean, + staged, ? untracked, * unstaged, ! conflict)")
+    expect(text).to include("br: main")
+    expect(text).to include("git: ^ahead vbehind (remote in parens if different) and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean")
     expect(text).not_to include("wt: linked git worktrees")
-    expect(text.lines.find { |line| line.include?("clean-gem") }).to include("0 / 0 / -")
-    expect(text.lines.find { |line| line.include?("staged-gem") }).to include("2 / 0 / +")
-    expect(text.lines.find { |line| line.include?("untracked-gem") }).to include("1 / 0 / ?")
-    expect(text.lines.find { |line| line.include?("unstaged-gem") }).to include("3 (2) / 1 / *")
-    expect(text.lines.find { |line| line.include?("conflict-gem") }).to include("1 / 2 / !")
-    expect(text.lines.find { |line| line.include?("new-gem") }).to include("unknown / *")
+    expect(text).not_to include("T(")
+    expect(text.lines.find { |line| line.strip.start_with?("clean-gem ") }.split).to eq(%w[clean-gem 1.0.0 none unknown unknown - -])
+    expect(text.lines.find { |line| line.include?("staged-gem") }).to include("^2 +")
+    expect(text.lines.find { |line| line.include?("untracked-gem") }).to include("^1 ?")
+    expect(text.lines.find { |line| line.include?("unstaged-gem") }).to include("^3(2) v1 *")
+    expect(text.lines.find { |line| line.include?("conflict-gem") }).to include("^1 v2 !")
+    expect(text.lines.find { |line| line.include?("new-gem") }).to include("unknown *")
   end
 
   it "renders the conditional wt column and deduplicates it across shared-changelog cohorts" do
@@ -273,19 +304,15 @@ RSpec.describe Kettle::Family::Report do
     report = described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: rows)
 
     text = report.to_text
-    header = text.lines.find { |line| line.include?("GH.rel") }
-    expect(header).to include("^ / v / ~", "wt")
+    header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+    expect(header.split).to eq(%w[gem V.rb ch rel GH git wt state])
     expect(text).to include("wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)")
 
-    alpha_line = text.lines.find { |line| line.strip.start_with?("alpha ") }
-    beta_tokens = text.lines.find { |line| line.strip.start_with?("beta ") }.split
-    expect(alpha_line).to include("1 / 0 / -")
-    expect(alpha_line).to match(/\s2\s+no\s/)
-    expect(beta_tokens[7]).to eq("-")
-    expect(beta_tokens[8]).to eq("-")
-    expect(text.lines.find { |line| line.strip.start_with?("solo-wt ") }).to match(/\s@\s+no\s/)
-    expect(text.lines.find { |line| line.strip.start_with?("multi-wt ") }).to match(/\s@\+2\s+no\s/)
-    expect(text.lines.find { |line| line.strip.start_with?("plain ") }).to match(/0 \/ 0 \/ -\s+-\s+no\s/)
+    expect(text.lines.find { |line| line.strip.start_with?("alpha ") }.split).to eq(%w[alpha 1.0.0 ← ← ← ^1 2 -])
+    expect(text.lines.find { |line| line.strip.start_with?("beta ") }.split).to eq(%w[beta 1.0.0 ← ← ← - - -])
+    expect(text.lines.find { |line| line.strip.start_with?("solo-wt ") }.split).to eq(%w[solo-wt 1.0.0 ← ← ← + @ -])
+    expect(text.lines.find { |line| line.strip.start_with?("multi-wt ") }.split).to eq(%w[multi-wt 1.0.0 ← ← ← * @+2 -])
+    expect(text.lines.find { |line| line.strip.start_with?("plain ") }.split).to eq(%w[plain 1.0.0 ← ← ← - - -])
   end
 
   it "renders the CI column and legend in release-state reports when ci_state is present" do
@@ -320,9 +347,9 @@ RSpec.describe Kettle::Family::Report do
     report = described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: rows)
 
     text = report.to_text
-    header = text.lines.find { |line| line.include?("GH.rel") }
-    expect(header).to include("CI")
-    expect(text).to include("CI: GitHub Actions snapshot for current checkout (P passing, R running, F failing, U unpushed, ? error, - n/a)")
+    header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+    expect(header.split).to eq(%w[gem V.rb ch rel GH git state CI])
+    expect(text).to include("CI: GitHub Actions snapshot (P pass, R run, F fail, U unpushed, ? error, - n/a)")
     expect(text.lines.find { |line| line.strip.start_with?("pass-gem ") }.split.last).to eq("P")
     expect(text.lines.find { |line| line.strip.start_with?("run-gem ") }.split.last).to eq("R")
     expect(text.lines.find { |line| line.strip.start_with?("fail-gem ") }.split.last).to eq("F")
