@@ -52,8 +52,8 @@ module Kettle
 
       module SelectionOptions
         def self.included(base)
-          base.option :only, value: {type: String, usage: "MEMBERS"}, desc: "Select comma-separated members, branch targets (MEMBER@BRANCH), wave slices (wave1, wave2, ...), or release-state tokens: unreleased/unrel, prepared/prep, pending/pend, bump"
-          base.option :exclude, value: {type: String, usage: "MEMBERS"}, desc: "Exclude comma-separated members"
+          base.option :only, value: {type: String, usage: "MEMBERS"}, desc: "Select comma-separated members, branch targets (MEMBER@BRANCH), wave slices (wave1, wave2, ...), release-state tokens (unreleased/unrel, prepared/prep, pending/pend, bump), or CI snapshot tokens (ci:pass/ci:p, ci:run/ci:r, ci:fail/ci:f, ci:unpushed/ci:u, ci:error/ci:?, ci:none/ci:-)"
+          base.option :exclude, value: {type: String, usage: "MEMBERS"}, desc: "Exclude comma-separated members, wave slices, release-state tokens, or CI snapshot tokens"
           base.option :start_at, long: "--start-at", value: {type: String, usage: "MEMBER[@BRANCH]"}, desc: "Select from member through the end of order"
           base.option :branch, value: {type: String, usage: "MEMBER:BRANCH"}, desc: "Allow MEMBER to run from BRANCH instead of an expected branch (repeatable)" do |value|
             parse_branch_override(value)
@@ -210,7 +210,9 @@ module Kettle
           effective = family_options(overrides)
           # Thread the *effective* --only (including the command's default
           # release-state token) downstream so per-branch logic sees the same
-          # selection the member selector used.
+          # selection the member selector used, while keeping raw_only so
+          # default-exclusion checks know whether the user passed --only.
+          effective[:raw_only] = effective[:only]
           effective[:only] = Kettle::Family::CLI.default_only_filter(command: command, only: effective[:only])
           Kettle::Family::CLI.new(stdout: stdout, stderr: stderr).run_command(command, effective)
         end
@@ -437,20 +439,19 @@ module Kettle
         usage "[options]"
         description "Report changelog release state for family members."
 
+        option :no_ci, long: "--no-ci", desc: "Skip GitHub Actions CI status snapshot" do
+          options[:no_ci] = true
+        end
+
         def run(*args)
           unexpected_arguments!(args)
-          run_family("release-state")
+          run_family("release-state", no_ci: truthy_option?(:no_ci))
         end
       end
 
       class State < ReleaseState
         command_name "state"
         description "Alias for release-state."
-
-        def run(*args)
-          unexpected_arguments!(args)
-          run_family("release-state")
-        end
       end
 
       class Ci < BaseCommand
@@ -926,7 +927,17 @@ module Kettle
         config = Config.load(root: options[:root], path: options[:config])
         start_at = parse_start_at(options[:start_at])
         Selection.validate_positional_start_at!(command, start_at.member, branch: start_at.branch)
+        raw_only = options.key?(:raw_only) ? options[:raw_only] : options[:only]
         effective_only = default_only_filter(command: command, only: options[:only])
+        effective_exclude, implicit_ci_exclude = default_exclude_filter(
+          command: command,
+          only: raw_only,
+          exclude: options[:exclude],
+          options: options
+        )
+        if options[:no_ci] && (Selection.ci_selectors?(effective_only) || Selection.ci_selectors?(effective_exclude))
+          raise Error, "--no-ci cannot be combined with ci:* selection tokens"
+        end
         discovery = Discovery.new(
           config: config,
           # Release reconciliation needs the complete family graph: a
@@ -946,22 +957,50 @@ module Kettle
         state_event_tape = release_state_event_tape(command: command, config: config, options: options)
         branch_selection = template_branch_selection(command: command, config: config, members: ordered, only: effective_only)
         Selection.validate_release_state_only_filter!(effective_only)
+        waves = selection_waves(members: ordered, config: config, only: effective_only, exclude: effective_exclude)
         release_state_results = release_state_results_for_selection(
           command: command,
           config: config,
           members: ordered,
           only: effective_only,
+          exclude: effective_exclude,
           execute: options[:execute],
           publish: options[:publish],
+          jobs: options[:jobs]
+        )
+        pre_ci_selection = Selection.new(
+          members: ordered,
+          release_state_results: release_state_results,
+          waves: waves
+        )
+        pre_ci_members = pre_ci_selection.apply_before_ci(only: effective_only, exclude: effective_exclude, start_at: start_at.member)
+        ci_filter_active = Selection.ci_selectors?(effective_only) || Selection.ci_selectors?(effective_exclude)
+        ci_snapshots = ci_snapshots_for_selection(
+          command: command,
+          config: config,
+          members: pre_ci_members,
+          ci_filter_active: ci_filter_active,
+          no_ci: options[:no_ci],
           jobs: options[:jobs]
         )
         selected = Selection.new(
           members: ordered,
           release_state_results: release_state_results,
-          waves: selection_waves(members: ordered, config: config, only: effective_only)
-        ).apply(only: effective_only, exclude: options[:exclude], start_at: start_at.member)
+          ci_snapshots: ci_snapshots,
+          waves: waves
+        ).apply(only: effective_only, exclude: effective_exclude, start_at: start_at.member)
+        selected, selection_warnings = apply_release_ci_deferral(
+          command: command,
+          selected: selected,
+          pre_ci_members: pre_ci_members,
+          family_members: ordered,
+          only: raw_only,
+          ci_filter_active: ci_filter_active,
+          implicit_ci_exclude: implicit_ci_exclude,
+          ci_snapshots: ci_snapshots
+        )
         planning_progress(command, options, "planning complete in #{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - planning_started)}s; #{selected.size} selected")
-        options = options.merge(template_branch_selection: branch_selection)
+        options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots)
         result_members = selected
         display_members = display_members_for(command: command, config: config, members: ordered, selected_members: selected)
         display_selected_members = display_members_for(command: command, config: config, members: selected, selected_members: selected)
@@ -1002,7 +1041,7 @@ module Kettle
           release_resume_arguments: release_resume_arguments(command: command, options: options),
           command: command,
           results: results,
-          warnings: discovery.warnings,
+          warnings: discovery.warnings + selection_warnings,
           event_log_dirs: state_event_tape ? [state_event_tape.directory] : [],
           elapsed_seconds: elapsed_seconds
         )
@@ -1047,8 +1086,8 @@ module Kettle
         )
       end
 
-      def release_state_results_for_selection(command:, config:, members:, only:, execute: false, publish: false, jobs: nil)
-        status_filter = only.to_s.split(",").map(&:strip).any? { |token| Selection.status_token?(token) }
+      def release_state_results_for_selection(command:, config:, members:, only:, exclude: nil, execute: false, publish: false, jobs: nil)
+        status_filter = Selection.status_selectors?(only) || Selection.status_selectors?(exclude)
         should_check = status_filter || (command == "release" && execute && publish)
         return nil unless should_check
 
@@ -1059,15 +1098,85 @@ module Kettle
         self.class.default_only_filter(command: command, only: only)
       end
 
+      def default_exclude_filter(command:, only:, exclude:, options:)
+        return [exclude, false] unless command == "release"
+        return [exclude, false] unless only.to_s.empty?
+        return [exclude, false] if options[:release_skip_ci] || options[:release_local_ci]
+
+        merged = exclude.to_s.strip.empty? ? "ci:fail" : "#{exclude},ci:fail"
+        [merged, true]
+      end
+
+      def ci_snapshots_for_selection(command:, config:, members:, ci_filter_active:, no_ci: false, jobs: nil)
+        should_fetch = ci_filter_active || (command == "release-state" && !no_ci)
+        return nil unless should_fetch
+        return {} if members.empty?
+
+        CiMonitor.new(
+          config: config,
+          members: members,
+          once: true,
+          poll_jobs: false,
+          jobs: jobs
+        ).snapshots
+      end
+
+      def apply_release_ci_deferral(command:, selected:, pre_ci_members:, family_members:, only:, ci_filter_active:, implicit_ci_exclude:, ci_snapshots:)
+        return [selected, []] unless command == "release" && ci_filter_active
+
+        warnings = []
+        selected_names = selected.map(&:name)
+        excluded_pending = pre_ci_members.reject { |member| selected_names.include?(member.name) }
+        if implicit_ci_exclude
+          excluded_pending.each do |member|
+            code = ci_snapshot_code(ci_snapshots, member.name)
+            warnings << {"message" => "skipped #{member.name} (ci: #{code})"}
+          end
+        end
+
+        explicit_names = Selection.explicit_member_names(only, known_names: family_members.map(&:name))
+        return [selected, warnings] unless explicit_names.empty?
+
+        deferral = Selection.defer_unsatisfied_dependencies(
+          selected: selected,
+          family_members: family_members,
+          excluded_pending_names: excluded_pending.map(&:name),
+          ci_snapshots: ci_snapshots || {}
+        )
+        deferral[:deferred].each do |entry|
+          reason = if entry[:dependency] == entry[:root_dependency]
+            "waiting on pending dependency #{entry[:dependency]} (ci: #{entry[:dependency_ci]})"
+          else
+            "waiting on pending dependency #{entry[:dependency]} (blocked by #{entry[:root_dependency]}, ci: #{entry[:dependency_ci]})"
+          end
+          warnings << {"message" => "deferred #{entry[:member].name}: #{reason}"}
+        end
+
+        if deferral[:selected].empty?
+          details = warnings.map { |warning| warning.fetch("message") }.join("; ")
+          raise Error, details.empty? ? "selection is empty" : "selection is empty (#{details})"
+        end
+
+        [deferral[:selected], warnings]
+      end
+
+      def ci_snapshot_code(ci_snapshots, member_name)
+        snapshot = ci_snapshots && ci_snapshots[member_name]
+        return "?" unless snapshot
+        return snapshot[:code] || CiMonitor.code_for(snapshot) if snapshot.is_a?(Hash)
+
+        snapshot.to_s
+      end
+
       def direct_member_only_names(only)
-        names = only.to_s.split(",").map(&:strip).reject(&:empty?)
-        return nil if names.empty? || names.any? { |name| Selection.status_token?(name) || Selection.wave_selector?(name) }
+        names = Selection.split_tokens(only)
+        return nil if names.empty? || names.any? { |name| Selection.status_token?(name) || Selection.ci_token?(name) || Selection.wave_selector?(name) }
 
         Selection.member_names(only)
       end
 
-      def selection_waves(members:, config:, only:)
-        return nil unless Selection.wave_selectors?(only)
+      def selection_waves(members:, config:, only:, exclude: nil)
+        return nil unless Selection.wave_selectors?(only) || Selection.wave_selectors?(exclude)
 
         ReleaseWaves.new(
           members: members,
@@ -1126,7 +1235,7 @@ module Kettle
         return clean_installed_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "clean-installed"
         return reconcile_release_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "reconcile-releases"
         return branch_lane_results(config: config, members: members) if command == "branch-lanes"
-        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler) if command == "release-state"
+        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci]) if command == "release-state"
         return ci_results(config: config, members: members, options: options) if command == "ci"
         return install_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "install"
         return [] unless WORKFLOW_COMMANDS.include?(command)
@@ -1490,7 +1599,7 @@ module Kettle
         names = only.to_s.split(",").map(&:strip).reject(&:empty?)
         !names.empty? &&
           names.any? { |name| Selection.status_token?(name) } &&
-          names.all? { |name| Selection.status_token?(name) || Selection.wave_selector?(name) }
+          names.all? { |name| Selection.status_token?(name) || Selection.wave_selector?(name) || Selection.ci_token?(name) }
       end
 
       def rediscovered_selected_members(config:, selected_names:, command:)
@@ -1828,8 +1937,44 @@ module Kettle
         LocalInstall.new(config: config, members: members, execute: options[:execute], jobs: options[:jobs], progress_io: progress_io("install", options), event_tape: event_tape).results
       end
 
-      def release_state_results(config:, members:, jobs: nil, event_handler: nil)
-        ReleaseStateCheck.new(config: config, members: members, jobs: jobs).results(event_handler: event_handler)
+      def release_state_results(config:, members:, jobs: nil, event_handler: nil, precomputed: nil, ci_snapshots: nil, no_ci: false)
+        member_names = members.map(&:name)
+        results = if precomputed
+          precomputed.select { |result| member_names.include?(result.member_name) }
+        else
+          ReleaseStateCheck.new(config: config, members: members, jobs: jobs).results(event_handler: event_handler)
+        end
+        return results if no_ci || ci_snapshots.nil?
+
+        enrich_release_state_results_with_ci(results, ci_snapshots)
+      end
+
+      def enrich_release_state_results_with_ci(results, ci_snapshots)
+        results.map do |result|
+          snapshot = ci_snapshots[result.member_name]
+          next result unless snapshot
+
+          code = if result.branch && snapshot[:branch] && result.branch != snapshot[:branch]
+            "-"
+          else
+            snapshot[:code] || CiMonitor.code_for(snapshot)
+          end
+          extra = {"ci_state" => code}
+          extra["ci_status"] = snapshot[:status] if code != "-" && !snapshot[:status].to_s.empty?
+          ReleaseStateResult.new(
+            member_name: result.member_name,
+            command: result.command,
+            workdir: result.workdir,
+            status: result.status,
+            success: result.success,
+            stdout: result.stdout,
+            stderr: result.stderr,
+            elapsed_seconds: result.elapsed_seconds,
+            state: (result.state || {}).merge(extra),
+            reason: result.reason,
+            branch: result.branch
+          )
+        end
       end
 
       def ci_results(config:, members:, options:)

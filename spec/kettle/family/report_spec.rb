@@ -288,6 +288,48 @@ RSpec.describe Kettle::Family::Report do
     expect(text.lines.find { |line| line.strip.start_with?("plain ") }).to match(/0 \/ 0 \/ -\s+-\s+no\s/)
   end
 
+  it "renders the CI column and legend in release-state reports when ci_state is present" do
+    rows = [
+      ["pass-gem", "P"],
+      ["run-gem", "R"],
+      ["fail-gem", "F"],
+      ["unpushed-gem", "U"],
+      ["na-gem", "-"]
+    ].map do |name, ci_state|
+      Kettle::Family::ReleaseStateResult.new(
+        member_name: name,
+        command: [],
+        workdir: "/repo/#{name}",
+        status: 0,
+        success: true,
+        stdout: "",
+        stderr: "",
+        elapsed_seconds: 0.0,
+        state: {
+          "gem_name" => name,
+          "current_branch" => "main",
+          "version" => "1.0.0",
+          "latest_released" => "1.0.0",
+          "latest_changelog_version" => "1.0.0",
+          "github_latest_release" => "v1.0.0",
+          "unreleased_entries" => false,
+          "ci_state" => ci_state
+        }
+      )
+    end
+    report = described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: rows)
+
+    text = report.to_text
+    header = text.lines.find { |line| line.include?("GH.rel") }
+    expect(header).to include("CI")
+    expect(text).to include("CI: GitHub Actions snapshot for current checkout (P passing, R running, F failing, U unpushed, ? error, - n/a)")
+    expect(text.lines.find { |line| line.strip.start_with?("pass-gem ") }.split.last).to eq("P")
+    expect(text.lines.find { |line| line.strip.start_with?("run-gem ") }.split.last).to eq("R")
+    expect(text.lines.find { |line| line.strip.start_with?("fail-gem ") }.split.last).to eq("F")
+    expect(text.lines.find { |line| line.strip.start_with?("unpushed-gem ") }.split.last).to eq("U")
+    expect(text.lines.find { |line| line.strip.start_with?("na-gem ") }.split.last).to eq("-")
+  end
+
   it "renders member-local release target branches" do
     report = described_class.new(
       family_name: "rubocop-lts",

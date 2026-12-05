@@ -386,15 +386,111 @@ RSpec.describe Kettle::Family::CLI do
     expect(out.string).not_to include("skipped gamma prepare_template_dependencies")
   end
 
-  it "rejects release-state status tokens mixed with member names" do
+  it "intersects release-state status tokens with explicit member names" do
     write_ready_gem("alpha")
-    expect(Kettle::Family::ReleaseStateCheck).not_to receive(:new)
+    write_ready_gem("beta")
+    release_state_results = [
+      release_state_result("alpha", "pending_release" => true),
+      release_state_result("beta", "pending_release" => true)
+    ]
+    checker = instance_double(Kettle::Family::ReleaseStateCheck, results: release_state_results)
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new).and_return(checker)
+    out = StringIO.new
+
+    status = described_class.call(["release", "--root", @tmpdir, "--only", "pending,alpha"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(out.string).to include("* alpha")
+    expect(out.string).to include("- beta")
+  end
+
+  it "includes CI snapshots in state only for pre-filtered members and supports --no-ci" do
+    write_ready_gem("alpha")
+    write_ready_gem("beta")
+    release_state_results = [
+      release_state_result("alpha", "unreleased_entries" => true, "pending_release" => true),
+      release_state_result("beta", "unreleased_entries" => false, "pending_release" => false)
+    ]
+    checker = instance_double(Kettle::Family::ReleaseStateCheck, results: release_state_results)
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new).and_return(checker)
+
+    queried_members = nil
+    allow(Kettle::Family::CiMonitor).to receive(:new) do |**kwargs|
+      queried_members = kwargs.fetch(:members).map(&:name)
+      instance_double(Kettle::Family::CiMonitor, snapshots: {"alpha" => {code: "P", state: :ok, branch: "main", status: "all green"}})
+    end
+
+    out = StringIO.new
+    status = described_class.call(["state", "--root", @tmpdir, "--only", "unrel"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(queried_members).to eq(["alpha"])
+    expect(out.string).to include("CI: GitHub Actions snapshot")
+    expect(out.string.lines.find { |line| line.strip.start_with?("alpha ") }.split.last).to eq("P")
+
+    expect(Kettle::Family::CiMonitor).not_to receive(:new)
+    no_ci_out = StringIO.new
+    no_ci_status = described_class.call(["state", "--root", @tmpdir, "--no-ci"], out: no_ci_out, err: StringIO.new)
+    expect(no_ci_status).to eq(0)
+    expect(no_ci_out.string).not_to include("CI: GitHub Actions snapshot")
+
     err = StringIO.new
+    conflict_status = described_class.call(["state", "--root", @tmpdir, "--no-ci", "--only", "ci:fail"], out: StringIO.new, err: err)
+    expect(conflict_status).to eq(1)
+    expect(err.string).to include("--no-ci cannot be combined with ci:* selection tokens")
+  end
 
-    status = described_class.call(["release", "--root", @tmpdir, "--only", "pending,alpha"], out: StringIO.new, err: err)
+  it "defaults release to excluding known failing CI, defers dependent gems, and lets explicit selection override deferral" do
+    write_ready_gem("alpha")
+    write_ready_gem("beta", dependencies: ["alpha"])
+    write_ready_gem("solo")
+    release_state_results = [
+      release_state_result("alpha", "pending_release" => true),
+      release_state_result("beta", "pending_release" => true),
+      release_state_result("solo", "pending_release" => true)
+    ]
+    checker = instance_double(Kettle::Family::ReleaseStateCheck, results: release_state_results)
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new).and_return(checker)
 
-    expect(status).to eq(1)
-    expect(err.string).to include("--only release-state tokens cannot be combined with member names: alpha")
+    ci_snapshots = {
+      "alpha" => {code: "F", state: :pending, failed: [["current.yml", "failure", "https://example.test/1"]]},
+      "beta" => {code: "P", state: :ok},
+      "solo" => {code: "R", state: :pending}
+    }
+    allow(Kettle::Family::CiMonitor).to receive(:new).and_return(instance_double(Kettle::Family::CiMonitor, snapshots: ci_snapshots))
+
+    out = StringIO.new
+    status = described_class.call(["release", "--root", @tmpdir], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(out.string).to include("- alpha")
+    expect(out.string).to include("- beta")
+    expect(out.string).to include("* solo")
+    expect(out.string).to include("skipped alpha (ci: F)")
+    expect(out.string).to include("deferred beta: waiting on pending dependency alpha (ci: F)")
+
+    # Explicit member selection overrides dependency deferral.
+    override_out = StringIO.new
+    override_status = described_class.call(["release", "--root", @tmpdir, "--only", "beta"], out: override_out, err: StringIO.new)
+    expect(override_status).to eq(0)
+    expect(override_out.string).to include("* beta")
+    expect(override_out.string).not_to include("deferred beta")
+
+    # --publish --skip-ci and --local-ci bypass CI snapshot lookup completely.
+    expect(Kettle::Family::CiMonitor).not_to receive(:new)
+    skip_ci_out = StringIO.new
+    skip_ci_status = described_class.call(["release", "--root", @tmpdir, "--publish", "--skip-ci"], out: skip_ci_out, err: StringIO.new)
+    expect(skip_ci_status).to eq(0)
+    expect(skip_ci_out.string).to include("* alpha")
+    expect(skip_ci_out.string).to include("* beta")
+    expect(skip_ci_out.string).to include("* solo")
+
+    local_ci_out = StringIO.new
+    local_ci_status = described_class.call(["release", "--root", @tmpdir, "--local-ci"], out: local_ci_out, err: StringIO.new)
+    expect(local_ci_status).to eq(0)
+    expect(local_ci_out.string).to include("* alpha")
+    expect(local_ci_out.string).to include("* beta")
+    expect(local_ci_out.string).to include("* solo")
   end
 
   it "prints command-specific help for member selection options" do

@@ -20,7 +20,13 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Add point-in-time GitHub Actions CI snapshot slicing (`ci:pass`/`ci:p`, `ci:run`/`ci:r`, `ci:fail`/`ci:f`, `ci:unpushed`/`ci:u`, `ci:error`/`ci:?`, `ci:none`/`ci:-`) to `--only` and `--exclude`, with single-request-per-repo snapshots (`CiMonitor#snapshots`, `poll_jobs: false`), fail-fast `F` precedence, and pre-filtering by non-CI selectors before querying GitHub.
+- Show a 1-character `CI` snapshot column (`P`/`R`/`F`/`U`/`?`/`-`) in `state` / `release-state` by default, with `--no-ci` to skip GitHub Actions lookups.
+
 ### Changed
+
+- Allow mixing explicit member names and wave selectors with release-state and CI tokens in `--only` and `--exclude`.
+- Default `release` (when `--only` is empty and neither `--skip-ci` nor `--local-ci` is passed) to exclude known failing CI (`ci:fail`) and automatically defer downstream pending gems whose pending dependencies were excluded by CI (explicit member selection overrides deferral).
 
 ### Deprecated
 

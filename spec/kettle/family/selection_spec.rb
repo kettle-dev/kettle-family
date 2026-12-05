@@ -160,10 +160,16 @@ RSpec.describe Kettle::Family::Selection do
     expect(selected.map(&:name)).to eq(%w[beta gamma])
   end
 
-  it "rejects mixing release-state tokens with member names" do
-    selection = described_class.new(members: [member("alpha")], release_state_results: [])
+  it "intersects release-state tokens with explicit member names" do
+    members = [member("alpha"), member("beta"), member("gamma")]
+    results = [
+      release_state("alpha", "pending_release" => true),
+      release_state("beta", "pending_release" => false),
+      release_state("gamma", "pending_release" => true)
+    ]
+    selection = described_class.new(members: members, release_state_results: results)
 
-    expect { selection.apply(only: "pending,alpha") }.to raise_error(Kettle::Family::Error, /cannot be combined with member names: alpha/)
+    expect(selection.apply(only: "pending,alpha,beta").map(&:name)).to eq(["alpha"])
   end
 
   it "rejects release-state selection when a state probe failed" do
@@ -347,11 +353,16 @@ RSpec.describe Kettle::Family::Selection do
       expect(selection.apply(only: "pending,wave1,wave2").map(&:name)).to eq(%w[alpha beta])
     end
 
-    it "still rejects mixing release-state tokens with plain member names alongside waves" do
-      selection = described_class.new(members: family, release_state_results: [])
+    it "intersects wave slicers and explicit member names with release-state tokens" do
+      results = [
+        release_state("alpha", "pending_release" => true),
+        release_state("beta", "pending_release" => true),
+        release_state("gamma", "pending_release" => false),
+        release_state("delta", "pending_release" => true)
+      ]
+      selection = described_class.new(members: family, release_state_results: results)
 
-      expect { selection.apply(only: "wave1,pending,delta") }
-        .to raise_error(Kettle::Family::Error, /cannot be combined with member names: delta/)
+      expect(selection.apply(only: "wave1,pending,delta").map(&:name)).to eq(%w[alpha delta])
     end
 
     it "rejects wave0 and out-of-range wave numbers clearly" do
@@ -370,6 +381,95 @@ RSpec.describe Kettle::Family::Selection do
 
       expect { selection.apply(only: "wave1") }
         .to raise_error(Kettle::Family::Error, /unknown wave selector\(s\): wave1 \(no waves available\)/)
+    end
+  end
+
+  describe "CI snapshot slicers" do
+    let(:alpha) { member("alpha") }
+    let(:beta) { member("beta") }
+    let(:gamma) { member("gamma") }
+    let(:delta) { member("delta") }
+    let(:epsilon) { member("epsilon") }
+    let(:family) { [alpha, beta, gamma, delta, epsilon] }
+    let(:ci_snapshots) do
+      {
+        "alpha" => {code: "P", state: :ok},
+        "beta" => {code: "R", state: :pending},
+        "gamma" => {code: "F", state: :pending, failed: [["perf.yml", "failure", "https://example.test/1"]]},
+        "delta" => {code: "U", state: :unpushed},
+        "epsilon" => {code: "?", state: :error}
+      }
+    end
+
+    it "selects members by CI tokens and ORs multiple CI tokens together" do
+      selection = described_class.new(members: family, ci_snapshots: ci_snapshots)
+
+      expect(selection.apply(only: "ci:pass").map(&:name)).to eq(["alpha"])
+      expect(selection.apply(only: "ci:r,ci:p").map(&:name)).to eq(%w[alpha beta])
+      expect(selection.apply(only: "ci:fail").map(&:name)).to eq(["gamma"])
+      expect(selection.apply(only: "ci:u").map(&:name)).to eq(["delta"])
+      expect(selection.apply(only: "ci:?").map(&:name)).to eq(["epsilon"])
+    end
+
+    it "ANDs release-state tokens with CI tokens and supports --exclude ci:fail" do
+      results = [
+        release_state("alpha", "pending_release" => true),
+        release_state("beta", "pending_release" => true),
+        release_state("gamma", "pending_release" => true),
+        release_state("delta", "pending_release" => false),
+        release_state("epsilon", "pending_release" => true)
+      ]
+      selection = described_class.new(members: family, release_state_results: results, ci_snapshots: ci_snapshots)
+
+      expect(selection.apply(only: "pending,ci:r,ci:p").map(&:name)).to eq(%w[alpha beta])
+      expect(selection.apply(only: "pending", exclude: "ci:fail").map(&:name)).to eq(%w[alpha beta epsilon])
+      expect(selection.apply(only: "pending", exclude: "ci:f,ci:?").map(&:name)).to eq(%w[alpha beta])
+    end
+
+    it "pre-filters non-CI criteria via apply_before_ci without requiring CI snapshots" do
+      results = [
+        release_state("alpha", "pending_release" => true),
+        release_state("beta", "pending_release" => false),
+        release_state("gamma", "pending_release" => true),
+        release_state("delta", "pending_release" => false),
+        release_state("epsilon", "pending_release" => false)
+      ]
+      selection = described_class.new(members: family, release_state_results: results)
+
+      pre_ci = selection.apply_before_ci(only: "pending,ci:pass", exclude: "gamma,ci:fail")
+      expect(pre_ci.map(&:name)).to eq(["alpha"])
+    end
+
+    it "rejects unknown ci:* selectors clearly" do
+      selection = described_class.new(members: family, ci_snapshots: ci_snapshots)
+
+      expect { selection.apply(only: "ci:bogus") }
+        .to raise_error(Kettle::Family::Error, /unknown CI selector\(s\): ci:bogus/)
+    end
+
+    it "reports CI codes when CI filtering empties the selection" do
+      selection = described_class.new(members: [beta, gamma], ci_snapshots: ci_snapshots)
+
+      expect { selection.apply(only: "ci:pass") }
+        .to raise_error(Kettle::Family::Error, /selection is empty \(filtered by CI: beta \[R\], gamma \[F\]\)/)
+    end
+
+    it "defers downstream members transitively when an upstream pending dependency is excluded" do
+      m_alpha = Kettle::Family::Member.new(name: "alpha", root: "/tmp/alpha", dependencies: [], release_dependencies: [])
+      m_beta = Kettle::Family::Member.new(name: "beta", root: "/tmp/beta", dependencies: ["alpha"], release_dependencies: [])
+      m_gamma = Kettle::Family::Member.new(name: "gamma", root: "/tmp/gamma", dependencies: ["beta"], release_dependencies: [])
+      m_solo = Kettle::Family::Member.new(name: "solo", root: "/tmp/solo", dependencies: [], release_dependencies: [])
+
+      result = described_class.defer_unsatisfied_dependencies(
+        selected: [m_beta, m_gamma, m_solo],
+        family_members: [m_alpha, m_beta, m_gamma, m_solo],
+        excluded_pending_names: ["alpha"],
+        ci_snapshots: {"alpha" => {code: "F"}, "beta" => {code: "P"}, "gamma" => {code: "P"}, "solo" => {code: "P"}}
+      )
+
+      expect(result[:selected].map(&:name)).to eq(["solo"])
+      expect(result[:deferred].map { |entry| [entry[:member].name, entry[:dependency], entry[:root_dependency], entry[:dependency_ci]] })
+        .to eq([["beta", "alpha", "alpha", "F"], ["gamma", "beta", "alpha", "F"]])
     end
   end
 

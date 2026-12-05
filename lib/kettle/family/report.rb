@@ -712,6 +712,7 @@ module Kettle
       def append_release_state_results(lines)
         has_worktrees = release_state_has_worktrees?
         has_remote_issues = release_state_has_remote_issues?
+        has_ci = release_state_has_ci?
         lines << "release state:"
         lines << "  boolean columns:"
         lines << "    unrel: unreleased changelog entries are present (including replayed transfer entries)"
@@ -723,10 +724,11 @@ module Kettle
         lines << "    ^ / v / ~: commits ahead / behind latest release tag (remote in parentheses if different) / git state (- clean, + staged, ? untracked, * unstaged, ! conflict)"
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
-        rows = release_state_header(has_worktrees: has_worktrees, has_remote_issues: has_remote_issues)
+        lines << "    CI: GitHub Actions snapshot for current checkout (P passing, R running, F failing, U unpushed, ? error, - n/a)" if has_ci
+        rows = release_state_header(has_worktrees: has_worktrees, has_remote_issues: has_remote_issues, has_ci: has_ci)
         shared_rows = {}
         results.each do |result|
-          row = release_state_row(result, has_worktrees: has_worktrees, has_remote_issues: has_remote_issues)
+          row = release_state_row(result, has_worktrees: has_worktrees, has_remote_issues: has_remote_issues, has_ci: has_ci)
           state = result.state || {}
           shared_root = state["shared_changelog_root"]
           if shared_root
@@ -764,7 +766,7 @@ module Kettle
         end
       end
 
-      def release_state_row(result, has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?)
+      def release_state_row(result, has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?, has_ci: release_state_has_ci?)
         state = result.state || {}
         row = [
           state.fetch("gem_name", result.member_name).to_s,
@@ -784,19 +786,30 @@ module Kettle
           yes_no(state.fetch("pending_release", nil)),
           yes_no(state.fetch("bump_release_pending", nil))
         ])
+        row << release_state_ci(state) if has_ci
         return row unless release_state_has_branches?
 
         [result.branch.to_s.empty? ? "current" : result.branch.to_s, *row]
       end
 
-      def release_state_header(has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?)
+      def release_state_header(has_worktrees: release_state_has_worktrees?, has_remote_issues: release_state_has_remote_issues?, has_ci: release_state_has_ci?)
         columns = ["gem", "checkout", "V.rb", "V.ch.md", "V.rel", "GH.rel", release_state_transfer_changelog_header, "^ / v / ~"]
         columns << "wt" if has_worktrees
         columns << "remote" if has_remote_issues
         columns.concat(["unrel", "prep", "pend", "bump"])
+        columns << "CI" if has_ci
         return [columns] unless release_state_has_branches?
 
         [["branch", *columns]]
+      end
+
+      def release_state_has_ci?
+        results.any? { |result| result.state.is_a?(Hash) && !result.state["ci_state"].to_s.empty? }
+      end
+
+      def release_state_ci(state)
+        value = state.fetch("ci_state", nil).to_s
+        value.empty? ? "-" : value
       end
 
       def release_state_transfer_changelog_header

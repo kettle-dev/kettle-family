@@ -19,6 +19,31 @@ module Kettle
       DEFAULT_TIMEOUT = 1800
       DEFAULT_JOBS_POLL_INTERVAL = 60.0
       PASS_CONCLUSIONS = %w[success skipped neutral].freeze
+      STATE_CODES = {
+        pass: "P",
+        run: "R",
+        fail: "F",
+        unpushed: "U",
+        error: "?",
+        none: "-"
+      }.freeze
+
+      # Point-in-time single-character CI classification for `state` and `ci:*`
+      # selection. Failure takes precedence over running whenever any expected
+      # workflow has already failed, even while other workflows are still in flight.
+      def self.code_for(snapshot)
+        return "?" unless snapshot.is_a?(Hash)
+        return "F" unless Array(snapshot[:failed]).empty?
+
+        case snapshot[:state]
+        when :ok then "P"
+        when :pending then "R"
+        when :failed, :timed_out then "F"
+        when :unpushed then "U"
+        when :skipped then "-"
+        else "?"
+        end
+      end
 
       Target = Struct.new(
         :participant,
@@ -41,11 +66,13 @@ module Kettle
         timeout: DEFAULT_TIMEOUT,
         jobs: nil,
         jobs_poll_interval: nil,
+        poll_jobs: true,
         token: nil,
         http_get: nil,
         jobs_get: nil,
         sleep_proc: nil,
-        clock: nil
+        clock: nil,
+        **options
       )
         @config = config
         @members = Array(members)
@@ -56,6 +83,7 @@ module Kettle
         @timeout = timeout.to_f
         @jobs = jobs
         @jobs_poll_interval = resolve_jobs_poll_interval(jobs_poll_interval)
+        @poll_jobs = !!poll_jobs
         @token = token.nil? ? Kettle::Dev::CIHelpers.default_token : token
         @http_get = http_get || method(:default_http_get)
         @jobs_get = jobs_get || method(:default_jobs_get)
@@ -63,6 +91,30 @@ module Kettle
         @clock = clock || -> { Process.clock_gettime(Process::CLOCK_MONOTONIC) }
         @last_jobs_poll = {}
         @jobs_poll_mutex = Mutex.new
+      end
+
+      # Fetches one fast point-in-time CI snapshot per canonical git root and
+      # fans the result out to every member sharing that root. Returns a Hash
+      # keyed by member name.
+      def snapshots
+        target_pairs = build_target_pairs
+        return {} if target_pairs.empty?
+
+        targets = target_pairs.map(&:first)
+        poll_jobs = Concurrency.network_jobs(requested: @jobs, item_count: targets.length)
+        batch = poll_targets(targets, jobs: poll_jobs)
+
+        target_pairs.each_with_object({}) do |(target, group_members), memo|
+          raw = batch.fetch(target.participant.name)
+          enriched = raw.merge(
+            code: self.class.code_for(raw),
+            branch: target.branch,
+            head_sha: target.head_sha,
+            owner: target.owner,
+            repo: target.repo
+          )
+          group_members.each { |member| memo[member.name] = enriched }
+        end
       end
 
       def run
@@ -125,12 +177,16 @@ module Kettle
       end
 
       def build_targets
+        build_target_pairs.map(&:first)
+      end
+
+      def build_target_pairs
         grouped = GitRoots.group(@members)
         grouped.map do |git_root, group_members|
           participant = (group_members.length == 1) ? group_members.first : FamilyRoot.member(@config, @members)
           owner, repo = github_owner_repo(git_root)
           branch = git_capture(git_root, "rev-parse", "--abbrev-ref", "HEAD")
-          Target.new(
+          target = Target.new(
             participant: participant,
             root: git_root,
             owner: owner,
@@ -140,6 +196,7 @@ module Kettle
             workflows: expected_workflows(git_root, branch: branch),
             unpushed: head_unpushed?(git_root)
           )
+          [target, group_members]
         end
       end
 
@@ -351,6 +408,7 @@ module Kettle
       end
 
       def should_poll_jobs?(target_name, runs)
+        return false unless @poll_jobs
         return false unless runs.any? { |run| run && run["status"] == "in_progress" && run["id"] }
 
         now = @clock.call

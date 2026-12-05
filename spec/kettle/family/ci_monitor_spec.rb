@@ -431,4 +431,88 @@ RSpec.describe Kettle::Family::CiMonitor do
     expect(results.first).not_to be_ok
     expect(results.first.stdout).to include("FAIL current.yml (rspec (ubuntu, 3.4)) (failure) https://github.com/kettle-dev/kappa/actions/runs/500/job/9")
   end
+
+  describe "#snapshots and .code_for" do
+    it "classifies partial failures as F immediately without polling per-job endpoints when poll_jobs is false" do
+      member = create_git_member("flag_shih_tzu", workflows: %w[current.yml perf.yml jruby.yml])
+      http_calls = 0
+      job_calls = 0
+      http_get = lambda do |_url, token:|
+        http_calls += 1
+        {
+          "workflow_runs" => [
+            {"id" => 1, "path" => ".github/workflows/current.yml", "status" => "completed", "conclusion" => "success"},
+            {"id" => 2, "path" => ".github/workflows/perf.yml", "status" => "completed", "conclusion" => "failure", "html_url" => "https://github.com/kettle-dev/flag_shih_tzu/actions/runs/2"},
+            {"id" => 3, "path" => ".github/workflows/jruby.yml", "status" => "in_progress", "conclusion" => nil}
+          ]
+        }
+      end
+      jobs_get = lambda do |**|
+        job_calls += 1
+        []
+      end
+
+      snapshots = described_class.new(
+        config: config,
+        members: [member],
+        once: true,
+        poll_jobs: false,
+        token: "tok",
+        http_get: http_get,
+        jobs_get: jobs_get
+      ).snapshots
+
+      expect(http_calls).to eq(1)
+      expect(job_calls).to eq(0)
+      expect(snapshots["flag_shih_tzu"][:code]).to eq("F")
+      expect(snapshots["flag_shih_tzu"][:branch]).to eq("main")
+    end
+
+    it "deduplicates monorepo git roots and fans snapshots out to every member" do
+      root = File.join(@tmpdir, "mono")
+      FileUtils.mkdir_p(File.join(root, ".github", "workflows"))
+      FileUtils.mkdir_p(File.join(root, "gems", "one"))
+      FileUtils.mkdir_p(File.join(root, "gems", "two"))
+      File.write(File.join(root, ".github", "workflows", "current.yml"), "name: Current\non:\n  push:\n    branches: [main]\n")
+      system("git", "init", "-q", "-b", "main", root)
+      system("git", "-C", root, "config", "user.email", "test@example.com")
+      system("git", "-C", root, "config", "user.name", "Test")
+      system("git", "-C", root, "remote", "add", "origin", "https://github.com/kettle-dev/mono.git")
+      system("git", "-C", root, "add", ".")
+      system("git", "-C", root, "commit", "-q", "-m", "init")
+
+      one = Kettle::Family::Member.new(name: "one", root: File.join(root, "gems", "one"), version: "1.0.0", dependencies: [])
+      two = Kettle::Family::Member.new(name: "two", root: File.join(root, "gems", "two"), version: "1.0.0", dependencies: [])
+
+      http_calls = 0
+      http_get = lambda do |_url, token:|
+        http_calls += 1
+        {"workflow_runs" => [{"id" => 10, "path" => ".github/workflows/current.yml", "status" => "completed", "conclusion" => "success"}]}
+      end
+
+      snapshots = described_class.new(
+        config: config,
+        members: [one, two],
+        once: true,
+        poll_jobs: false,
+        token: "tok",
+        http_get: http_get
+      ).snapshots
+
+      expect(http_calls).to eq(1)
+      expect(snapshots["one"][:code]).to eq("P")
+      expect(snapshots["two"][:code]).to eq("P")
+    end
+
+    it "maps all point-in-time states to P/R/F/U/?/-" do
+      expect(described_class.code_for(state: :ok, failed: [])).to eq("P")
+      expect(described_class.code_for(state: :pending, failed: [])).to eq("R")
+      expect(described_class.code_for(state: :pending, failed: [["perf.yml", "failure", ""]])).to eq("F")
+      expect(described_class.code_for(state: :failed, failed: [["perf.yml", "failure", ""]])).to eq("F")
+      expect(described_class.code_for(state: :unpushed, failed: [])).to eq("U")
+      expect(described_class.code_for(state: :skipped, failed: [])).to eq("-")
+      expect(described_class.code_for(state: :error, failed: [])).to eq("?")
+      expect(described_class.code_for(state: :rate_limited, failed: [])).to eq("?")
+    end
+  end
 end
