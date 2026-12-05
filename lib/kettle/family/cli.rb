@@ -11,7 +11,7 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci].freeze
+      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs issues sec].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
@@ -442,10 +442,25 @@ module Kettle
         option :no_ci, long: "--no-ci", desc: "Skip GitHub Actions CI status snapshot" do
           options[:no_ci] = true
         end
+        option :no_prs, long: "--no-prs", desc: "Skip the open pull request count column" do
+          options[:no_prs] = true
+        end
+        option :no_issues, long: "--no-issues", desc: "Skip the open issue count column" do
+          options[:no_issues] = true
+        end
+        option :no_sec, long: "--no-sec", desc: "Skip the open Dependabot alert count column" do
+          options[:no_sec] = true
+        end
 
         def run(*args)
           unexpected_arguments!(args)
-          run_family("release-state", no_ci: truthy_option?(:no_ci))
+          run_family(
+            "release-state",
+            no_ci: truthy_option?(:no_ci),
+            no_prs: truthy_option?(:no_prs),
+            no_issues: truthy_option?(:no_issues),
+            no_sec: truthy_option?(:no_sec)
+          )
         end
       end
 
@@ -484,6 +499,40 @@ module Kettle
             ci_timeout: options[:ci_timeout] || CiMonitor::DEFAULT_TIMEOUT
           )
         end
+      end
+
+      # Lists open GitHub activity (pull requests, issues, Dependabot alerts) for
+      # the family's repositories. Subclasses name the kind.
+      class RepoActivityCommand < BaseCommand
+        include ParallelOptions
+
+        option :drafts, desc: "Include draft pull requests"
+        option :no_bots, long: "--no-bots", desc: "Hide items authored by bots (Dependabot, Renovate, ...)" do
+          options[:no_bots] = true
+        end
+
+        def run(*args)
+          unexpected_arguments!(args)
+          run_family(self.class.command_name, activity_drafts: truthy_option?(:drafts), activity_no_bots: truthy_option?(:no_bots))
+        end
+      end
+
+      class Prs < RepoActivityCommand
+        command_name "prs"
+        usage "[options]"
+        description "List open pull requests (drafts excluded unless --drafts) for each family repository."
+      end
+
+      class Issues < RepoActivityCommand
+        command_name "issues"
+        usage "[options]"
+        description "List open issues for each family repository."
+      end
+
+      class Sec < RepoActivityCommand
+        command_name "sec"
+        usage "[options]"
+        description "List open Dependabot security alerts for each family repository."
       end
 
       class WorkflowCommand < BaseCommand
@@ -860,6 +909,9 @@ module Kettle
       command ReleaseState
       command State
       command Ci
+      command Prs
+      command Issues
+      command Sec
 
       prepend ReturningMain
 
@@ -1007,7 +1059,8 @@ module Kettle
           ci_snapshots: ci_snapshots
         )
         planning_progress(command, options, "planning complete in #{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - planning_started)}s; #{selected.size} selected")
-        options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots)
+        repo_activity = repo_activity_counts_for_state(command: command, config: config, members: pre_ci_members, options: options, event_tape: state_event_tape)
+        options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots, repo_activity: repo_activity)
         result_members = selected
         display_members = display_members_for(command: command, config: config, members: ordered, selected_members: selected)
         display_selected_members = display_members_for(command: command, config: config, members: selected, selected_members: selected)
@@ -1242,7 +1295,8 @@ module Kettle
         return clean_installed_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "clean-installed"
         return reconcile_release_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "reconcile-releases"
         return branch_lane_results(config: config, members: members) if command == "branch-lanes"
-        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci]) if command == "release-state"
+        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci], repo_activity: options[:repo_activity]) if command == "release-state"
+        return repo_activity_results(command: command, config: config, members: members, options: options, event_tape: state_event_tape) if REPO_ACTIVITY_COMMANDS.key?(command)
         return ci_results(config: config, members: members, options: options) if command == "ci"
         return install_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "install"
         return [] unless WORKFLOW_COMMANDS.include?(command)
@@ -1944,16 +1998,113 @@ module Kettle
         LocalInstall.new(config: config, members: members, execute: options[:execute], jobs: options[:jobs], progress_io: progress_io("install", options), event_tape: event_tape).results
       end
 
-      def release_state_results(config:, members:, jobs: nil, event_handler: nil, precomputed: nil, ci_snapshots: nil, no_ci: false)
+      def release_state_results(config:, members:, jobs: nil, event_handler: nil, precomputed: nil, ci_snapshots: nil, no_ci: false, repo_activity: nil)
         member_names = members.map(&:name)
         results = if precomputed
           precomputed.select { |result| member_names.include?(result.member_name) }
         else
           ReleaseStateCheck.new(config: config, members: members, jobs: jobs).results(event_handler: event_handler)
         end
-        return results if no_ci || ci_snapshots.nil?
+        results = enrich_release_state_results_with_ci(results, ci_snapshots) unless no_ci || ci_snapshots.nil?
+        return results if repo_activity.nil? || repo_activity.empty?
 
-        enrich_release_state_results_with_ci(results, ci_snapshots)
+        results.map do |result|
+          counts = repo_activity[result.member_name]
+          counts ? rebuild_release_state_result(result, {"activity" => counts}) : result
+        end
+      end
+
+      def rebuild_release_state_result(result, extra_state)
+        ReleaseStateResult.new(
+          member_name: result.member_name,
+          command: result.command,
+          workdir: result.workdir,
+          status: result.status,
+          success: result.success,
+          stdout: result.stdout,
+          stderr: result.stderr,
+          elapsed_seconds: result.elapsed_seconds,
+          state: (result.state || {}).merge(extra_state),
+          reason: result.reason,
+          branch: result.branch
+        )
+      end
+
+      REPO_ACTIVITY_COMMANDS = {"prs" => :prs, "issues" => :issues, "sec" => :sec}.freeze
+
+      # Open PR / issue / Dependabot-alert counts for the `state` columns, keyed
+      # by the first member of each repository. nil when nothing was asked for
+      # or there is nothing to ask about. Feedback and event taping ride on the
+      # same handler so a slow GitHub round trip is never silent.
+      def repo_activity_counts_for_state(command:, config:, members:, options:, event_tape: nil)
+        return nil unless command == "release-state"
+
+        kinds = RepoActivity::KINDS.reject { |kind| options[:"no_#{kind}"] }
+        return nil if kinds.empty? || members.empty?
+
+        RepoActivity.new(config: config, members: members, kinds: kinds, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options)).counts
+      end
+
+      def repo_activity_event_handler(event_tape:, options:)
+        quiet = options[:json] || options[:events]
+        lambda do |event|
+          event_tape&.call(event)
+          next if quiet
+
+          case event["action"]
+          when "fetch_start"
+            repos = event["repos"].to_i
+            stderr.puts("repo activity: querying #{repos} repositor#{(repos == 1) ? "y" : "ies"} (#{Array(event["kinds"]).join(", ")}) ...")
+          when "fetch_complete"
+            note = event["unknown"].to_i.positive? ? "; #{event["unknown"]} count(s) unavailable (shown as ?; check gh auth and token scopes)" : ""
+            stderr.puts("repo activity: done in #{format("%.1f", event["elapsed_seconds"].to_f)}s#{note}")
+          end
+          stderr.flush if stderr.respond_to?(:flush)
+        end
+      end
+
+      # `prs`, `issues`, `sec`: one result per repository, complete items in
+      # diagnostics (stdout is the human listing).
+      def repo_activity_results(command:, config:, members:, options:, event_tape: nil)
+        kind = REPO_ACTIVITY_COMMANDS.fetch(command)
+        activity = RepoActivity.new(
+          config: config,
+          members: members,
+          kinds: [kind],
+          detail: true,
+          include_drafts: options[:activity_drafts],
+          no_bots: options[:activity_no_bots],
+          event_handler: repo_activity_event_handler(event_tape: event_tape, options: options)
+        )
+        activity.listings.map do |listing|
+          target = listing.fetch("target")
+          data = listing.fetch(kind.to_s)
+          participant = (target.members.length == 1) ? target.members.first : FamilyRoot.member(config, members)
+          CommandResult.new(
+            participant.name, command, ["internal", command], target.root,
+            data["count"].nil? ? 1 : 0, !data["count"].nil?,
+            repo_activity_listing(kind, data, "#{target.owner}/#{target.repo}"), "", 0.0, false,
+            data["count"].nil? ? "unavailable (check gh auth and token scopes)" : "#{data["count"]} open",
+            nil, nil, nil, nil, nil, data["items"]
+          )
+        end
+      end
+
+      def repo_activity_listing(kind, data, slug)
+        items = data["items"]
+        lines = items.map do |item|
+          case kind
+          when :sec
+            "  ##{item["number"]} #{item["severity"].to_s.downcase} #{item["package"]}: #{item["summary"]}"
+          else
+            flags = item["isDraft"] ? " [draft]" : ""
+            by = item["author"] ? " (#{item["author"]})" : ""
+            "  ##{item["number"]} #{item["title"]}#{flags}#{by} #{item["url"]}"
+          end
+        end
+        hidden = data["count"].to_i - items.length
+        lines << "  ... #{hidden} more not shown (#{slug})" if hidden.positive? && items.length >= RepoActivity::LIST_LIMIT
+        lines.join("\n")
       end
 
       def enrich_release_state_results_with_ci(results, ci_snapshots)
@@ -1998,7 +2149,7 @@ module Kettle
       end
 
       def release_state_event_tape(command:, config:, options:)
-        return unless %w[release release-state].include?(command) || options[:events]
+        return unless %w[release release-state prs issues sec].include?(command) || options[:events]
         # Release event taping requires execute mode: dry-run release has no
         # child event streams to tape.
         return if command == "release" && !options[:execute]

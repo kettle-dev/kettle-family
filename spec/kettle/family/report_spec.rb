@@ -1580,4 +1580,35 @@ RSpec.describe Kettle::Family::Report do
     expect(summary.fetch("succeeded")).to be_empty
     expect(summary.fetch("pending").map { |entry| entry.fetch("member") }).to eq(["beta"])
   end
+
+  describe "open activity columns" do
+    def state_result(name, activity)
+      state = {"gem_name" => name, "current_branch" => "main", "version" => "1.0.0", "latest_released" => "1.0.0", "latest_changelog_version" => "1.0.0"}
+      state["activity"] = activity if activity
+      Kettle::Family::ReleaseStateResult.new(member_name: name, command: [], workdir: "/repo/#{name}", status: 0, success: true, stdout: "", stderr: "", elapsed_seconds: 0.0, state: state)
+    end
+
+    def text_for(*results)
+      described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: results).to_text
+    end
+
+    it "self-hides when every count is zero or nothing was fetched" do
+      text = text_for(state_result("alpha", {"prs" => 0, "issues" => 0, "sec" => 0}), state_result("beta", nil))
+
+      expect(text).not_to include("🔀")
+      expect(text).not_to include("🐛")
+      expect(text).not_to include("🔓")
+    end
+
+    it "shows only the columns with open items, renders 0 as - and unknown as ?" do
+      text = text_for(state_result("alpha", {"prs" => 3, "issues" => 0, "sec" => nil}), state_result("beta", {"prs" => 0, "issues" => 0, "sec" => 0}))
+
+      header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+      expect(header.split).to include("🔀", "🔓")
+      expect(header.split).not_to include("🐛")
+      expect(text.lines.find { |line| line.strip.start_with?("alpha ") }.split.last(2)).to eq(%w[3 ?])
+      expect(text.lines.find { |line| line.strip.start_with?("beta ") }.split.last(2)).to eq(%w[- -])
+      expect(text).to include("shared repository is reported once")
+    end
+  end
 end
