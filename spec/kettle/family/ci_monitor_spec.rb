@@ -253,7 +253,27 @@ RSpec.describe Kettle::Family::CiMonitor do
     status = Kettle::Family::CLI.call(["ci", "--root", @tmpdir, "--once"], out: out, err: err)
 
     expect(status).to eq(0)
+    expect(out.string).to include("ci 1 member with 1 job:")
+    expect(out.string).to include("(1/1)")
+    expect(out.string).to include("ci summary: 1/1 repos green (✓1 ✗0)")
     expect(out.string).to include("all green (1/1, ✓1 ✗0)")
+  end
+
+  it "suppresses live progress output when kettle-family ci runs with --json" do
+    create_git_member("alpha", workflows: %w[current.yml])
+    File.write(File.join(@tmpdir, "alpha", "alpha.gemspec"), "Gem::Specification.new { |s| s.name = 'alpha'; s.version = '1.0.0' }\n")
+    allow(Kettle::Dev::CIHelpers).to receive_messages(
+      default_token: "tok",
+      github_get_json: {"workflow_runs" => [{"id" => 99, "path" => ".github/workflows/current.yml", "status" => "completed", "conclusion" => "success"}]}
+    )
+
+    out = StringIO.new
+    err = StringIO.new
+    status = Kettle::Family::CLI.call(["ci", "--root", @tmpdir, "--once", "--json"], out: out, err: err)
+
+    expect(status).to eq(0)
+    parsed = JSON.parse(out.string)
+    expect(parsed.dig("summary", "outcome")).to eq("success")
   end
 
   it "prefers github remote over non-GitHub origin remote" do

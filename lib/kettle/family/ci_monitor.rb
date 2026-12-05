@@ -499,6 +499,7 @@ module Kettle
           target.participant,
           success: ok,
           status: snapshot[:status],
+          count: snapshot[:done],
           secondary: snapshot[:secondary],
           events: snapshot[:events]
         )

@@ -1220,7 +1220,7 @@ module Kettle
 
       def progress_io(command, options)
         return nil unless PROGRESS_COMMANDS.include?(command)
-        return nil unless options[:execute]
+        return nil unless options[:execute] || command == "ci"
         return nil if options[:json] || (options[:events] && EVENT_COMMANDS.include?(command))
 
         stdout

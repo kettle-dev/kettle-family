@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Enable live `WorkflowProgress` output for `kettle-family ci` in `CLI#progress_io` (since `ci` is read-only and has no `--execute` flag, gating on `options[:execute]` made `kettle-family ci` appear silently hung while polling) and pass `count:` to `WorkflowProgress#finish_member` so settled repos show accurate `(done/total)` counts on first poll.
+
 ### Security
 
 ## [1.3.67] - 2026-12-04

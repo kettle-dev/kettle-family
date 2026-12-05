@@ -135,7 +135,7 @@ module Kettle
         end
       end
 
-      def finish_member(member, success:, status:, key: member.name, label: member.name, secondary: nil, events: nil)
+      def finish_member(member, success:, status:, key: member.name, label: member.name, count: nil, secondary: nil, events: nil)
         return unless @enabled
 
         synchronize do
@@ -146,8 +146,12 @@ module Kettle
             @member_secondary[key] = secondary
           end
           @member_events[key] = events.to_s unless events.nil?
-          total = @member_totals[key].to_i
-          @member_counts[key] = total if total.positive? && events.nil?
+          if count.nil?
+            total = @member_totals[key].to_i
+            @member_counts[key] = total if total.positive? && events.nil?
+          else
+            @member_counts[key] = count.to_i
+          end
           @member_finished_elapsed[key] = elapsed_seconds_by_name(key)
           if @tty
             render(key, status: status)
