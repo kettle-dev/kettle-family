@@ -29,6 +29,7 @@ module Kettle
       LIST_LIMIT = 100
       # Detail mode follows connection cursors; this caps pages per repository and kind.
       MAX_PAGES = 10
+      CONNECTION_FIELDS = {issues: "issues", sec: "vulnerabilityAlerts"}.freeze
       NAME = /\A[A-Za-z0-9_.-]+\z/
 
       Target = Struct.new(:root, :owner, :repo, :members)
@@ -183,7 +184,8 @@ module Kettle
       end
 
       def merge_page(node, page_data, kind)
-        fresh = (kind == :prs) ? page_data : page_data && page_data[(kind == :issues) ? "issues" : "vulnerabilityAlerts"]
+        fresh = page_data
+        fresh = page_data && page_data[CONNECTION_FIELDS.fetch(kind)] unless kind == :prs
         if fresh.is_a?(Hash)
           node["nodes"] = Array(node["nodes"]) + Array(fresh["nodes"])
           node["pageInfo"] = fresh["pageInfo"]
