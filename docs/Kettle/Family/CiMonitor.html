@@ -157,6 +157,18 @@ within GitHub API rate limits.</p>
         </dt>
         <dd><pre class="code"><span class='qwords_beg'>%w[</span><span class='tstring_content'>success</span><span class='words_sep'> </span><span class='tstring_content'>skipped</span><span class='words_sep'> </span><span class='tstring_content'>neutral</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
       
+        <dt id="STATE_CODES-constant" class="">STATE_CODES =
+          
+        </dt>
+        <dd><pre class="code"><span class='lbrace'>{</span>
+  <span class='label'>pass:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>P</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='label'>run:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>R</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='label'>fail:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>F</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='label'>unpushed:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>U</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='label'>error:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>?</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='label'>none:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-</span><span class='tstring_end'>&quot;</span></span>
+<span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
+      
     </dl>
   
 
@@ -168,6 +180,39 @@ within GitHub API rate limits.</p>
 
   
     <h2>
+      Class Method Summary
+      <small><a href="#" class="summary_toggle">collapse</a></small>
+    </h2>
+
+    <ul class="summary">
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#code_for-class_method" title="code_for (class method)">.<strong>code_for</strong>(snapshot)  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Point-in-time single-character CI classification for <code>state</code> and <code>ci:*</code> selection.</p>
+</div></span>
+  
+</li>
+
+      
+    </ul>
+    
+  
+    <h2>
       Instance Method Summary
       <small><a href="#" class="summary_toggle">collapse</a></small>
     </h2>
@@ -177,7 +222,7 @@ within GitHub API rate limits.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, progress_io: nil, once: false, include_all: false, interval: DEFAULT_INTERVAL, timeout: DEFAULT_TIMEOUT, jobs: nil, jobs_poll_interval: nil, token: nil, http_get: nil, jobs_get: nil, sleep_proc: nil, clock: nil)  &#x21d2; CiMonitor </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, progress_io: nil, once: false, include_all: false, interval: DEFAULT_INTERVAL, timeout: DEFAULT_TIMEOUT, jobs: nil, jobs_poll_interval: nil, poll_jobs: true, token: nil, http_get: nil, jobs_get: nil, sleep_proc: nil, clock: nil, **options)  &#x21d2; CiMonitor </a>
     
 
     
@@ -222,6 +267,29 @@ within GitHub API rate limits.</p>
 </li>
 
       
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#snapshots-instance_method" title="#snapshots (instance method)">#<strong>snapshots</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Fetches one fast point-in-time CI snapshot per canonical git root and fans the result out to every member sharing that root.</p>
+</div></span>
+  
+</li>
+
+      
     </ul>
     
   
@@ -232,7 +300,7 @@ within GitHub API rate limits.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(config:, members:, progress_io: nil, once: false, include_all: false, interval: DEFAULT_INTERVAL, timeout: DEFAULT_TIMEOUT, jobs: nil, jobs_poll_interval: nil, token: nil, http_get: nil, jobs_get: nil, sleep_proc: nil, clock: nil)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::CiMonitor (class)">CiMonitor</a></span></tt> 
+    #<strong>initialize</strong>(config:, members:, progress_io: nil, once: false, include_all: false, interval: DEFAULT_INTERVAL, timeout: DEFAULT_TIMEOUT, jobs: nil, jobs_poll_interval: nil, poll_jobs: true, token: nil, http_get: nil, jobs_get: nil, sleep_proc: nil, clock: nil, **options)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::CiMonitor (class)">CiMonitor</a></span></tt> 
   
 
   
@@ -254,31 +322,6 @@ within GitHub API rate limits.</p>
       <pre class="lines">
 
 
-34
-35
-36
-37
-38
-39
-40
-41
-42
-43
-44
-45
-46
-47
-48
-49
-50
-51
-52
-53
-54
-55
-56
-57
-58
 59
 60
 61
@@ -286,71 +329,8 @@ within GitHub API rate limits.</p>
 63
 64
 65
-66</pre>
-    </td>
-    <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 34</span>
-
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
-  <span class='label'>config:</span><span class='comma'>,</span>
-  <span class='label'>members:</span><span class='comma'>,</span>
-  <span class='label'>progress_io:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>once:</span> <span class='kw'>false</span><span class='comma'>,</span>
-  <span class='label'>include_all:</span> <span class='kw'>false</span><span class='comma'>,</span>
-  <span class='label'>interval:</span> <span class='const'><span class='object_link'><a href="#DEFAULT_INTERVAL-constant" title="Kettle::Family::CiMonitor::DEFAULT_INTERVAL (constant)">DEFAULT_INTERVAL</a></span></span><span class='comma'>,</span>
-  <span class='label'>timeout:</span> <span class='const'><span class='object_link'><a href="#DEFAULT_TIMEOUT-constant" title="Kettle::Family::CiMonitor::DEFAULT_TIMEOUT (constant)">DEFAULT_TIMEOUT</a></span></span><span class='comma'>,</span>
-  <span class='label'>jobs:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>jobs_poll_interval:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>token:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>http_get:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>jobs_get:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>sleep_proc:</span> <span class='kw'>nil</span><span class='comma'>,</span>
-  <span class='label'>clock:</span> <span class='kw'>nil</span>
-<span class='rparen'>)</span>
-  <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
-  <span class='ivar'>@members</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_members'>members</span><span class='rparen'>)</span>
-  <span class='ivar'>@progress_io</span> <span class='op'>=</span> <span class='id identifier rubyid_progress_io'>progress_io</span>
-  <span class='ivar'>@once</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_once'>once</span>
-  <span class='ivar'>@include_all</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_include_all'>include_all</span>
-  <span class='ivar'>@interval</span> <span class='op'>=</span> <span class='id identifier rubyid_interval'>interval</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
-  <span class='ivar'>@timeout</span> <span class='op'>=</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
-  <span class='ivar'>@jobs</span> <span class='op'>=</span> <span class='id identifier rubyid_jobs'>jobs</span>
-  <span class='ivar'>@jobs_poll_interval</span> <span class='op'>=</span> <span class='id identifier rubyid_resolve_jobs_poll_interval'>resolve_jobs_poll_interval</span><span class='lparen'>(</span><span class='id identifier rubyid_jobs_poll_interval'>jobs_poll_interval</span><span class='rparen'>)</span>
-  <span class='ivar'>@token</span> <span class='op'>=</span> <span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'>Dev</span><span class='op'>::</span><span class='const'>CIHelpers</span><span class='period'>.</span><span class='id identifier rubyid_default_token'>default_token</span> <span class='op'>:</span> <span class='id identifier rubyid_token'>token</span>
-  <span class='ivar'>@http_get</span> <span class='op'>=</span> <span class='id identifier rubyid_http_get'>http_get</span> <span class='op'>||</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:default_http_get</span><span class='rparen'>)</span>
-  <span class='ivar'>@jobs_get</span> <span class='op'>=</span> <span class='id identifier rubyid_jobs_get'>jobs_get</span> <span class='op'>||</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:default_jobs_get</span><span class='rparen'>)</span>
-  <span class='ivar'>@sleep_proc</span> <span class='op'>=</span> <span class='id identifier rubyid_sleep_proc'>sleep_proc</span> <span class='op'>||</span> <span class='const'>Kernel</span><span class='period'>.</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:sleep</span><span class='rparen'>)</span>
-  <span class='ivar'>@clock</span> <span class='op'>=</span> <span class='id identifier rubyid_clock'>clock</span> <span class='op'>||</span> <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
-  <span class='ivar'>@last_jobs_poll</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
-  <span class='ivar'>@jobs_poll_mutex</span> <span class='op'>=</span> <span class='const'>Mutex</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span>
-<span class='kw'>end</span></pre>
-    </td>
-  </tr>
-</table>
-</div>
-  
-</div>
-
-
-  <div id="instance_method_details" class="method_details_list">
-    <h2>Instance Method Details</h2>
-
-    
-      <div class="method_details first">
-  <h3 class="signature first" id="run-instance_method">
-  
-    #<strong>run</strong>  &#x21d2; <tt>Object</tt> 
-  
-
-  
-
-  
-</h3><table class="source_code">
-  <tr>
-    <td>
-      <pre class="lines">
-
-
+66
+67
 68
 69
 70
@@ -377,27 +357,189 @@ within GitHub API rate limits.</p>
 91
 92
 93
-94
-95
-96
-97
-98
-99
-100
-101
-102
-103
-104
-105
-106
-107
-108
-109
-110
-111</pre>
+94</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 68</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 59</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span>
+  <span class='label'>config:</span><span class='comma'>,</span>
+  <span class='label'>members:</span><span class='comma'>,</span>
+  <span class='label'>progress_io:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>once:</span> <span class='kw'>false</span><span class='comma'>,</span>
+  <span class='label'>include_all:</span> <span class='kw'>false</span><span class='comma'>,</span>
+  <span class='label'>interval:</span> <span class='const'><span class='object_link'><a href="#DEFAULT_INTERVAL-constant" title="Kettle::Family::CiMonitor::DEFAULT_INTERVAL (constant)">DEFAULT_INTERVAL</a></span></span><span class='comma'>,</span>
+  <span class='label'>timeout:</span> <span class='const'><span class='object_link'><a href="#DEFAULT_TIMEOUT-constant" title="Kettle::Family::CiMonitor::DEFAULT_TIMEOUT (constant)">DEFAULT_TIMEOUT</a></span></span><span class='comma'>,</span>
+  <span class='label'>jobs:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>jobs_poll_interval:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>poll_jobs:</span> <span class='kw'>true</span><span class='comma'>,</span>
+  <span class='label'>token:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>http_get:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>jobs_get:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>sleep_proc:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='label'>clock:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+  <span class='op'>**</span><span class='id identifier rubyid_options'>options</span>
+<span class='rparen'>)</span>
+  <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
+  <span class='ivar'>@members</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_members'>members</span><span class='rparen'>)</span>
+  <span class='ivar'>@progress_io</span> <span class='op'>=</span> <span class='id identifier rubyid_progress_io'>progress_io</span>
+  <span class='ivar'>@once</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_once'>once</span>
+  <span class='ivar'>@include_all</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_include_all'>include_all</span>
+  <span class='ivar'>@interval</span> <span class='op'>=</span> <span class='id identifier rubyid_interval'>interval</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
+  <span class='ivar'>@timeout</span> <span class='op'>=</span> <span class='id identifier rubyid_timeout'>timeout</span><span class='period'>.</span><span class='id identifier rubyid_to_f'>to_f</span>
+  <span class='ivar'>@jobs</span> <span class='op'>=</span> <span class='id identifier rubyid_jobs'>jobs</span>
+  <span class='ivar'>@jobs_poll_interval</span> <span class='op'>=</span> <span class='id identifier rubyid_resolve_jobs_poll_interval'>resolve_jobs_poll_interval</span><span class='lparen'>(</span><span class='id identifier rubyid_jobs_poll_interval'>jobs_poll_interval</span><span class='rparen'>)</span>
+  <span class='ivar'>@poll_jobs</span> <span class='op'>=</span> <span class='op'>!</span><span class='op'>!</span><span class='id identifier rubyid_poll_jobs'>poll_jobs</span>
+  <span class='ivar'>@token</span> <span class='op'>=</span> <span class='id identifier rubyid_token'>token</span><span class='period'>.</span><span class='id identifier rubyid_nil?'>nil?</span> <span class='op'>?</span> <span class='const'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span><span class='op'>::</span><span class='const'>Dev</span><span class='op'>::</span><span class='const'>CIHelpers</span><span class='period'>.</span><span class='id identifier rubyid_default_token'>default_token</span> <span class='op'>:</span> <span class='id identifier rubyid_token'>token</span>
+  <span class='ivar'>@http_get</span> <span class='op'>=</span> <span class='id identifier rubyid_http_get'>http_get</span> <span class='op'>||</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:default_http_get</span><span class='rparen'>)</span>
+  <span class='ivar'>@jobs_get</span> <span class='op'>=</span> <span class='id identifier rubyid_jobs_get'>jobs_get</span> <span class='op'>||</span> <span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:default_jobs_get</span><span class='rparen'>)</span>
+  <span class='ivar'>@sleep_proc</span> <span class='op'>=</span> <span class='id identifier rubyid_sleep_proc'>sleep_proc</span> <span class='op'>||</span> <span class='const'>Kernel</span><span class='period'>.</span><span class='id identifier rubyid_method'>method</span><span class='lparen'>(</span><span class='symbol'>:sleep</span><span class='rparen'>)</span>
+  <span class='ivar'>@clock</span> <span class='op'>=</span> <span class='id identifier rubyid_clock'>clock</span> <span class='op'>||</span> <span class='tlambda'>-&gt;</span> <span class='tlambeg'>{</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='ivar'>@last_jobs_poll</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+  <span class='ivar'>@jobs_poll_mutex</span> <span class='op'>=</span> <span class='const'>Mutex</span><span class='period'>.</span><span class='id identifier rubyid_new'>new</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+  
+</div>
+
+
+  <div id="class_method_details" class="method_details_list">
+    <h2>Class Method Details</h2>
+
+    
+      <div class="method_details first">
+  <h3 class="signature first" id="code_for-class_method">
+  
+    .<strong>code_for</strong>(snapshot)  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Point-in-time single-character CI classification for <code>state</code> and <code>ci:*</code><br />
+selection. Failure takes precedence over running whenever any expected<br />
+workflow has already failed, even while other workflows are still in flight.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 34</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_code_for'>code_for</span><span class='lparen'>(</span><span class='id identifier rubyid_snapshot'>snapshot</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>?</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='id identifier rubyid_snapshot'>snapshot</span><span class='period'>.</span><span class='id identifier rubyid_is_a?'>is_a?</span><span class='lparen'>(</span><span class='const'>Hash</span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>F</span><span class='tstring_end'>&quot;</span></span> <span class='kw'>unless</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_snapshot'>snapshot</span><span class='lbracket'>[</span><span class='symbol'>:failed</span><span class='rbracket'>]</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='kw'>case</span> <span class='id identifier rubyid_snapshot'>snapshot</span><span class='lbracket'>[</span><span class='symbol'>:state</span><span class='rbracket'>]</span>
+  <span class='kw'>when</span> <span class='symbol'>:ok</span> <span class='kw'>then</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>P</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>when</span> <span class='symbol'>:pending</span> <span class='kw'>then</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>R</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>when</span> <span class='symbol'>:failed</span><span class='comma'>,</span> <span class='symbol'>:timed_out</span> <span class='kw'>then</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>F</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>when</span> <span class='symbol'>:unpushed</span> <span class='kw'>then</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>U</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>when</span> <span class='symbol'>:skipped</span> <span class='kw'>then</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>else</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>?</span><span class='tstring_end'>&quot;</span></span>
+  <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+  </div>
+
+  <div id="instance_method_details" class="method_details_list">
+    <h2>Instance Method Details</h2>
+
+    
+      <div class="method_details first">
+  <h3 class="signature first" id="run-instance_method">
+  
+    #<strong>run</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 120</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run'>run</span>
   <span class='id identifier rubyid_targets'>targets</span> <span class='op'>=</span> <span class='id identifier rubyid_build_targets'>build_targets</span>
@@ -442,6 +584,82 @@ within GitHub API rate limits.</p>
   <span class='id identifier rubyid_targets'>targets</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_target'>target</span><span class='op'>|</span> <span class='id identifier rubyid_build_result'>build_result</span><span class='lparen'>(</span><span class='id identifier rubyid_target'>target</span><span class='comma'>,</span> <span class='id identifier rubyid_snapshots'>snapshots</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
 <span class='kw'>ensure</span>
   <span class='id identifier rubyid_progress'>progress</span><span class='op'>&amp;.</span><span class='id identifier rubyid_finish'>finish</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="snapshots-instance_method">
+  
+    #<strong>snapshots</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Fetches one fast point-in-time CI snapshot per canonical git root and<br />
+fans the result out to every member sharing that root. Returns a Hash<br />
+keyed by member name.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/ci_monitor.rb', line 99</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_snapshots'>snapshots</span>
+  <span class='id identifier rubyid_target_pairs'>target_pairs</span> <span class='op'>=</span> <span class='id identifier rubyid_build_target_pairs'>build_target_pairs</span>
+  <span class='kw'>return</span> <span class='lbrace'>{</span><span class='rbrace'>}</span> <span class='kw'>if</span> <span class='id identifier rubyid_target_pairs'>target_pairs</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_targets'>targets</span> <span class='op'>=</span> <span class='id identifier rubyid_target_pairs'>target_pairs</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:first</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_poll_jobs'>poll_jobs</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Concurrency.html" title="Kettle::Family::Concurrency (module)">Concurrency</a></span></span><span class='period'>.</span><span class='id identifier rubyid_network_jobs'><span class='object_link'><a href="Concurrency.html#network_jobs-class_method" title="Kettle::Family::Concurrency.network_jobs (method)">network_jobs</a></span></span><span class='lparen'>(</span><span class='label'>requested:</span> <span class='ivar'>@jobs</span><span class='comma'>,</span> <span class='label'>item_count:</span> <span class='id identifier rubyid_targets'>targets</span><span class='period'>.</span><span class='id identifier rubyid_length'>length</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_batch'>batch</span> <span class='op'>=</span> <span class='id identifier rubyid_poll_targets'>poll_targets</span><span class='lparen'>(</span><span class='id identifier rubyid_targets'>targets</span><span class='comma'>,</span> <span class='label'>jobs:</span> <span class='id identifier rubyid_poll_jobs'>poll_jobs</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_target_pairs'>target_pairs</span><span class='period'>.</span><span class='id identifier rubyid_each_with_object'>each_with_object</span><span class='lparen'>(</span><span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span> <span class='kw'>do</span> <span class='op'>|</span><span class='lparen'>(</span><span class='id identifier rubyid_target'>target</span><span class='comma'>,</span> <span class='id identifier rubyid_group_members'>group_members</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='id identifier rubyid_memo'>memo</span><span class='op'>|</span>
+    <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_batch'>batch</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_participant'>participant</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_enriched'>enriched</span> <span class='op'>=</span> <span class='id identifier rubyid_raw'>raw</span><span class='period'>.</span><span class='id identifier rubyid_merge'>merge</span><span class='lparen'>(</span>
+      <span class='label'>code:</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_class'>class</span><span class='period'>.</span><span class='id identifier rubyid_code_for'>code_for</span><span class='lparen'>(</span><span class='id identifier rubyid_raw'>raw</span><span class='rparen'>)</span><span class='comma'>,</span>
+      <span class='label'>branch:</span> <span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_branch'>branch</span><span class='comma'>,</span>
+      <span class='label'>head_sha:</span> <span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_head_sha'>head_sha</span><span class='comma'>,</span>
+      <span class='label'>owner:</span> <span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_owner'>owner</span><span class='comma'>,</span>
+      <span class='label'>repo:</span> <span class='id identifier rubyid_target'>target</span><span class='period'>.</span><span class='id identifier rubyid_repo'>repo</span>
+    <span class='rparen'>)</span>
+    <span class='id identifier rubyid_group_members'>group_members</span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_member'>member</span><span class='op'>|</span> <span class='id identifier rubyid_memo'>memo</span><span class='lbracket'>[</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='rbracket'>]</span> <span class='op'>=</span> <span class='id identifier rubyid_enriched'>enriched</span> <span class='rbrace'>}</span>
+  <span class='kw'>end</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
