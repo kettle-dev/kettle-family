@@ -1608,7 +1608,7 @@ RSpec.describe Kettle::Family::Report do
       expect(header.split).not_to include("🐛")
       expect(text.lines.find { |line| line.strip.start_with?("alpha ") }.split.last(2)).to eq(%w[3 ?])
       expect(text.lines.find { |line| line.strip.start_with?("beta ") }.split.last(2)).to eq(%w[- -])
-      expect(text).to include("shared repository is reported once")
+      expect(text).to include("shared by several members is reported once")
     end
   end
 end

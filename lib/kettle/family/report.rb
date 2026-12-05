@@ -63,8 +63,8 @@ module Kettle
         "-" => "-"
       }.freeze
 
-      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓"
-      ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓"}.freeze
+      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓💬"
+      ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓", rf: "💬"}.freeze
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
       SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
@@ -761,7 +761,7 @@ module Kettle
         lines << "    wt: linked git worktrees (- none, N count, @ inside linked worktree, @+N inside one with N others)" if has_worktrees
         lines << "    remote: git remote org mismatches (- ok, !<org> mismatched org)" if has_remote_issues
         lines << "    CI: GitHub Actions snapshot (✅ pass, ⏳ run, ❌ fail, 🔼 unpushed, ❓ error, - n/a)" if has_ci
-        lines << "    🔀 open non-draft PRs, 🐛 open issues, 🔓 open Dependabot alerts per GitHub repository (? unavailable, - none); a shared repository is reported once, on its first member" if has_activity
+        lines << "    🔀 open non-draft PRs, 🐛 open issues, 🔓 open Dependabot alerts per GitHub repository, 💬 open Ruby Users Forum topics per forum tag (? unavailable, - none); a repository or tag shared by several members is reported once, on its first member" if has_activity
 
         rows = [columns.map(&:last)]
         shared_rows = {}
@@ -853,7 +853,8 @@ module Kettle
           ci: release_state_ci(state),
           prs: release_state_activity(state, "prs"),
           issues: release_state_activity(state, "issues"),
-          sec: release_state_activity(state, "sec")
+          sec: release_state_activity(state, "sec"),
+          rf: release_state_activity(state, "rf")
         }
       end
 

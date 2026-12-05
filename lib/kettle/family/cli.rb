@@ -11,7 +11,7 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec].freeze
+      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
@@ -451,6 +451,9 @@ module Kettle
         option :no_sec, long: "--no-sec", desc: "Skip the open Dependabot alert count column" do
           options[:no_sec] = true
         end
+        option :no_rf, long: "--no-rf", desc: "Skip the open Ruby Users Forum topic count column" do
+          options[:no_rf] = true
+        end
 
         def run(*args)
           unexpected_arguments!(args)
@@ -459,7 +462,8 @@ module Kettle
             no_ci: truthy_option?(:no_ci),
             no_prs: truthy_option?(:no_prs),
             no_iss: truthy_option?(:no_iss),
-            no_sec: truthy_option?(:no_sec)
+            no_sec: truthy_option?(:no_sec),
+            no_rf: truthy_option?(:no_rf)
           )
         end
       end
@@ -531,6 +535,19 @@ module Kettle
         command_name "sec"
         usage "[options]"
         description "List open Dependabot security alerts for each family repository."
+      end
+
+      # Lists open Ruby Users Forum topics for the tags the family's projects
+      # link to (project tag, else family tag).
+      class Rf < BaseCommand
+        command_name "rf"
+        usage "[options]"
+        description "List open Ruby Users Forum topics for each project's forum tag."
+
+        def run(*args)
+          unexpected_arguments!(args)
+          run_family("rf")
+        end
       end
 
       class WorkflowCommand < BaseCommand
@@ -910,6 +927,7 @@ module Kettle
       command Prs
       command Issues
       command Sec
+      command Rf
 
       prepend ReturningMain
 
@@ -1295,6 +1313,7 @@ module Kettle
         return branch_lane_results(config: config, members: members) if command == "branch-lanes"
         return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci], repo_activity: options[:repo_activity]) if command == "release-state"
         return repo_activity_results(command: command, config: config, members: members, options: options, event_tape: state_event_tape) if REPO_ACTIVITY_COMMANDS.key?(command)
+        return forum_activity_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "rf"
         return ci_results(config: config, members: members, options: options) if command == "ci"
         return install_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "install"
         return [] unless WORKFLOW_COMMANDS.include?(command)
@@ -2043,11 +2062,33 @@ module Kettle
       # same handler so a slow GitHub round trip is never silent.
       def repo_activity_counts_for_state(command:, config:, members:, options:, event_tape: nil)
         return nil unless command == "release-state"
+        return nil if members.empty?
 
+        handler = repo_activity_event_handler(event_tape: event_tape, options: options)
+        merged = {}
         kinds = RepoActivity::KINDS.reject { |kind| options[REPO_ACTIVITY_SKIP_OPTIONS.fetch(kind)] }
-        return nil if kinds.empty? || members.empty?
+        RepoActivity.new(config: config, members: members, kinds: kinds, event_handler: handler).counts.each { |name, counts| merged[name] = counts } unless kinds.empty?
+        unless options[:no_rf]
+          ForumActivity.new(config: config, members: members, event_handler: handler).counts.each { |name, counts| (merged[name] ||= {}).merge!(counts) }
+        end
+        merged.empty? ? nil : merged
+      end
 
-        RepoActivity.new(config: config, members: members, kinds: kinds, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options)).counts
+      # `rf`: one result per forum tag, complete topics in diagnostics.
+      def forum_activity_results(config:, members:, options:, event_tape: nil)
+        activity = ForumActivity.new(config: config, members: members, event_handler: repo_activity_event_handler(event_tape: event_tape, options: options))
+        activity.listings.map do |listing|
+          target = listing.fetch("target")
+          count = listing["count"]
+          lines = listing["items"].map { |item| "  ##{item["id"]} #{item["title"]} (#{item["posts_count"]} posts) #{item["url"]}" }
+          lines << "  ... at least #{count} open (page limit reached)" if listing["truncated"]
+          CommandResult.new(
+            target.members.first.name, "rf", ["internal", "rf"], "https://www.rubyforum.org/tag/#{target.tag}",
+            count.nil? ? 1 : 0, !count.nil?, lines.join("\n"), "", 0.0, false,
+            count.nil? ? "unavailable (network or rate limit)" : "#{count} open on tag #{target.tag}",
+            nil, nil, nil, nil, nil, listing["items"]
+          )
+        end
       end
 
       def repo_activity_event_handler(event_tape:, options:)
@@ -2056,13 +2097,20 @@ module Kettle
           event_tape&.call(event)
           next if quiet
 
+          forum = event["type"] == "forum_activity"
           case event["action"]
           when "fetch_start"
-            repos = event["repos"].to_i
-            stderr.puts("repo activity: querying #{repos} repositor#{(repos == 1) ? "y" : "ies"} (#{Array(event["kinds"]).join(", ")}) ...")
+            if forum
+              tags = Array(event["tags"])
+              stderr.puts("forum activity: querying #{tags.length} tag#{"s" unless tags.length == 1} (#{tags.join(", ")}) ...")
+            else
+              repos = event["repos"].to_i
+              stderr.puts("repo activity: querying #{repos} repositor#{(repos == 1) ? "y" : "ies"} (#{Array(event["kinds"]).join(", ")}) ...")
+            end
           when "fetch_complete"
-            note = event["unknown"].to_i.positive? ? "; #{event["unknown"]} count(s) unavailable (shown as ?; check gh auth and token scopes)" : ""
-            stderr.puts("repo activity: done in #{format("%.1f", event["elapsed_seconds"].to_f)}s#{note}")
+            hint = forum ? "check network access to www.rubyforum.org" : "check gh auth and token scopes"
+            note = event["unknown"].to_i.positive? ? "; #{event["unknown"]} count(s) unavailable (shown as ?; #{hint})" : ""
+            stderr.puts("#{forum ? "forum" : "repo"} activity: done in #{format("%.1f", event["elapsed_seconds"].to_f)}s#{note}")
           end
           stderr.flush if stderr.respond_to?(:flush)
         end
@@ -2156,7 +2204,7 @@ module Kettle
       end
 
       def release_state_event_tape(command:, config:, options:)
-        return unless %w[release release-state prs iss sec].include?(command) || options[:events]
+        return unless %w[release release-state prs iss sec rf].include?(command) || options[:events]
         # Release event taping requires execute mode: dry-run release has no
         # child event streams to tape.
         return if command == "release" && !options[:execute]

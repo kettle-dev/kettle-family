@@ -482,6 +482,7 @@ The command names below are available from `kettle-family --help`:
 | `prs` | List open pull requests per family repository (drafts excluded unless `--drafts`; bot-authored hidden unless `--bots`). Requires the GitHub CLI (`gh`). |
 | `iss` | List open issues per family repository (bot-authored hidden unless `--bots`). Requires `gh`. |
 | `sec` | List open Dependabot security alerts per family repository. Requires `gh` with access to the alerts. |
+| `rf` | List open Ruby Users Forum topics for each project's forum tag. Plain HTTPS, no `gh`. |
 
 Use `kettle-family help COMMAND` for command-specific options. Most workflow
 commands also accept `--only`, `--exclude`, `--start-at`, `--jobs`,
@@ -536,6 +537,15 @@ auth, or access a count shows `?` — never `-`, which means zero — and the ru
 continues. A column is hidden when every count is zero. Skip the lookups with
 `--no-prs`, `--no-iss`, and `--no-sec`. Only GitHub-hosted remotes are queried;
 a monorepo's shared repository is reported once, on its first member.
+
+The 💬 column counts open [Ruby Users Forum](https://www.rubyforum.org) topics (not closed, including the
+forum's automatic close after inactivity, and not archived) for each project's
+forum tag, over the forum's public Discourse JSON API (no key and no `gh`). The
+tag is `rubyforum.project_tag`, else `rubyforum.family_tag`, from the project's
+`.structuredmerge/kettle-jem.yml` (templating writes the family tag there from
+`KJ_RUBYFORUM_FAMILY_TAG`), else the same keys in the family root's file. A tag
+shared by several members is queried once and reported on the first of them.
+Skip it with `--no-rf`; `kettle-family rf` lists the topics.
 
 Transfer entries are destination release notes. `kettle-jem` may replay one
 only when the template change affects a destination gem's users or developers,
