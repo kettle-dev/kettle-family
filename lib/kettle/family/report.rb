@@ -63,7 +63,7 @@ module Kettle
         "-" => "-"
       }.freeze
 
-      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓💬"
+      WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓💬🌊"
       ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓", rf: "💬"}.freeze
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
@@ -753,6 +753,7 @@ module Kettle
         lines << "release state:"
         lines << "  br: #{uniform_branch}" if uniform_branch
         lines << "  legend:"
+        lines << "    🌊 release wave (1-based, as selected by --only waveN); members in a wave release together after earlier waves" if col_keys.include?(:wave)
         lines << "    versions: V.rb, ch (changelog), rel (RubyGems), GH (GitHub); #{SAME_AS_LEFT} matches column to left"
         lines << "    state: bump (unrel at rel), unrel (unreleased entries), prep (ready to publish), prep+ (prep + unrel), - (clean)"
         lines << "    git: ^ahead vbehind the release tag, ignoring release-flow chore(checksums)/chore(release) commits (remote in parens if different), and dirty (+ staged, ? untracked, * unstaged, ! conflict); - clean"
@@ -804,6 +805,7 @@ module Kettle
 
       def release_state_columns(uniform_branch: release_state_uniform_branch)
         columns = []
+        columns << [:wave, "🌊"] if release_state_has_waves?
         columns << [:branch, "branch"] if release_state_has_branches?
         columns << [:gem, "gem"]
         columns << [:br, "br"] unless uniform_branch
@@ -838,6 +840,7 @@ module Kettle
         br_value = "-" if collapse_main_branch && br_value == "main"
 
         {
+          wave: (state["wave"] || "-").to_s,
           branch: result.branch.to_s.empty? ? "current" : result.branch.to_s,
           gem: state.fetch("gem_name", result.member_name).to_s,
           br: br_value,
@@ -1054,6 +1057,10 @@ module Kettle
         return local_text if remote_value.nil? || remote_value == local_value
 
         "#{local_text}(#{remote_value})"
+      end
+
+      def release_state_has_waves?
+        results.any? { |result| (result.state || {})["wave"] }
       end
 
       def release_state_has_branches?
