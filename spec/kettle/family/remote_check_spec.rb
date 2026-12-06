@@ -95,7 +95,7 @@ RSpec.describe Kettle::Family::RemoteCheck do
           "remote" => "origin",
           "owner" => "pboling",
           "expected_org" => "kettle-dev",
-          "recommended_command" => "git remote set-url origin git@github.com:kettle-dev/kettle-paths.git"
+          "recommended_command" => a_string_matching(/\Agit -C \S+kettle-paths remote set-url origin git@github\.com:kettle-dev\/kettle-paths\.git\z/)
         )
       )
     end
@@ -194,7 +194,7 @@ RSpec.describe Kettle::Family::RemoteCheck do
       result = described_class.call(config: config, members: [alpha, beta, stale], execute: false, probe: probe)
 
       expect(result).not_to be_ok
-      expect(result.stderr).to include("kettle-family fix-remotes --execute", "git remote set-url origin git@github.com:kettle-dev/kettle-paths.git")
+      expect(result.stderr).to include("kettle-family fix-remotes --execute", "git -C ", "kettle-paths remote set-url origin git@github.com:kettle-dev/kettle-paths.git")
     end
 
     it "fails preflight on HTTP 404" do
@@ -253,7 +253,7 @@ RSpec.describe Kettle::Family::RemoteCheck do
       stale_result = results.find { |r| r.member_name == "kettle-paths" }
       expect(stale_result).to be_ok
       expect(stale_result.skipped).to be(true)
-      expect(stale_result.stdout).to include("git remote set-url origin git@github.com:kettle-dev/kettle-paths.git")
+      expect(stale_result.stdout).to include("git -C ", "kettle-paths remote set-url origin git@github.com:kettle-dev/kettle-paths.git")
       url, _err, _st = Open3.capture3("git", "remote", "get-url", "origin", chdir: stale.root)
       expect(url.strip).to eq("git@github.com:pboling/kettle-paths.git")
     end

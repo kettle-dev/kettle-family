@@ -3,6 +3,7 @@
 require "json"
 require "net/http"
 require "open3"
+require "shellwords"
 require "uri"
 require "kettle/dev"
 
@@ -280,7 +281,8 @@ module Kettle
               expected_org_by_host: expected_org_by_host,
               gemspec_owners: gemspec_owners,
               allowed_orgs: allowed_orgs,
-              gemspec_path: member.respond_to?(:gemspec_path) ? member.gemspec_path : nil
+              gemspec_path: member.respond_to?(:gemspec_path) ? member.gemspec_path : nil,
+              git_root: member_git_roots[member.name]
             )
             issues << issue if issue
           end
@@ -532,7 +534,16 @@ module Kettle
         ].compact
       end
 
-      def evaluate_remote_offline(entry:, expected_org_by_host:, gemspec_owners:, allowed_orgs:, gemspec_path: nil)
+      # The command a person should run to repoint +remote+. It names the
+      # repository with `git -C`, because the family is usually run from the
+      # family root (or anywhere else), not from the member's own checkout: a
+      # bare `git remote set-url` there would edit the wrong repository, or
+      # fail outside one.
+      def set_url_command(git_root, remote, url)
+        ["git", *(git_root ? ["-C", git_root] : []), "remote", "set-url", remote, url].shelljoin
+      end
+
+      def evaluate_remote_offline(entry:, expected_org_by_host:, gemspec_owners:, allowed_orgs:, gemspec_path: nil, git_root: nil)
         owner = entry[:owner]
         host = entry[:host]
         return nil if allowed_orgs.include?(owner.downcase)
@@ -583,7 +594,7 @@ module Kettle
           "explicit" => !explicit.nil?,
           "stale_gemspec" => false,
           "reason" => reason,
-          "recommended_command" => "git remote set-url #{entry[:remote]} #{suggested_url}"
+          "recommended_command" => set_url_command(git_root, entry[:remote], suggested_url)
         }
       end
 
@@ -606,7 +617,7 @@ module Kettle
           canonical_owner = probe_result.fetch(:canonical_owner)
           canonical_repo = probe_result.fetch(:canonical_repo)
           canonical_url = self.class.rewrite_remote_url(url, canonical_owner, canonical_repo)
-          fix_cmd = "git remote set-url #{remote} #{canonical_url}"
+          fix_cmd = set_url_command(git_root, remote, canonical_url)
           key = [git_root, remote]
 
           if @auto_fix

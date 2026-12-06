@@ -39,6 +39,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Recommended `git remote set-url` commands in `fix-remotes`, `check`, and remote-check reports now name the repository with `git -C <git root>`, so they edit the right checkout when pasted from the family root or any other directory (previously a bare `git remote set-url` ran against whatever repository the shell was in)
+
 - `state` no longer prints a member's release-target branch row when it only repeats the current row (the checkout is that branch and every compared cell matches, for example `oauth2` on `1-4-stable`); a note names the collapsed rows, and rows that differ, such as a dirty checkout or a branch that is not checked out, still render. JSON and selection are unchanged
 
 ### Security
