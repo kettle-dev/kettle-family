@@ -65,6 +65,7 @@ module Kettle
 
       WIDE_GLYPHS = "🔴✅⏳❌🔼❓🔀🐛🔓💬🌊"
       ACTIVITY_COLUMNS = {prs: "🔀", issues: "🐛", sec: "🔓", rf: "💬"}.freeze
+      COMPARED_BRANCH_ROW_COLUMNS = %i[br v_rb ch rel gh git wt state].freeze
       DEFAULT_BRANCH_NAMES = %w[main master].freeze
       SAME_AS_LEFT = "←"
       SHARED_COHORT_KEYS = %i[br ch gh git wt remote].freeze
@@ -767,7 +768,8 @@ module Kettle
         rows = [columns.map(&:last)]
         shared_rows = {}
         shared_deduped = false
-        results.each do |result|
+        displayed, collapsed_branch_rows = release_state_displayed_results
+        displayed.each do |result|
           row_hash = release_state_row_hash(result, collapse_main_branch: has_br && release_state_mixed_branches?)
           state = result.state || {}
           shared_root = state["shared_changelog_root"]
@@ -791,6 +793,7 @@ module Kettle
           rows << col_keys.map { |col_key| row_hash.fetch(col_key) }
         end
         lines << "    -: shared family value reported on the first matching cohort row" if shared_deduped
+        lines << "    branch rows identical to their member's checked-out row are not repeated: #{collapsed_branch_rows.join(", ")}" unless collapsed_branch_rows.empty?
         lines.concat(format_release_state_table(rows, col_keys).map { |line| "  #{line}" })
         append_release_state_remote_warnings(lines) if has_remote_issues
         failures = results.reject(&:ok?)
@@ -1057,6 +1060,30 @@ module Kettle
         return local_text if remote_value.nil? || remote_value == local_value
 
         "#{local_text}(#{remote_value})"
+      end
+
+      # A member whose checkout sits on one of its release target branches gets
+      # a "current" row and a branch row for that same branch, read from the
+      # same working tree. When every displayed cell matches, the branch row only
+      # repeats the current row, so it is not rendered (JSON and selection keep
+      # both results). A branch row that differs, such as one read from a
+      # worktree of a branch that is not checked out, always renders.
+      # @return [Array(Array, Array<String>)] displayed results, collapsed "member@branch" labels
+      def release_state_displayed_results
+        current_rows = results.select { |result| result.branch.to_s.empty? }.to_h { |result| [result.member_name, result] }
+        collapsed = []
+        displayed = results.reject do |result|
+          current = current_rows[result.member_name]
+          next false if result.branch.to_s.empty? || current.nil?
+          next false unless (current.state || {})["current_branch"].to_s == result.branch.to_s
+
+          same = COMPARED_BRANCH_ROW_COLUMNS.all? do |column|
+            release_state_row_hash(current)[column] == release_state_row_hash(result)[column]
+          end
+          collapsed << "#{result.member_name}@#{result.branch}" if same
+          same
+        end
+        [displayed, collapsed]
       end
 
       def release_state_has_waves?

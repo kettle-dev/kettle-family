@@ -25,6 +25,15 @@ branch targets must emit the same phase events as ordinary members.
   It includes uncommitted checkout changes; the separate branch row inspects
   the committed branch ref in a temporary worktree. Other current checkouts
   keep their ordinary reporting behavior.
+- The text report does not repeat a branch row that adds nothing. When a
+  member's checkout is a stack target and every compared cell of its branch row
+  (`br`, `V.rb`, `ch`, `rel`, `GH`, `git`, `wt`, `state`) equals the current
+  row's, only the current row renders, and a note lists the collapsed
+  `member@branch` rows. A branch row that differs always renders: uncommitted
+  changes make the current row differ from the committed branch ref, and a
+  branch that is not checked out is read from its own worktree, so its `V.rb`
+  is the branch's real value, never inferred from the checkout. JSON and
+  selection keep both results.
 - Member-local changelogs in a shared-changelog monorepo also query their exact
   released version: publishing the cohort later must not replace their identity
   with the repository-wide latest release.

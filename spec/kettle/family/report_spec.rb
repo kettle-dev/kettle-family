@@ -1581,6 +1581,37 @@ RSpec.describe Kettle::Family::Report do
     expect(summary.fetch("pending").map { |entry| entry.fetch("member") }).to eq(["beta"])
   end
 
+  describe "branch rows" do
+    def branch_result(branch, current_branch:, git_state: "clean", ahead: 1)
+      state = {"gem_name" => "oauth2", "current_branch" => current_branch, "version" => "1.4.12", "latest_released" => "1.4.11", "latest_changelog_version" => "1.4.12", "ahead" => ahead, "behind" => 0, "git_state" => git_state, "prepared_release_pending" => true}
+      Kettle::Family::ReleaseStateResult.new(member_name: "oauth2", command: [], workdir: "/repo/oauth2", status: 0, success: true, stdout: "", stderr: "", elapsed_seconds: 0.0, state: state, branch: branch)
+    end
+
+    def branch_text(*results)
+      described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: results).to_text
+    end
+
+    it "does not repeat a branch row identical to the checked-out current row" do
+      text = branch_text(branch_result(nil, current_branch: "1-4-stable"), branch_result("1-4-stable", current_branch: "1-4-stable"))
+
+      expect(text.lines.count { |line| line.include?("oauth2") && line.include?("1.4.12") }).to eq(1)
+      expect(text).to include("not repeated: oauth2@1-4-stable")
+    end
+
+    it "keeps a branch row that differs from the current row" do
+      text = branch_text(branch_result(nil, current_branch: "1-4-stable", git_state: "unstaged"), branch_result("1-4-stable", current_branch: "1-4-stable"))
+
+      expect(text.lines.count { |line| line.include?("oauth2") && line.include?("1.4.12") }).to eq(2)
+      expect(text).not_to include("not repeated")
+    end
+
+    it "keeps the branch row when the checkout is on another branch" do
+      text = branch_text(branch_result(nil, current_branch: "main"), branch_result("1-4-stable", current_branch: "1-4-stable"))
+
+      expect(text.lines.count { |line| line.include?("oauth2") && line.include?("1.4.12") }).to eq(2)
+    end
+  end
+
   describe "wave column" do
     def wave_result(name, wave)
       state = {"gem_name" => name, "current_branch" => "main", "version" => "1.0.0", "latest_released" => "1.0.0", "latest_changelog_version" => "1.0.0"}
