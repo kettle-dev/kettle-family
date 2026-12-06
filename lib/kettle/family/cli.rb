@@ -1076,7 +1076,10 @@ module Kettle
         )
         planning_progress(command, options, "planning complete in #{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - planning_started)}s; #{selected.size} selected")
         repo_activity = repo_activity_counts_for_state(command: command, config: config, members: pre_ci_members, options: options, event_tape: state_event_tape)
-        wave_numbers = release_state_wave_numbers(command: command, config: config, members: ordered, waves: waves)
+        # --only MEMBER narrows discovery to those members, so their wave would be
+        # planned over a partial graph; plan the family unfiltered instead.
+        discovery_filtered = command != "release" && !direct_member_only_names(effective_only).nil?
+        wave_numbers = release_state_wave_numbers(command: command, config: config, members: ordered, waves: waves, filtered: discovery_filtered)
         options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots, repo_activity: repo_activity, wave_numbers: wave_numbers)
         result_members = selected
         display_members = display_members_for(command: command, config: config, members: ordered, selected_members: selected)
@@ -2041,17 +2044,25 @@ module Kettle
 
       # Member name => 1-based release wave, the same numbering `--only waveN`
       # selects. The whole family is planned (not just the selection) so a
-      # selected subset keeps its real wave numbers. nil when waves cannot be
-      # planned; the column then does not render.
-      def release_state_wave_numbers(command:, config:, members:, waves: nil)
+      # selected subset keeps its real wave numbers (see +filtered+). nil when
+      # waves cannot be planned; the column then does not render.
+      def release_state_wave_numbers(command:, config:, members:, waves: nil, filtered: false)
         return nil unless command == "release-state"
 
-        planned = waves || ReleaseWaves.new(members: members, configured_waves: config.release_waves, strict_cycles: false).waves
+        planned = waves || ReleaseWaves.new(members: filtered ? full_family_for_waves(config) : members, configured_waves: config.release_waves, strict_cycles: false).waves
         planned.each_with_index.each_with_object({}) do |(wave, index), memo|
           wave.each { |member| memo[member.name] = index + 1 }
         end
       rescue Error
         nil
+      end
+
+      # The unfiltered family graph, for wave numbering when the selection
+      # narrowed discovery. Any failure to load it omits the wave column rather
+      # than numbering a member against a partial graph.
+      def full_family_for_waves(config)
+        discovered = Discovery.new(config: config).members
+        Orderer.new(members: discovered, mode: config.order_mode, hints: config.order_hints).ordered(allow_cycles: true)
       end
 
       def rebuild_release_state_result(result, extra_state)

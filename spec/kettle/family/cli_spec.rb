@@ -2120,6 +2120,29 @@ RSpec.describe Kettle::Family::CLI do
     expect(out.string).to include("#7 Add thing (me) https://github.com/acme/alpha/pull/7")
   end
 
+  it "numbers a member's wave over the whole family when --only narrows discovery" do
+    write_ready_gem("alpha")
+    write_ready_gem("beta")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), <<~YAML)
+      family:
+        name: example
+        mode: sibling_repos
+      release:
+        waves:
+          - [alpha]
+          - [beta]
+    YAML
+    checker = instance_double(Kettle::Family::ReleaseStateCheck, results: [release_state_result("beta", "unreleased_entries" => false, "pending_release" => false)])
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new).and_return(checker)
+    out = StringIO.new
+
+    status = described_class.call(["state", "--root", @tmpdir, "--only", "beta", "--no-ci"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(out.string.lines.find { |line| line.strip.match?(/\A\d+\s+beta\s/) }.split.first).to eq("2")
+  end
+
   it "keeps state as a release-state alias" do
     write_gem("alpha")
     checker = instance_double(Kettle::Family::ReleaseStateCheck, results: [])
