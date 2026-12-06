@@ -626,7 +626,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-248
 249
 250
 251
@@ -635,10 +634,11 @@ intentional multi-org repo.</li>
 254
 255
 256
-257</pre>
+257
+258</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 248</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 249</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>execute:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>verify_redirects:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>auto_fix:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>probe:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
@@ -677,7 +677,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-66
 67
 68
 69
@@ -686,10 +685,11 @@ intentional multi-org repo.</li>
 72
 73
 74
-75</pre>
+75
+76</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 66</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 67</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>execute:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>verify_redirects:</span> <span class='kw'>true</span><span class='comma'>,</span> <span class='label'>auto_fix:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>probe:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span>
@@ -721,7 +721,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-190
 191
 192
 193
@@ -735,10 +734,11 @@ intentional multi-org repo.</li>
 201
 202
 203
-204</pre>
+204
+205</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 190</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 191</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_classify_github_repo_info'>classify_github_repo_info</span><span class='lparen'>(</span><span class='label'>owner:</span><span class='comma'>,</span> <span class='label'>repo:</span><span class='comma'>,</span> <span class='label'>info:</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_full_name'>full_name</span> <span class='op'>=</span> <span class='id identifier rubyid_info'>info</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>full_name</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
@@ -775,7 +775,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-77
 78
 79
 80
@@ -784,10 +783,11 @@ intentional multi-org repo.</li>
 83
 84
 85
-86</pre>
+86
+87</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 77</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 78</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_fix'>fix</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>execute:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>probe:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span>
@@ -842,12 +842,12 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-50
 51
-52</pre>
+52
+53</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 50</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 51</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_gated?'>gated?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>
   <span class='const'><span class='object_link'><a href="#GATED_COMMANDS-constant" title="Kettle::Family::RemoteCheck::GATED_COMMANDS (constant)">GATED_COMMANDS</a></span></span><span class='period'>.</span><span class='id identifier rubyid_include?'>include?</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='rparen'>)</span>
@@ -895,16 +895,16 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-54
 55
 56
 57
 58
 59
-60</pre>
+60
+61</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 54</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_has_hosted_remotes?'>has_hosted_remotes?</span><span class='lparen'>(</span><span class='label'>members:</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='kw'>true</span> <span class='kw'>if</span> <span class='id identifier rubyid_config'>config</span><span class='op'>&amp;.</span><span class='id identifier rubyid_expected_org'>expected_org</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_expected_org'>expected_org</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
@@ -933,7 +933,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-145
 146
 147
 148
@@ -958,10 +957,11 @@ intentional multi-org repo.</li>
 167
 168
 169
-170</pre>
+170
+171</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 145</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 146</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_hosted_remotes_for'>hosted_remotes_for</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
   <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>unless</span> <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span> <span class='op'>&amp;&amp;</span> <span class='const'>Dir</span><span class='period'>.</span><span class='id identifier rubyid_exist?'>exist?</span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
@@ -1009,12 +1009,12 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-62
 63
-64</pre>
+64
+65</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 62</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 63</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_inspect_family'>inspect_family</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_inspect_family'>inspect_family</span>
@@ -1039,7 +1039,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-88
 89
 90
 91
@@ -1062,10 +1061,11 @@ intentional multi-org repo.</li>
 108
 109
 110
-111</pre>
+111
+112</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 88</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 89</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_parse_hosted_remote'>parse_hosted_remote</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_url'>url</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -1111,7 +1111,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-113
 114
 115
 116
@@ -1127,10 +1126,11 @@ intentional multi-org repo.</li>
 126
 127
 128
-129</pre>
+129
+130</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 113</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 114</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_parse_hosted_repo_url'>parse_hosted_repo_url</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_url'>url</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -1169,7 +1169,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-172
 173
 174
 175
@@ -1185,10 +1184,11 @@ intentional multi-org repo.</li>
 185
 186
 187
-188</pre>
+188
+189</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 172</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 173</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_probe_github_repo'>probe_github_repo</span><span class='lparen'>(</span><span class='label'>owner:</span><span class='comma'>,</span> <span class='label'>repo:</span><span class='comma'>,</span> <span class='label'>token:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_token'>token</span> <span class='op'>||=</span> <span class='const'>ENV</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>GITHUB_TOKEN</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span> <span class='op'>||</span> <span class='const'>ENV</span><span class='lbracket'>[</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>GH_TOKEN</span><span class='tstring_end'>&quot;</span></span><span class='rbracket'>]</span>
@@ -1227,7 +1227,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-206
 207
 208
 209
@@ -1267,10 +1266,11 @@ intentional multi-org repo.</li>
 243
 244
 245
-246</pre>
+246
+247</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 206</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 207</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_probe_github_repo_http'>probe_github_repo_http</span><span class='lparen'>(</span><span class='label'>owner:</span><span class='comma'>,</span> <span class='label'>repo:</span><span class='comma'>,</span> <span class='label'>token:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_current_url'>current_url</span> <span class='op'>=</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>https://api.github.com/repos/</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_owner'>owner</span><span class='embexpr_end'>}</span><span class='tstring_content'>/</span><span class='embexpr_beg'>#{</span><span class='id identifier rubyid_repo'>repo</span><span class='embexpr_end'>}</span><span class='tstring_end'>&quot;</span></span>
@@ -1333,7 +1333,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-131
 132
 133
 134
@@ -1345,10 +1344,11 @@ intentional multi-org repo.</li>
 140
 141
 142
-143</pre>
+143
+144</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 131</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 132</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_rewrite_remote_url'>rewrite_remote_url</span><span class='lparen'>(</span><span class='id identifier rubyid_url'>url</span><span class='comma'>,</span> <span class='id identifier rubyid_new_owner'>new_owner</span><span class='comma'>,</span> <span class='id identifier rubyid_new_repo'>new_repo</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_raw'>raw</span> <span class='op'>=</span> <span class='id identifier rubyid_url'>url</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span><span class='period'>.</span><span class='id identifier rubyid_strip'>strip</span>
@@ -1389,8 +1389,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-302
-303
 304
 305
 306
@@ -1445,10 +1443,12 @@ intentional multi-org repo.</li>
 355
 356
 357
-358</pre>
+358
+359
+360</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 302</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 304</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='id identifier rubyid_started'>started</span> <span class='op'>=</span> <span class='const'>Process</span><span class='period'>.</span><span class='id identifier rubyid_clock_gettime'>clock_gettime</span><span class='lparen'>(</span><span class='const'>Process</span><span class='op'>::</span><span class='const'>CLOCK_MONOTONIC</span><span class='rparen'>)</span>
@@ -1527,8 +1527,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-360
-361
 362
 363
 364
@@ -1604,10 +1602,12 @@ intentional multi-org repo.</li>
 434
 435
 436
-437</pre>
+437
+438
+439</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 360</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 362</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_fix'>fix</span>
   <span class='id identifier rubyid_inspection'>inspection</span> <span class='op'>=</span> <span class='id identifier rubyid_inspect_family'>inspect_family</span>
@@ -1707,7 +1707,6 @@ intentional multi-org repo.</li>
       <pre class="lines">
 
 
-259
 260
 261
 262
@@ -1748,10 +1747,12 @@ intentional multi-org repo.</li>
 297
 298
 299
-300</pre>
+300
+301
+302</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 259</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/remote_check.rb', line 260</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_inspect_family'>inspect_family</span>
   <span class='id identifier rubyid_member_remotes'>member_remotes</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
@@ -1777,7 +1778,8 @@ intentional multi-org repo.</li>
         <span class='label'>expected_org_by_host:</span> <span class='id identifier rubyid_expected_org_by_host'>expected_org_by_host</span><span class='comma'>,</span>
         <span class='label'>gemspec_owners:</span> <span class='id identifier rubyid_gemspec_owners'>gemspec_owners</span><span class='comma'>,</span>
         <span class='label'>allowed_orgs:</span> <span class='id identifier rubyid_allowed_orgs'>allowed_orgs</span><span class='comma'>,</span>
-        <span class='label'>gemspec_path:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:gemspec_path</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_gemspec_path'>gemspec_path</span> <span class='op'>:</span> <span class='kw'>nil</span>
+        <span class='label'>gemspec_path:</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_respond_to?'>respond_to?</span><span class='lparen'>(</span><span class='symbol'>:gemspec_path</span><span class='rparen'>)</span> <span class='op'>?</span> <span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_gemspec_path'>gemspec_path</span> <span class='op'>:</span> <span class='kw'>nil</span><span class='comma'>,</span>
+        <span class='label'>git_root:</span> <span class='id identifier rubyid_member_git_roots'>member_git_roots</span><span class='lbracket'>[</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_name'>name</span><span class='rbracket'>]</span>
       <span class='rparen'>)</span>
       <span class='id identifier rubyid_issues'>issues</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_issue'>issue</span> <span class='kw'>if</span> <span class='id identifier rubyid_issue'>issue</span>
     <span class='kw'>end</span>

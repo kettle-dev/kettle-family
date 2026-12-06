@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.73] - 2026-12-06
+
+- TAG: [v1.3.73][1.3.73t]
+- COVERAGE: 93.59% -- 10918/11666 lines in 56 files
+- BRANCH COVERAGE: 78.27% -- 4625/5909 branches in 56 files
+- 39.79% documented
+
+### Added
+
 - `state` gains a 🌊 first column with each member's release wave (1-based, the numbering `--only waveN` selects), planned over the whole family so a selected subset keeps its real wave numbers; it is omitted when waves cannot be planned
 
 ### Changed
@@ -33,17 +52,11 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261204-002 - Gated the `AGENTS.md` `autoload` loading
   guidance on Ruby `>= 3.2` (and single-threaded CLIs), recommending eager `require_relative` (`require` on `< 1.9.2`) for multi-threaded `< 3.2` or TruffleRuby libraries.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Recommended `git remote set-url` commands in `fix-remotes`, `check`, and remote-check reports now name the repository with `git -C <git root>`, so they edit the right checkout when pasted from the family root or any other directory (previously a bare `git remote set-url` ran against whatever repository the shell was in)
 
 - `state` no longer prints a member's release-target branch row when it only repeats the current row (the checkout is that branch and every compared cell matches, for example `oauth2` on `1-4-stable`); a note names the collapsed rows, and rows that differ, such as a dirty checkout or a branch that is not checked out, still render. JSON and selection are unchanged
-
-### Security
 
 ## [1.3.72] - 2026-12-05
 
@@ -3995,7 +4008,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.72...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.73...HEAD
+[1.3.73]: https://github.com/kettle-dev/kettle-family/compare/v1.3.72...v1.3.73
+[1.3.73t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.73
 [1.3.72]: https://github.com/kettle-dev/kettle-family/compare/v1.3.71...v1.3.72
 [1.3.72t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.72
 [1.3.71]: https://github.com/kettle-dev/kettle-family/compare/v1.3.70...v1.3.71

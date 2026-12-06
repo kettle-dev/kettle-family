@@ -87,6 +87,15 @@ row uses that branch’s release line, Git refs, and exact GitHub release tag.<b
 It includes uncommitted checkout changes; the separate branch row inspects<br>
 the committed branch ref in a temporary worktree. Other current checkouts<br>
 keep their ordinary reporting behavior.</li>
+  <li>The text report does not repeat a branch row that adds nothing. When a<br>
+member’s checkout is a stack target and every compared cell of its branch row<br>
+(<code>br</code>, <code>V.rb</code>, <code>ch</code>, <code>rel</code>, <code>GH</code>, <code>git</code>, <code>wt</code>, <code>state</code>) equals the current<br>
+row’s, only the current row renders, and a note lists the collapsed<br>
+<code>member@branch</code> rows. A branch row that differs always renders: uncommitted<br>
+changes make the current row differ from the committed branch ref, and a<br>
+branch that is not checked out is read from its own worktree, so its <code>V.rb</code><br>
+is the branch’s real value, never inferred from the checkout. JSON and<br>
+selection keep both results.</li>
   <li>Member-local changelogs in a shared-changelog monorepo also query their exact<br>
 released version: publishing the cohort later must not replace their identity<br>
 with the repository-wide latest release.</li>
@@ -98,6 +107,32 @@ limits. JSON retains the expected tag and diagnostic. <code>unknown</code> means
 value was obtained without a classified exact-tag result. Missing releases must<br>
 not be replaced by an unrelated newer release, and inspection must not create<br>
 releases or move tags.</p>
+
+<h2 id="release-wave-column">Release Wave Column</h2>
+
+<p>The first text column, headed 🌊, is the member’s release wave: the 1-based<br>
+position of its wave in the plan <code>release</code> would use and the number <code>--only
+waveN</code> selects. It is informational and never affects selection or any release<br>
+decision.</p>
+
+<ul>
+  <li>
+<strong>Source.</strong> <code>ReleaseWaves</code> over the complete family with the configured<br>
+<code>release.waves</code> (members the configuration omits are slotted after the waves<br>
+they depend on) and cycles tolerated, matching the cyclic-inspection rule in<br>
+Ordering and Progress. The whole family is planned, not just the selected<br>
+rows, so <code>--only</code> and <code>--exclude</code> never renumber a member.</li>
+  <li>
+<strong>Rows.</strong> Every row of a member, including its release target branch rows,<br>
+shows that member’s wave. A member with no wave renders <code>-</code>.</li>
+  <li>
+<strong>Absence.</strong> If waves cannot be planned (for example a configuration with a<br>
+member listed in two waves), the column is omitted rather than guessed and the<br>
+rest of the report is unchanged. JSON carries the number as <code>wave</code> inside each result’s <code>release_state</code><br>
+when known.</li>
+  <li>
+<strong>Legend.</strong> A legend line names the column and the <code>--only waveN</code> selector.</li>
+</ul>
 
 <h2 id="count-scope">Count Scope</h2>
 
@@ -228,7 +263,7 @@ or tag:
 <p>CLI specs exercise dependency ordering and cyclic inspection. State-check specs<br>
 exercise shared-root phase parity, independent member changelogs, branch targets,<br>
 and exact-tag missing/error results. Report specs distinguish missing, error,<br>
-and unknown values and the activity columns’ hide, <code>-</code>, and <code>?</code> rules. Activity<br>
+and unknown values, the wave column’s presence and placement, and the activity columns’ hide, <code>-</code>, and <code>?</code> rules. Activity<br>
 specs cover request batching, pagination, unknown counts, shared repositories<br>
 and tags, and tag precedence. Existing shared-version selection tests protect release<br>
 selection independently of GitHub release presentation.</p>
