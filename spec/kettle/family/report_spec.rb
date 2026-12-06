@@ -1597,8 +1597,8 @@ RSpec.describe Kettle::Family::Report do
 
       header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
       expect(header.split.first).to eq("🌊")
-      expect(text.lines.find { |line| line.strip.start_with?("1 alpha") }).not_to be_nil
-      expect(text.lines.find { |line| line.strip.start_with?("3 beta") }).not_to be_nil
+      expect(text.lines.find { |line| line.strip.match?(/\A1\s+alpha/) }).not_to be_nil
+      expect(text.lines.find { |line| line.strip.match?(/\A3\s+beta/) }).not_to be_nil
       expect(text).to include("🌊 release wave")
     end
 
