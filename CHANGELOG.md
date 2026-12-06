@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `state` no longer prints a member's release-target branch row when it only repeats the current row (the checkout is that branch and every compared cell matches, for example `oauth2` on `1-4-stable`); a note names the collapsed rows, and rows that differ, such as a dirty checkout or a branch that is not checked out, still render. JSON and selection are unchanged
+
 ### Security
 
 ## [1.3.72] - 2026-12-05
