@@ -1612,6 +1612,34 @@ RSpec.describe Kettle::Family::Report do
     end
   end
 
+  describe "wave column" do
+    def wave_result(name, wave)
+      state = {"gem_name" => name, "current_branch" => "main", "version" => "1.0.0", "latest_released" => "1.0.0", "latest_changelog_version" => "1.0.0"}
+      state["wave"] = wave if wave
+      Kettle::Family::ReleaseStateResult.new(member_name: name, command: [], workdir: "/repo/#{name}", status: 0, success: true, stdout: "", stderr: "", elapsed_seconds: 0.0, state: state)
+    end
+
+    def wave_text(*results)
+      described_class.new(family_name: "example", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state", results: results).to_text
+    end
+
+    it "is the first column and shows each member's wave" do
+      text = wave_text(wave_result("alpha", 1), wave_result("beta", 3))
+
+      header = text.lines.find { |line| line.include?("gem") && line.include?("V.rb") }
+      expect(header.split.first).to eq("🌊")
+      expect(text.lines.find { |line| line.strip.match?(/\A1\s+alpha/) }).not_to be_nil
+      expect(text.lines.find { |line| line.strip.match?(/\A3\s+beta/) }).not_to be_nil
+      expect(text).to include("🌊 release wave")
+    end
+
+    it "does not render when no wave is known" do
+      text = wave_text(wave_result("alpha", nil))
+
+      expect(text).not_to include("🌊")
+    end
+  end
+
   describe "open activity columns" do
     def state_result(name, activity)
       state = {"gem_name" => name, "current_branch" => "main", "version" => "1.0.0", "latest_released" => "1.0.0", "latest_changelog_version" => "1.0.0"}

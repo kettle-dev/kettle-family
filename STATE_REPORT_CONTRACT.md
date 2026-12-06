@@ -45,6 +45,26 @@ value was obtained without a classified exact-tag result. Missing releases must
 not be replaced by an unrelated newer release, and inspection must not create
 releases or move tags.
 
+## Release Wave Column
+
+The first text column, headed 🌊, is the member's release wave: the 1-based
+position of its wave in the plan `release` would use and the number `--only
+waveN` selects. It is informational and never affects selection or any release
+decision.
+
+- **Source.** `ReleaseWaves` over the complete family with the configured
+  `release.waves` (members the configuration omits are slotted after the waves
+  they depend on) and cycles tolerated, matching the cyclic-inspection rule in
+  Ordering and Progress. The whole family is planned, not just the selected
+  rows, so `--only` and `--exclude` never renumber a member.
+- **Rows.** Every row of a member, including its release target branch rows,
+  shows that member's wave. A member with no wave renders `-`.
+- **Absence.** If waves cannot be planned (for example a configuration with a
+  member listed in two waves), the column is omitted rather than guessed and the
+  rest of the report is unchanged. JSON carries the number as `wave` inside each result's `release_state`
+  when known.
+- **Legend.** A legend line names the column and the `--only waveN` selector.
+
 ## Count Scope
 
 Text output reports identical shared checkout, changelog version, GitHub
@@ -132,7 +152,7 @@ All four are fetched by default. `--no-prs`, `--no-iss`, `--no-sec`, and
 CLI specs exercise dependency ordering and cyclic inspection. State-check specs
 exercise shared-root phase parity, independent member changelogs, branch targets,
 and exact-tag missing/error results. Report specs distinguish missing, error,
-and unknown values and the activity columns' hide, `-`, and `?` rules. Activity
+and unknown values, the wave column's presence and placement, and the activity columns' hide, `-`, and `?` rules. Activity
 specs cover request batching, pagination, unknown counts, shared repositories
 and tags, and tag precedence. Existing shared-version selection tests protect release
 selection independently of GitHub release presentation.

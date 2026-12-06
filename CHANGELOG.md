@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `state` gains a 🌊 first column with each member's release wave (1-based, the numbering `--only waveN` selects), planned over the whole family so a selected subset keeps its real wave numbers; it is omitted when waves cannot be planned
+
 ### Changed
 
 ### Deprecated

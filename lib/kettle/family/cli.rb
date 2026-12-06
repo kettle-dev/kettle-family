@@ -1076,7 +1076,11 @@ module Kettle
         )
         planning_progress(command, options, "planning complete in #{format("%.1f", Process.clock_gettime(Process::CLOCK_MONOTONIC) - planning_started)}s; #{selected.size} selected")
         repo_activity = repo_activity_counts_for_state(command: command, config: config, members: pre_ci_members, options: options, event_tape: state_event_tape)
-        options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots, repo_activity: repo_activity)
+        # --only MEMBER narrows discovery to those members, so their wave would be
+        # planned over a partial graph; plan the family unfiltered instead.
+        discovery_filtered = command != "release" && !direct_member_only_names(effective_only).nil?
+        wave_numbers = release_state_wave_numbers(command: command, config: config, members: ordered, waves: waves, filtered: discovery_filtered)
+        options = options.merge(template_branch_selection: branch_selection, ci_snapshots: ci_snapshots, repo_activity: repo_activity, wave_numbers: wave_numbers)
         result_members = selected
         display_members = display_members_for(command: command, config: config, members: ordered, selected_members: selected)
         display_selected_members = display_members_for(command: command, config: config, members: selected, selected_members: selected)
@@ -1311,7 +1315,7 @@ module Kettle
         return clean_installed_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "clean-installed"
         return reconcile_release_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "reconcile-releases"
         return branch_lane_results(config: config, members: members) if command == "branch-lanes"
-        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci], repo_activity: options[:repo_activity]) if command == "release-state"
+        return release_state_results(config: config, members: members, jobs: options[:jobs], event_handler: state_event_handler, precomputed: release_state_results, ci_snapshots: options[:ci_snapshots], no_ci: options[:no_ci], repo_activity: options[:repo_activity], wave_numbers: options[:wave_numbers]) if command == "release-state"
         return repo_activity_results(command: command, config: config, members: members, options: options, event_tape: state_event_tape) if REPO_ACTIVITY_COMMANDS.key?(command)
         return forum_activity_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "rf"
         return ci_results(config: config, members: members, options: options) if command == "ci"
@@ -2015,7 +2019,7 @@ module Kettle
         LocalInstall.new(config: config, members: members, execute: options[:execute], jobs: options[:jobs], progress_io: progress_io("install", options), event_tape: event_tape).results
       end
 
-      def release_state_results(config:, members:, jobs: nil, event_handler: nil, precomputed: nil, ci_snapshots: nil, no_ci: false, repo_activity: nil)
+      def release_state_results(config:, members:, jobs: nil, event_handler: nil, precomputed: nil, ci_snapshots: nil, no_ci: false, repo_activity: nil, wave_numbers: nil)
         member_names = members.map(&:name)
         results = if precomputed
           precomputed.select { |result| member_names.include?(result.member_name) }
@@ -2023,6 +2027,7 @@ module Kettle
           ReleaseStateCheck.new(config: config, members: members, jobs: jobs).results(event_handler: event_handler)
         end
         results = enrich_release_state_results_with_ci(results, ci_snapshots) unless no_ci || ci_snapshots.nil?
+        results = results.map { |result| (wave = wave_numbers[result.member_name]) ? rebuild_release_state_result(result, {"wave" => wave}) : result } if wave_numbers
         return results if repo_activity.nil? || repo_activity.empty?
 
         # A member can emit several results (one per release target branch). The
@@ -2035,6 +2040,29 @@ module Kettle
           reported[result.member_name] = true
           rebuild_release_state_result(result, {"activity" => counts})
         end
+      end
+
+      # Member name => 1-based release wave, the same numbering `--only waveN`
+      # selects. The whole family is planned (not just the selection) so a
+      # selected subset keeps its real wave numbers (see +filtered+). nil when
+      # waves cannot be planned; the column then does not render.
+      def release_state_wave_numbers(command:, config:, members:, waves: nil, filtered: false)
+        return nil unless command == "release-state"
+
+        planned = waves || ReleaseWaves.new(members: filtered ? full_family_for_waves(config) : members, configured_waves: config.release_waves, strict_cycles: false).waves
+        planned.each_with_index.each_with_object({}) do |(wave, index), memo|
+          wave.each { |member| memo[member.name] = index + 1 }
+        end
+      rescue Error
+        nil
+      end
+
+      # The unfiltered family graph, for wave numbering when the selection
+      # narrowed discovery. Any failure to load it omits the wave column rather
+      # than numbering a member against a partial graph.
+      def full_family_for_waves(config)
+        discovered = Discovery.new(config: config).members
+        Orderer.new(members: discovered, mode: config.order_mode, hints: config.order_hints).ordered(allow_cycles: true)
       end
 
       def rebuild_release_state_result(result, extra_state)
