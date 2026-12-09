@@ -721,6 +721,10 @@ module Kettle
         private
 
         def install_latest_stable_bundler
+          # Lazy: BundlerVersionCheck owns the eager-load policy for
+          # kettle/dev/bundler_pinning and is autoloaded, so this code path
+          # must not assume the constant is already defined (#125).
+          require "kettle/dev/bundler_pinning"
           Kettle::Dev::BundlerPinning.install_stable
         rescue => error
           raise Error, "could not install latest stable Bundler from RubyGems: #{error.message}"
