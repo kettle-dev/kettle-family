@@ -333,7 +333,7 @@ module Kettle
           end
 
           Kettle::Family::Config.migrate!(root: root)
-          if File.file?(Kettle::Family::Config.config_path_for(root))
+          if Kettle::Family::Config.existing_config_path_for(root)
             Kettle::Family::MiseTasks.materialize_managed_suite(
               context: {project_root: root}, task_file_name: task_file_name
             )

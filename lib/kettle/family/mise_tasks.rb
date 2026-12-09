@@ -314,7 +314,7 @@ module Kettle
 
         root = File.expand_path(root)
         Config.migrate!(root: root)
-        return unless File.file?(Config.config_path_for(root))
+        return unless Config.existing_config_path_for(root)
 
         root_mise = File.join(root, "mise.toml")
         return unless File.file?(root_mise)

@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Config: treat `.github/.kettle/family.yml` (the org `.github` repo checkout) as the canonical family config; a root `.kettle/family.yml` becomes a legacy/synced fallback, read only when the `.github` copy is absent, and legacy migration never writes a root copy that would shadow it (#121)
+
 - kettle-family sync-root: sync canonical family-root tooling (mise.toml, mise-family.tasks.toml, Gemfile, .kettle/family.yml, root bin scripts) from the org .github checkout to the family root, with --check drift audit (#123)
 
 - Pre-flight root sync: every kettle-family command (except sync-root/version/help) heals drifted family-root tooling from the org .github checkout before running, re-trusting mise when mise.toml was healed, so canonical .github copies never drift (#123)
