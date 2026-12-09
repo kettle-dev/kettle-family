@@ -6,8 +6,7 @@ module Kettle
   module Family
     # Syncs the canonical family-root tooling kept in the org `.github` repo
     # (checked out at <family-root>/.github) to the family root, for the tools
-    # that can only read the family root (mise, bundler, kettle-family before
-    # the .github config fallback).
+    # that can only read the family root (mise, bundler).
     #
     # The sync is strictly one-way (.github -> root). Files with native
     # nested-reference support — notably .kettle/sponsors.yml, read from the
@@ -15,12 +14,13 @@ module Kettle
     # are intentionally NOT synced; a root copy of those can only drift.
     class RootSync
       # Files stored under the same relative path in the .github checkout and
-      # at the family root.
+      # at the family root. .kettle/family.yml is deliberately absent: the
+      # .github copy is canonical and read natively (Config::GITHUB_CONFIG_PATH),
+      # so a root copy can only drift.
       SYNC_FILES = [
         "mise.toml",
         "mise-family.tasks.toml",
-        "Gemfile",
-        ".kettle/family.yml"
+        "Gemfile"
       ].freeze
 
       BIN_DIR = "bin"
@@ -31,7 +31,7 @@ module Kettle
       # Paths that must never be written at the family root, even when present
       # in the .github checkout, because kettle-family reads them from the
       # checkout natively.
-      NEVER_SYNC = [Config::ORG_SPONSORS_PATH].freeze
+      NEVER_SYNC = [Config::ORG_SPONSORS_PATH, Config::GITHUB_CONFIG_PATH].freeze
 
       attr_reader :root
 

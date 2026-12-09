@@ -20,7 +20,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Managed family mise tasks now include sync-root (bundle exec kettle-family sync-root), hoisting root-tooling sync into the generated mise-family.tasks.toml (#123)
+
 ### Changed
+
+- sync-root (and the root-tooling pre-flight) no longer sync .kettle/family.yml: the .github checkout copy is canonical and read natively since 1.3.74, so a root copy can only drift (#121, #123)
 
 ### Deprecated
 
