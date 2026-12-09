@@ -20,7 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Config: resolve .github/.kettle/family.yml as a nested fallback when .kettle/family.yml is absent, so family roots can keep the single canonical config in the org .github checkout (#121)
+- Config: treat `.github/.kettle/family.yml` (the org `.github` repo checkout) as the canonical family config; a root `.kettle/family.yml` becomes a legacy/synced fallback, read only when the `.github` copy is absent, and legacy migration never writes a root copy that would shadow it (#121)
 
 ### Changed
 
