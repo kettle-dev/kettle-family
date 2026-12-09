@@ -52,6 +52,7 @@ module Kettle
     autoload :ReleaseWaves, "kettle/family/release_waves"
     autoload :RemoteCheck, "kettle/family/remote_check"
     autoload :Report, "kettle/family/report"
+    autoload :RootSync, "kettle/family/root_sync"
     autoload :Secrets, "kettle/family/secrets"
     autoload :Selection, "kettle/family/selection"
     autoload :UnreleasedGemCleanup, "kettle/family/unreleased_gem_cleanup"

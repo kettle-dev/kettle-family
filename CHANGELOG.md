@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- kettle-family sync-root: sync canonical family-root tooling (mise.toml, mise-family.tasks.toml, Gemfile, .kettle/family.yml, root bin scripts) from the org .github checkout to the family root, with --check drift audit (#123)
+
 ### Changed
 
 ### Deprecated

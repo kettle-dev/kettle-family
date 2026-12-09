@@ -11,7 +11,7 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
+      COMMANDS = %w[version mise-trust mise-tasks sync-root discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
@@ -280,6 +280,31 @@ module Kettle
         def run(*args)
           unexpected_arguments!(args)
           run_family("mise-trust", execute: true)
+        end
+      end
+
+      class SyncRoot < BaseCommand
+        command_name "sync-root"
+        usage "[options]"
+        description "Sync canonical family-root tooling from the org .github checkout to the family root."
+
+        option :check, long: "--check", desc: "Report drift without writing; exit 1 on drift"
+
+        def run(*args)
+          unexpected_arguments!(args)
+          root = File.expand_path(options[:root] || Dir.pwd)
+          results = Kettle::Family::RootSync.new(root: root).run(check: truthy_option?(:check))
+          drift = 0
+          results.each do |status, rel|
+            case status
+            when :ok then stdout.puts("ok:    #{rel}")
+            when :synced then stdout.puts("synced: #{rel}")
+            when :drift
+              drift += 1
+              stdout.puts("DRIFT: #{rel}")
+            end
+          end
+          drift.zero? ? 0 : 1
         end
       end
 
@@ -918,6 +943,7 @@ module Kettle
       command Push
       command Pull
       command Sync
+      command "sync-root", SyncRoot
       command Up
       command FixRemotes
       command BranchLanes
