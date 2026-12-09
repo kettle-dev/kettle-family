@@ -43,9 +43,19 @@ module Kettle
         File.join(root, ".github")
       end
 
+      # The sync source must be the org `.github` repo checked out at
+      # <root>/.github — i.e. its own git repository. A monorepo family root's
+      # in-repo .github dir (workflows, part of the same repo, whose root
+      # config is already committed) is NOT a sync source.
+      def checkout?
+        File.exist?(File.join(github_dir, ".git"))
+      end
+
       # Relative paths present in the .github checkout, minus NEVER_SYNC and
       # the wrapper script.
       def entries
+        return [] unless checkout?
+
         files = SYNC_FILES.dup
         bin_src = File.join(github_dir, BIN_DIR)
         if File.directory?(bin_src)

@@ -4,8 +4,14 @@ RSpec.describe Kettle::Family::RootSync do
   around do |example|
     Dir.mktmpdir("kettle-family-root-sync") do |dir|
       @root = dir
+      # Default: .github is the org repo checkout (its own git repository).
+      FileUtils.mkdir_p(File.join(@root, ".github", ".git"))
       example.run
     end
+  end
+
+  def without_checkout!
+    FileUtils.rm_rf(File.join(@root, ".github", ".git"))
   end
 
   def write_github(rel, content, mode: 0o644)
@@ -78,5 +84,15 @@ RSpec.describe Kettle::Family::RootSync do
     results = described_class.new(root: @root).run(check: true)
 
     expect(results).to eq([[:drift, "mise.toml"]])
+  end
+
+  it "syncs nothing when .github is not its own git checkout (monorepo in-repo .github)" do
+    without_checkout!
+    write_github("mise.toml", "[tools]\n")
+
+    results = described_class.new(root: @root).run
+
+    expect(results).to be_empty
+    expect(File.exist?(File.join(@root, "mise.toml"))).to be(false)
   end
 end
