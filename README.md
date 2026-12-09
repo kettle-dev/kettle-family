@@ -497,6 +497,13 @@ does not require `--execute`. It warns about duplicate task definitions by
 default. Use `--clean` to remove those duplicates from the root configuration,
 or `--task-file PATH` to choose a different managed task file.
 
+When the family root keeps its canonical tooling in the org `.github` checkout
+(`<root>/.github` is its own git repository), every command except
+`sync-root`, `version`, and `help` first heals any drifted root copies
+(`mise.toml`, `mise-family.tasks.toml`, `Gemfile`, `.kettle/family.yml`, root
+`bin/` scripts) from the checkout, re-trusting mise if `mise.toml` changed.
+Root copies therefore never drift from the canonical versions.
+
 Inspect discovery and release plans before executing them:
 
 ```console

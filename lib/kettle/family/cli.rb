@@ -957,7 +957,12 @@ module Kettle
 
       prepend ReturningMain
 
+      # Commands that manage the root tooling sync itself, or need no family
+      # root at all, skip the pre-flight.
+      SYNC_PREFLIGHT_EXEMPT_COMMANDS = %w[sync-root version help].freeze
+
       def run(command = nil, *argv)
+        preflight_root_sync(command, argv) if command
         return invoke(command, *argv) if command
 
         help
@@ -987,6 +992,39 @@ module Kettle
       end
 
       private
+
+      # Pre-flight: the org .github checkout at <root>/.github is the canonical
+      # home of family root tooling. Heal any drifted root copies before the
+      # command runs so drift never accumulates. RootSync no-ops unless
+      # <root>/.github is an actual org checkout, so member dirs, monorepo
+      # roots, and external users are untouched.
+      def preflight_root_sync(command, argv)
+        return if SYNC_PREFLIGHT_EXEMPT_COMMANDS.include?(command.to_s)
+
+        root = File.expand_path(preflight_root(argv))
+        sync = Kettle::Family::RootSync.new(root: root)
+        drifted = sync.run(check: true).select { |result| result.first == :drift }.map(&:last)
+        return if drifted.empty?
+
+        sync.run
+        stderr.puts("kettle-family: sync-root pre-flight healed drifted root tooling: #{drifted.join(", ")}")
+        trust_healed_mise(root) if drifted.include?("mise.toml")
+      end
+
+      def preflight_root(argv)
+        if (idx = argv.index("--root")) && argv[idx + 1]
+          argv[idx + 1]
+        elsif (inline = argv.find { |arg| arg.to_s.start_with?("--root=") })
+          inline.split("=", 2).last
+        else
+          options[:root] || Dir.pwd
+        end
+      end
+
+      def trust_healed_mise(root)
+        trust_argv = Kettle::Family.mise_adapter.trust_argv(root)
+        system(*trust_argv, out: File::NULL, err: File::NULL) if trust_argv
+      end
 
       def color_output?
         return false if ENV.key?("NO_COLOR") && !ENV["NO_COLOR"].to_s.empty?
