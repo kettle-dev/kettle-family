@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- update-bundler --execute: lazy-require kettle/dev/bundler_pinning so the command works in family roots where nothing else loaded it (uninitialized constant Kettle::Dev::BundlerPinning) (#125)
+
 ### Security
 
 ## [1.3.74] - 2026-12-09
