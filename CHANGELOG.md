@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Config: resolve .github/.kettle/family.yml as a nested fallback when .kettle/family.yml is absent, so family roots can keep the single canonical config in the org .github checkout (#121)
+
 ### Changed
 
 ### Deprecated

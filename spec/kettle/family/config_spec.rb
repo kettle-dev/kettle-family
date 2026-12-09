@@ -115,6 +115,42 @@ RSpec.describe Kettle::Family::Config do
     expect(config.family_name).to eq("explicit")
   end
 
+  it "loads the nested .github config when the canonical path is absent" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: nested-family\n")
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.path).to eq(File.join(@tmpdir, ".github", ".kettle", "family.yml"))
+    expect(config.family_name).to eq("nested-family")
+  end
+
+  it "prefers the canonical config over the nested .github config" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: canonical-family\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: nested-family\n")
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.path).to eq(File.join(@tmpdir, ".kettle", "family.yml"))
+    expect(config.family_name).to eq("canonical-family")
+  end
+
+  it "resolves existing_config_path_for across absent, nested, and canonical layouts" do
+    expect(described_class.existing_config_path_for(@tmpdir)).to be_nil
+
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    nested = File.join(@tmpdir, ".github", ".kettle", "family.yml")
+    File.write(nested, "family:\n  name: nested\n")
+    expect(described_class.existing_config_path_for(@tmpdir)).to eq(nested)
+
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    canonical = File.join(@tmpdir, ".kettle", "family.yml")
+    File.write(canonical, "family:\n  name: canonical\n")
+    expect(described_class.existing_config_path_for(@tmpdir)).to eq(canonical)
+  end
+
   it "falls back to members.root when family.members_root is absent" do
     File.write(File.join(@tmpdir, ".kettle-family.yml"), "members:\n  root: components\n")
 

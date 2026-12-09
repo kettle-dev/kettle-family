@@ -10,6 +10,9 @@ module Kettle
   module Family
     class Config
       CANONICAL_PATH = ".kettle/family.yml"
+      # Nested reference: the org `.github` repo checked out at <family-root>/.github
+      # may hold the canonical, version-controlled copy of the family config.
+      GITHUB_CONFIG_PATH = ".github/.kettle/family.yml"
       LEGACY_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
       SPONSORS_PATH = ".kettle/sponsors.yml"
       ORG_SPONSORS_PATH = ".github/.kettle/sponsors.yml"
@@ -36,6 +39,18 @@ module Kettle
 
       def self.config_path_for(root)
         File.join(File.expand_path(root), CANONICAL_PATH)
+      end
+
+      # The config path to READ: the canonical path when it exists, else the
+      # nested .github checkout's copy when it exists, else nil. Write and
+      # migration paths keep using config_path_for (canonical only).
+      def self.existing_config_path_for(root)
+        expanded_root = File.expand_path(root)
+        canonical = config_path_for(expanded_root)
+        return canonical if File.file?(canonical)
+
+        nested = File.join(expanded_root, GITHUB_CONFIG_PATH)
+        File.file?(nested) ? nested : nil
       end
 
       def self.sponsors_path_for(root)
@@ -233,8 +248,7 @@ module Kettle
           config_path = File.expand_path(path, expanded_root)
         else
           migrate!(root: expanded_root)
-          candidate = config_path_for(expanded_root)
-          config_path = File.file?(candidate) ? candidate : nil
+          config_path = existing_config_path_for(expanded_root)
         end
 
         data = config_path ? YAML.safe_load_file(config_path, permitted_classes: [Date], aliases: true) : {}
