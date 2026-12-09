@@ -500,9 +500,11 @@ or `--task-file PATH` to choose a different managed task file.
 When the family root keeps its canonical tooling in the org `.github` checkout
 (`<root>/.github` is its own git repository), every command except
 `sync-root`, `version`, and `help` first heals any drifted root copies
-(`mise.toml`, `mise-family.tasks.toml`, `Gemfile`, `.kettle/family.yml`, root
-`bin/` scripts) from the checkout, re-trusting mise if `mise.toml` changed.
-Root copies therefore never drift from the canonical versions.
+(`mise.toml`, `mise-family.tasks.toml`, `Gemfile`, root `bin/` scripts) from
+the checkout, re-trusting mise if `mise.toml` changed. Root copies therefore
+never drift from the canonical versions. `.kettle/family.yml` and
+`.kettle/sponsors.yml` are never synced: both are read natively from the
+checkout.
 
 Inspect discovery and release plans before executing them:
 

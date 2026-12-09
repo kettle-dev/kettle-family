@@ -26,15 +26,23 @@ RSpec.describe Kettle::Family::RootSync do
     write_github("mise.toml", "[tools]\n")
     write_github("mise-family.tasks.toml", "[tasks.x]\n")
     write_github("Gemfile", "source \"https://gem.coop\"\n")
-    write_github(".kettle/family.yml", "family:\n  name: fam\n")
 
     results = described_class.new(root: @root).run
 
     expect(results.map(&:first).uniq).to eq([:synced])
+    expect(results.map(&:last)).to eq(["mise.toml", "mise-family.tasks.toml", "Gemfile"])
     expect(File.read(File.join(@root, "mise.toml"))).to eq("[tools]\n")
     expect(File.read(File.join(@root, "mise-family.tasks.toml"))).to eq("[tasks.x]\n")
     expect(File.read(File.join(@root, "Gemfile"))).to eq("source \"https://gem.coop\"\n")
-    expect(File.read(File.join(@root, ".kettle", "family.yml"))).to eq("family:\n  name: fam\n")
+  end
+
+  it "never syncs .kettle/family.yml (read natively from the canonical .github copy)" do
+    write_github(".kettle/family.yml", "family:\n  name: fam\n")
+
+    results = described_class.new(root: @root).run
+
+    expect(results).to be_empty
+    expect(File.exist?(File.join(@root, ".kettle", "family.yml"))).to be(false)
   end
 
   it "syncs bin scripts except the wrapper, preserving executable mode" do

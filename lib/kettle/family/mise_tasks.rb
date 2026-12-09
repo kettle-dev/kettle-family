@@ -365,7 +365,8 @@ module Kettle
           "changelog" => "Add a structured entry to the family changelog",
           "bup" => "Update dependencies and commit lockfiles; pass gems or options after --",
           "bupb" => "Install latest stable Bundler and update family lockfiles; pass options after --",
-          "update-bundler" => "Install latest stable Bundler and update family lockfiles; pass options after --"
+          "update-bundler" => "Install latest stable Bundler and update family lockfiles; pass options after --",
+          "sync-root" => "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift"
         }.freeze
 
         attr_reader :config
@@ -386,7 +387,9 @@ module Kettle
             # Targeting is resolved by kettle-family from the family config:
             # shared-changelog families write the root changelog, member-local
             # families write each member's own.
-            "changelog" => "bundle exec kettle-family add-changelog --execute"
+            "changelog" => "bundle exec kettle-family add-changelog --execute",
+            # No --execute: sync-root always writes; --check audits drift.
+            "sync-root" => "bundle exec kettle-family sync-root"
           }
           %w[install docs clean-unreleased gha-sha-pins bex branch-lanes discover metadata report pull push up sync fix-remotes reset mise-trust reconcile-releases].each do |command|
             name = {"clean-unreleased" => "clean", "gha-sha-pins" => "pins"}.fetch(command, command)
