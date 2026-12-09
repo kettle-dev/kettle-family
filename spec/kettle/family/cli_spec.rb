@@ -43,6 +43,34 @@ RSpec.describe Kettle::Family::CLI do
     expect(report.fetch("selected_members")).to eq(["alpha"])
   end
 
+  it "heals drifted root tooling as a pre-flight before running commands" do
+    write_gem("alpha")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".git"))
+    File.write(File.join(@tmpdir, ".github", "mise.toml"), "[tools]\n")
+    File.write(File.join(@tmpdir, "mise.toml"), "stale\n")
+
+    out = StringIO.new
+    err = StringIO.new
+    status = described_class.call(["discover", "--root", @tmpdir], out: out, err: err)
+
+    expect(status).to eq(0)
+    expect(File.read(File.join(@tmpdir, "mise.toml"))).to eq("[tools]\n")
+    expect(err.string).to include("sync-root pre-flight healed drifted root tooling: mise.toml")
+  end
+
+  it "skips the root tooling pre-flight for sync-root and version" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".git"))
+    File.write(File.join(@tmpdir, ".github", "mise.toml"), "[tools]\n")
+    File.write(File.join(@tmpdir, "mise.toml"), "stale\n")
+
+    version_status = described_class.call(["version"], out: StringIO.new, err: StringIO.new)
+    check_status = described_class.call(["sync-root", "--root", @tmpdir, "--check"], out: StringIO.new, err: StringIO.new)
+
+    expect(version_status).to eq(0)
+    expect(check_status).to eq(1)
+    expect(File.read(File.join(@tmpdir, "mise.toml"))).to eq("stale\n")
+  end
+
   it "selects exact template branch sub-members through --only" do
     write_gem("alpha")
     File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)

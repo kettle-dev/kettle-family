@@ -446,6 +446,7 @@ The command names below are available from `kettle-family --help`:
 | `help` | Print top-level or command-specific help. |
 | `mise-trust` | Trust mise configuration for the family. |
 | `mise-tasks` | Refresh managed family mise tasks and migrate standard root task definitions. |
+| `sync-root` | Sync canonical family-root tooling from the org `.github` checkout to the family root; `--check` audits drift. |
 | `discover` | Discover members and print their execution order. |
 | `plan` | Alias for `discover`. |
 | `report` | Print family discovery and configuration details. |
@@ -495,6 +496,13 @@ positional. `template` also accepts `MEMBER@BRANCH` for a branch-stack resume.
 does not require `--execute`. It warns about duplicate task definitions by
 default. Use `--clean` to remove those duplicates from the root configuration,
 or `--task-file PATH` to choose a different managed task file.
+
+When the family root keeps its canonical tooling in the org `.github` checkout
+(`<root>/.github` is its own git repository), every command except
+`sync-root`, `version`, and `help` first heals any drifted root copies
+(`mise.toml`, `mise-family.tasks.toml`, `Gemfile`, `.kettle/family.yml`, root
+`bin/` scripts) from the checkout, re-trusting mise if `mise.toml` changed.
+Root copies therefore never drift from the canonical versions.
 
 Inspect discovery and release plans before executing them:
 
