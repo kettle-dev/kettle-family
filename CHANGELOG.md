@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Config: treat `.github/.kettle/family.yml` (the org `.github` repo checkout) as the canonical family config; a root `.kettle/family.yml` becomes a legacy/synced fallback, read only when the `.github` copy is absent, and legacy migration never writes a root copy that would shadow it (#121)
+
 ### Changed
 
 ### Deprecated

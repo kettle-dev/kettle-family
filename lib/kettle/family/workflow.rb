@@ -7872,7 +7872,7 @@ module Kettle
         current = File.directory?(path) ? path : File.dirname(path)
         loop do
           Config.migrate!(root: current)
-          return current if File.file?(Config.config_path_for(current))
+          return current if Config.existing_config_path_for(current)
 
           parent = File.dirname(current)
           return nil if parent == current
@@ -7883,7 +7883,8 @@ module Kettle
 
       def inferred_family_local_path_env_name(root)
         Config.migrate!(root: root)
-        data = YAML.safe_load_file(Config.config_path_for(root), permitted_classes: [Date], aliases: true) || {}
+        resolved = Config.existing_config_path_for(root)
+        data = resolved ? (YAML.safe_load_file(resolved, permitted_classes: [Date], aliases: true) || {}) : {}
         family = data.fetch("family", {}) || {}
         configured = family["local_path_env"]
         return nil if configured == false

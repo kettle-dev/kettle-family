@@ -115,6 +115,54 @@ RSpec.describe Kettle::Family::Config do
     expect(config.family_name).to eq("explicit")
   end
 
+  it "loads the canonical .github config when the root copy is absent" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: nested-family\n")
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.path).to eq(File.join(@tmpdir, ".github", ".kettle", "family.yml"))
+    expect(config.family_name).to eq("nested-family")
+  end
+
+  it "treats the .github config as canonical when a root copy also exists" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: root-copy\n")
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: canonical-github\n")
+
+    config = described_class.load(root: @tmpdir)
+
+    expect(config.path).to eq(File.join(@tmpdir, ".github", ".kettle", "family.yml"))
+    expect(config.family_name).to eq("canonical-github")
+  end
+
+  it "resolves existing_config_path_for across absent, github, and root layouts" do
+    expect(described_class.existing_config_path_for(@tmpdir)).to be_nil
+
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    nested = File.join(@tmpdir, ".github", ".kettle", "family.yml")
+    File.write(nested, "family:\n  name: nested\n")
+    expect(described_class.existing_config_path_for(@tmpdir)).to eq(nested)
+
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), "family:\n  name: root\n")
+    expect(described_class.existing_config_path_for(@tmpdir)).to eq(nested)
+  end
+
+  it "skips legacy migration when the canonical .github config exists" do
+    FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+    File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: canonical-github\n")
+    legacy = File.join(@tmpdir, ".kettle-family.yml")
+    File.write(legacy, "family:\n  name: legacy\n")
+
+    result = described_class.migrate!(root: @tmpdir)
+
+    expect(result[:migrated]).to be(false)
+    expect(File.file?(legacy)).to be(true)
+    expect(File.exist?(File.join(@tmpdir, ".kettle", "family.yml"))).to be(false)
+  end
+
   it "falls back to members.root when family.members_root is absent" do
     File.write(File.join(@tmpdir, ".kettle-family.yml"), "members:\n  root: components\n")
 

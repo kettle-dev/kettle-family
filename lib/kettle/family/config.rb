@@ -10,6 +10,13 @@ module Kettle
   module Family
     class Config
       CANONICAL_PATH = ".kettle/family.yml"
+      # Canonical home of the family config: the org `.github` repo checked out
+      # at <family-root>/.github, where it is version controlled. A root
+      # .kettle/family.yml is a legacy (or transitional synced) copy, read only
+      # when the .github copy is absent. For monorepo family roots the in-repo
+      # root config remains the only copy — their .github dir holds workflows,
+      # not an org-profile checkout, and never gains a .kettle/family.yml.
+      GITHUB_CONFIG_PATH = ".github/.kettle/family.yml"
       LEGACY_PATHS = [".kettle-family.yml", ".structuredmerge/kettle-family.yml"].freeze
       SPONSORS_PATH = ".kettle/sponsors.yml"
       ORG_SPONSORS_PATH = ".github/.kettle/sponsors.yml"
@@ -38,6 +45,18 @@ module Kettle
         File.join(File.expand_path(root), CANONICAL_PATH)
       end
 
+      # The config path to READ: the canonical .github checkout copy when it
+      # exists, else the root .kettle/family.yml (legacy or transitional synced
+      # copy), else nil. Write and migration paths keep using config_path_for.
+      def self.existing_config_path_for(root)
+        expanded_root = File.expand_path(root)
+        nested = File.join(expanded_root, GITHUB_CONFIG_PATH)
+        return nested if File.file?(nested)
+
+        canonical = config_path_for(expanded_root)
+        File.file?(canonical) ? canonical : nil
+      end
+
       def self.sponsors_path_for(root)
         File.join(File.expand_path(root), SPONSORS_PATH)
       end
@@ -48,6 +67,13 @@ module Kettle
       # .kettle/sponsors.yml.
       def self.migrate!(root:, **_options)
         expanded_root = File.expand_path(root)
+        github_config = File.join(expanded_root, GITHUB_CONFIG_PATH)
+        # The .github checkout copy is canonical: do not migrate legacy root
+        # files into a root path that would be shadowed by it.
+        if File.file?(github_config)
+          return {migrated: false, path: github_config, sponsors_path: sponsors_path_for(expanded_root)}
+        end
+
         canonical = config_path_for(expanded_root)
         migrated_family = false
 
@@ -233,8 +259,7 @@ module Kettle
           config_path = File.expand_path(path, expanded_root)
         else
           migrate!(root: expanded_root)
-          candidate = config_path_for(expanded_root)
-          config_path = File.file?(candidate) ? candidate : nil
+          config_path = existing_config_path_for(expanded_root)
         end
 
         data = config_path ? YAML.safe_load_file(config_path, permitted_classes: [Date], aliases: true) : {}
