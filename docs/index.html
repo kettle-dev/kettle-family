@@ -515,6 +515,10 @@ publish command explicitly includes <code>--secrets-provider</code>.</p>
       <td>Refresh managed family mise tasks and migrate standard root task definitions.</td>
     </tr>
     <tr>
+      <td><code>sync-root</code></td>
+      <td>Sync canonical family-root tooling from the org <code>.github</code> checkout to the family root; <code>--check</code> audits drift.</td>
+    </tr>
+    <tr>
       <td><code>discover</code></td>
       <td>Discover members and print their execution order.</td>
     </tr>
@@ -676,6 +680,13 @@ positional. <code>template</code> also accepts <code>MEMBER@BRANCH</code> for a 
 does not require <code>--execute</code>. It warns about duplicate task definitions by<br>
 default. Use <code>--clean</code> to remove those duplicates from the root configuration,<br>
 or <code>--task-file PATH</code> to choose a different managed task file.</p>
+
+<p>When the family root keeps its canonical tooling in the org <code>.github</code> checkout<br>
+(<code>&lt;root&gt;/.github</code> is its own git repository), every command except<br>
+<code>sync-root</code>, <code>version</code>, and <code>help</code> first heals any drifted root copies<br>
+(<code>mise.toml</code>, <code>mise-family.tasks.toml</code>, <code>Gemfile</code>, <code>.kettle/family.yml</code>, root<br>
+<code>bin/</code> scripts) from the checkout, re-trusting mise if <code>mise.toml</code> changed.<br>
+Root copies therefore never drift from the canonical versions.</p>
 
 <p>Inspect discovery and release plans before executing them:</p>
 
@@ -1267,7 +1278,7 @@ appreciate it if you suggest to your company to become a kettle-dev sponsor.</st
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-11.666-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-11.750-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>

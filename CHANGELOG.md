@@ -20,12 +20,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Config: treat `.github/.kettle/family.yml` (the org `.github` repo checkout) as the canonical family config; a root `.kettle/family.yml` becomes a legacy/synced fallback, read only when the `.github` copy is absent, and legacy migration never writes a root copy that would shadow it (#121)
-
-- kettle-family sync-root: sync canonical family-root tooling (mise.toml, mise-family.tasks.toml, Gemfile, .kettle/family.yml, root bin scripts) from the org .github checkout to the family root, with --check drift audit (#123)
-
-- Pre-flight root sync: every kettle-family command (except sync-root/version/help) heals drifted family-root tooling from the org .github checkout before running, re-trusting mise when mise.toml was healed, so canonical .github copies never drift (#123)
-
 ### Changed
 
 ### Deprecated
@@ -35,6 +29,21 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.74] - 2026-12-09
+
+- TAG: [v1.3.74][1.3.74t]
+- COVERAGE: 93.63% -- 11002/11750 lines in 57 files
+- BRANCH COVERAGE: 78.26% -- 4654/5947 branches in 57 files
+- 40.43% documented
+
+### Added
+
+- Config: treat `.github/.kettle/family.yml` (the org `.github` repo checkout) as the canonical family config; a root `.kettle/family.yml` becomes a legacy/synced fallback, read only when the `.github` copy is absent, and legacy migration never writes a root copy that would shadow it (#121)
+
+- kettle-family sync-root: sync canonical family-root tooling (mise.toml, mise-family.tasks.toml, Gemfile, .kettle/family.yml, root bin scripts) from the org .github checkout to the family root, with --check drift audit (#123)
+
+- Pre-flight root sync: every kettle-family command (except sync-root/version/help) heals drifted family-root tooling from the org .github checkout before running, re-trusting mise when mise.toml was healed, so canonical .github copies never drift (#123)
 
 ## [1.3.73] - 2026-12-06
 
@@ -4014,7 +4023,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.73...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.74...HEAD
+[1.3.74]: https://github.com/kettle-dev/kettle-family/compare/v1.3.73...v1.3.74
+[1.3.74t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.74
 [1.3.73]: https://github.com/kettle-dev/kettle-family/compare/v1.3.72...v1.3.73
 [1.3.73t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.73
 [1.3.72]: https://github.com/kettle-dev/kettle-family/compare/v1.3.71...v1.3.72
