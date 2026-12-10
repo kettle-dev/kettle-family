@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Retry `gem uninstall` with `--ignore-dependencies` whenever `Gem::DependencyRemovalException` appears in stdout or stderr and candidates remain installed, even when RubyGems exits 0 (preventing misleading `"gem uninstall reported success but ... remains"` failures during `release_pre_clean`; [structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
+
 ### Security
 
 ## [1.3.75] - 2026-12-09

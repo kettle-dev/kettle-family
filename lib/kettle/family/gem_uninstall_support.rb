@@ -208,8 +208,9 @@ module Kettle
       # @return [CommandResult] the retried outcome, or the original when no
       #   retry applies
       def retry_uninstall_ignoring_dependencies(candidates:, host:, outcome:)
-        return outcome if outcome.success || outcome.skipped
-        return outcome unless outcome.stderr.to_s.include?("Gem::DependencyRemovalException")
+        return outcome if outcome.skipped
+        output = "#{outcome.stdout}\n#{outcome.stderr}"
+        return outcome unless output.include?("Gem::DependencyRemovalException")
 
         remaining = candidates.select { |name, version| installed_versions(name).include?(version) }
         return outcome if remaining.empty?

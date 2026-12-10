@@ -1513,6 +1513,47 @@ RSpec.describe Kettle::Family::Workflow do
     expect(calls.count { |call| call.include?("appraisal:reset") }).to eq(1)
   end
 
+  it "forwards explicit family.local_path_env into bupb_appraisal_root and bupb_appraisal_reset" do
+    stub_stable_bundler_version
+    fake_bin = File.join(@tmpdir, "bin")
+    FileUtils.mkdir_p(fake_bin)
+    write_fake_ruby_executable(fake_bin, "bundle", <<~RUBY)
+      File.open("bupb-local-env.txt", "a") do |file|
+        file.puts([ARGV.join(" "), ENV["BUNDLE_GEMFILE"], ENV["RUBYTHEMS_DEV"]].inspect)
+      end
+    RUBY
+
+    FileUtils.mkdir_p(File.join(@tmpdir, ".kettle"))
+    File.write(File.join(@tmpdir, ".kettle", "family.yml"), <<~YAML)
+      family:
+        name: rubythems
+        mode: sibling_repos
+        local_path_env: RUBYTHEMS_DEV
+      release:
+        graph_contract: registry_only
+      members:
+        roots:
+          - alpha
+    YAML
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    File.write(File.join(member.root, "Appraisal.root.gemfile"), "gemspec\n")
+
+    results = described_class.new(
+      command: "update-bundler",
+      config: config,
+      members: [member],
+      execute: true,
+      commit: false,
+      env_overrides: {"PATH" => prepend_path(fake_bin), "RUBYTHEMS_DEV" => @tmpdir}
+    ).results
+
+    expect(results).to all(be_ok)
+    calls = File.readlines(File.join(member.root, "bupb-local-env.txt"), chomp: true)
+    expect(calls).to include(include("Appraisal.root.gemfile", @tmpdir))
+    expect(calls).to include(include("appraisal:reset", @tmpdir))
+  end
+
   it "plans bundle exec commands with provided args" do
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
