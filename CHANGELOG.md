@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Retry `gem uninstall` with `--ignore-dependencies` whenever `Gem::DependencyRemovalException` appears in stdout or stderr and candidates remain installed, even when RubyGems exits 0 (preventing misleading `"gem uninstall reported success but ... remains"` failures during `release_pre_clean`; [structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
-
 ### Security
+
+## [1.3.76] - 2026-12-10
+
+- TAG: [v1.3.76][1.3.76t]
+- COVERAGE: 93.64% -- 11004/11752 lines in 57 files
+- BRANCH COVERAGE: 78.24% -- 4653/5947 branches in 57 files
+- 40.43% documented
+
+### Fixed
+
+- Retry `gem uninstall` with `--ignore-dependencies` whenever `Gem::DependencyRemovalException` appears in stdout or stderr and candidates remain installed, even when RubyGems exits 0 (preventing misleading `"gem uninstall reported success but ... remains"` failures during `release_pre_clean`; [structuredmerge-ruby#187](https://github.com/structuredmerge/structuredmerge-ruby/issues/187)).
 
 ## [1.3.75] - 2026-12-09
 
@@ -4044,7 +4053,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.75...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.76...HEAD
+[1.3.76]: https://github.com/kettle-dev/kettle-family/compare/v1.3.75...v1.3.76
+[1.3.76t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.76
 [1.3.75]: https://github.com/kettle-dev/kettle-family/compare/v1.3.74...v1.3.75
 [1.3.75t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.75
 [1.3.74]: https://github.com/kettle-dev/kettle-family/compare/v1.3.73...v1.3.74
