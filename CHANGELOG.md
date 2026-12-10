@@ -20,11 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Managed family mise tasks now include sync-root (bundle exec kettle-family sync-root), hoisting root-tooling sync into the generated mise-family.tasks.toml (#123)
-
 ### Changed
-
-- sync-root (and the root-tooling pre-flight) no longer sync .kettle/family.yml: the .github checkout copy is canonical and read natively since 1.3.74, so a root copy can only drift (#121, #123)
 
 ### Deprecated
 
@@ -32,9 +28,26 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- update-bundler --execute: lazy-require kettle/dev/bundler_pinning so the command works in family roots where nothing else loaded it (uninitialized constant Kettle::Dev::BundlerPinning) (#125)
-
 ### Security
+
+## [1.3.75] - 2026-12-09
+
+- TAG: [v1.3.75][1.3.75t]
+- COVERAGE: 93.63% -- 11002/11751 lines in 57 files
+- BRANCH COVERAGE: 78.24% -- 4653/5947 branches in 57 files
+- 40.43% documented
+
+### Added
+
+- Managed family mise tasks now include sync-root (bundle exec kettle-family sync-root), hoisting root-tooling sync into the generated mise-family.tasks.toml (#123)
+
+### Changed
+
+- sync-root (and the root-tooling pre-flight) no longer sync .kettle/family.yml: the .github checkout copy is canonical and read natively since 1.3.74, so a root copy can only drift (#121, #123)
+
+### Fixed
+
+- update-bundler --execute: lazy-require kettle/dev/bundler_pinning so the command works in family roots where nothing else loaded it (uninitialized constant Kettle::Dev::BundlerPinning) (#125)
 
 ## [1.3.74] - 2026-12-09
 
@@ -4029,7 +4042,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.74...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.75...HEAD
+[1.3.75]: https://github.com/kettle-dev/kettle-family/compare/v1.3.74...v1.3.75
+[1.3.75t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.75
 [1.3.74]: https://github.com/kettle-dev/kettle-family/compare/v1.3.73...v1.3.74
 [1.3.74t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.74
 [1.3.73]: https://github.com/kettle-dev/kettle-family/compare/v1.3.72...v1.3.73

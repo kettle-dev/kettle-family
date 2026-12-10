@@ -106,8 +106,7 @@
   <div class="discussion">
     <p>Syncs the canonical family-root tooling kept in the org <code>.github</code> repo<br />
 (checked out at <family-root>/.github) to the family root, for the tools
-that can only read the family root (mise, bundler, kettle-family before
-the .github config fallback).</family-root></p>
+that can only read the family root (mise, bundler).</family-root></p>
 
 <p>The sync is strictly one-way (.github -&gt; root). Files with native<br />
 nested-reference support — notably .kettle/sponsors.yml, read from the<br />
@@ -133,7 +132,9 @@ are intentionally NOT synced; a root copy of those can only drift.</p>
           <div class="docstring">
   <div class="discussion">
     <p>Files stored under the same relative path in the .github checkout and<br />
-at the family root.</p>
+at the family root. .kettle/family.yml is deliberately absent: the<br />
+.github copy is canonical and read natively (Config::GITHUB_CONFIG_PATH),<br />
+so a root copy can only drift.</p>
 
 
   </div>
@@ -146,8 +147,7 @@ at the family root.</p>
         <dd><pre class="code"><span class='lbracket'>[</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mise.toml</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mise-family.tasks.toml</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
-  <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Gemfile</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
-  <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>.kettle/family.yml</span><span class='tstring_end'>&quot;</span></span>
+  <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Gemfile</span><span class='tstring_end'>&quot;</span></span>
 <span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
       
         <dt id="BIN_DIR-constant" class="">BIN_DIR =
@@ -186,7 +186,7 @@ checkout natively.</p>
 
 </div>
         </dt>
-        <dd><pre class="code"><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Config.html#ORG_SPONSORS_PATH-constant" title="Kettle::Family::Config::ORG_SPONSORS_PATH (constant)">ORG_SPONSORS_PATH</a></span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
+        <dd><pre class="code"><span class='lbracket'>[</span><span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Config.html#ORG_SPONSORS_PATH-constant" title="Kettle::Family::Config::ORG_SPONSORS_PATH (constant)">ORG_SPONSORS_PATH</a></span></span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="Config.html#GITHUB_CONFIG_PATH-constant" title="Kettle::Family::Config::GITHUB_CONFIG_PATH (constant)">GITHUB_CONFIG_PATH</a></span></span><span class='rbracket'>]</span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
       
     </dl>
   
