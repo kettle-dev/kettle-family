@@ -229,6 +229,43 @@ RSpec.describe Kettle::Family::BlockerCleanup do
       end
     end
 
+    it "still retries with --ignore-dependencies when Gem::DependencyRemovalException exits 0" do
+      Dir.mktmpdir do |home|
+        Dir.mktmpdir do |repo|
+          alpha = member("alpha", repo)
+          write_installed(home, "ur_brain", "0.1.0")
+          with_gem_homes([home])
+          with_blockers("alpha" => [["ur_brain", "0.1.0"]])
+
+          calls = []
+          runner = instance_double(Kettle::Family::CommandRunner)
+          allow(runner).to receive(:call) do |member:, phase:, command:|
+            calls << command
+            if command.include?("--ignore-dependencies")
+              FileUtils.rm_f(File.join(home, "specifications", "ur_brain-0.1.0.gemspec"))
+              Kettle::Family::CommandResult.new(member.name, phase, command, member.root, 0, true, "removed", "", 0.0, false, nil)
+            else
+              Kettle::Family::CommandResult.new(
+                member.name, phase, command, member.root, 0, true, "",
+                "ERROR:  While executing gem ... (Gem::DependencyRemovalException)\nUninstallation aborted due to dependent gem(s)",
+                0.0, false, nil
+              )
+            end
+          end
+
+          results = described_class.new(members: [alpha], execute: true, runner: runner).results
+
+          expect(calls).to eq([
+            %w[gem uninstall ur_brain:0.1.0 --executables],
+            %w[gem uninstall ur_brain:0.1.0 --executables --ignore-dependencies]
+          ])
+          expect(results.last.success).to be(true)
+          expect(results.last.stderr).to include("retried with --ignore-dependencies")
+          expect(File.exist?(File.join(home, "specifications", "ur_brain-0.1.0.gemspec"))).to be(false)
+        end
+      end
+    end
+
     it "does not retry failures that are not dependency refusals" do
       Dir.mktmpdir do |home|
         Dir.mktmpdir do |repo|
