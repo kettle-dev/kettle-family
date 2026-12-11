@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Detect incompatible local sibling versions before templating, using the environment and local-gem exclusions passed to each member.
-
 ### Security
+
+## [1.3.78] - 2026-12-11
+
+- TAG: [v1.3.78][1.3.78t]
+- COVERAGE: 93.64% -- 11036/11785 lines in 57 files
+- BRANCH COVERAGE: 78.29% -- 4670/5965 branches in 57 files
+- 40.43% documented
+
+### Fixed
+
+- Detect incompatible local sibling versions before templating, using the environment and local-gem exclusions passed to each member.
 
 ## [1.3.77] - 2026-12-10
 
@@ -4066,7 +4075,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.77...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.78...HEAD
+[1.3.78]: https://github.com/kettle-dev/kettle-family/compare/v1.3.77...v1.3.78
+[1.3.78t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.78
 [1.3.77]: https://github.com/kettle-dev/kettle-family/compare/v1.3.76...v1.3.77
 [1.3.77t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.77
 [1.3.76]: https://github.com/kettle-dev/kettle-family/compare/v1.3.75...v1.3.76

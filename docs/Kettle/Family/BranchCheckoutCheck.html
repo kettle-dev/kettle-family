@@ -187,7 +187,7 @@ checkout is not the thing release mutates from.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#call-class_method" title="call (class method)">.<strong>call</strong>(config:, members:, overrides: {})  &#x21d2; Object </a>
+      <a href="#call-class_method" title="call (class method)">.<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; Object </a>
     
 
     
@@ -266,7 +266,7 @@ checkout is not the thing release mutates from.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, overrides: {})  &#x21d2; BranchCheckoutCheck </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; BranchCheckoutCheck </a>
     
 
     
@@ -298,7 +298,7 @@ checkout is not the thing release mutates from.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(config:, members:, overrides: {})  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::BranchCheckoutCheck (class)">BranchCheckoutCheck</a></span></tt> 
+    #<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::BranchCheckoutCheck (class)">BranchCheckoutCheck</a></span></tt> 
   
 
   
@@ -324,15 +324,19 @@ checkout is not the thing release mutates from.</p>
 46
 47
 48
-49</pre>
+49
+50
+51</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 45</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
   <span class='ivar'>@members</span> <span class='op'>=</span> <span class='id identifier rubyid_members'>members</span>
   <span class='ivar'>@overrides</span> <span class='op'>=</span> <span class='id identifier rubyid_overrides'>overrides</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+  <span class='ivar'>@env</span> <span class='op'>=</span> <span class='id identifier rubyid_env'>env</span>
+  <span class='ivar'>@local_gem_exclusions</span> <span class='op'>=</span> <span class='id identifier rubyid_local_gem_exclusions'>local_gem_exclusions</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -349,7 +353,7 @@ checkout is not the thing release mutates from.</p>
       <div class="method_details first">
   <h3 class="signature first" id="call-class_method">
   
-    .<strong>call</strong>(config:, members:, overrides: {})  &#x21d2; <tt>Object</tt> 
+    .<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -368,8 +372,8 @@ checkout is not the thing release mutates from.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 41</span>
 
-<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='id identifier rubyid_overrides'>overrides</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='id identifier rubyid_overrides'>overrides</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='id identifier rubyid_local_gem_exclusions'>local_gem_exclusions</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -450,8 +454,6 @@ checkout is not the thing release mutates from.</p>
       <pre class="lines">
 
 
-51
-52
 53
 54
 55
@@ -466,10 +468,12 @@ checkout is not the thing release mutates from.</p>
 64
 65
 66
-67</pre>
+67
+68
+69</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 51</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 53</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='id identifier rubyid_found'>found</span> <span class='op'>=</span> <span class='id identifier rubyid_diagnostics'>diagnostics</span>
