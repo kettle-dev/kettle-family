@@ -2184,7 +2184,17 @@ module Kettle
       def branch_checkout_preflight_results
         return [] unless execute && BranchCheckoutCheck.gated?(command)
 
-        result = BranchCheckoutCheck.call(config: config, members: members, overrides: branch_overrides)
+        effective_env = ENV.to_h.merge(workflow_env)
+        effective_env = execution_profile(template_execution_profile, effective_env) if command == "template"
+        exclusions = if command == "template"
+          members.to_h do |member|
+            member_env = effective_env.merge(template_prepare_env(member: member))
+            [member.name, member_env.fetch("KETTLE_JEM_LOCAL_GEM_EXCLUSIONS", "").to_s.split(",").map(&:strip)]
+          end
+        else
+          {}
+        end
+        result = BranchCheckoutCheck.call(config: config, members: members, overrides: branch_overrides, env: effective_env, local_gem_exclusions: exclusions)
         result.ok? ? [] : [result]
       end
 
@@ -2221,7 +2231,7 @@ module Kettle
       def check_results(workflow_members)
         results = []
         results.concat(BranchLaneAudit.new(config: config, members: workflow_members).results) unless config.branch_lanes.empty?
-        branch_result = BranchCheckoutCheck.call(config: config, members: workflow_members, overrides: branch_overrides)
+        branch_result = BranchCheckoutCheck.call(config: config, members: workflow_members, overrides: branch_overrides, env: ENV.to_h.merge(workflow_env))
         results << branch_result unless branch_result.ok?
         bundler_result = BundlerVersionCheck.call(config: config, members: workflow_members)
         results << bundler_result unless bundler_result.ok?

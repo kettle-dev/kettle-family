@@ -38,14 +38,16 @@ module Kettle
         GATED_COMMANDS.include?(command.to_s)
       end
 
-      def self.call(config:, members:, overrides: {})
-        new(config: config, members: members, overrides: overrides).call
+      def self.call(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)
+        new(config: config, members: members, overrides: overrides, env: env, local_gem_exclusions: local_gem_exclusions).call
       end
 
-      def initialize(config:, members:, overrides: {})
+      def initialize(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)
         @config = config
         @members = members
         @overrides = overrides || {}
+        @env = env
+        @local_gem_exclusions = local_gem_exclusions
       end
 
       def call
@@ -68,7 +70,7 @@ module Kettle
 
       private
 
-      attr_reader :config, :members, :overrides
+      attr_reader :config, :members, :overrides, :env, :local_gem_exclusions
 
       def diagnostics
         members.flat_map { |member| member_diagnostics(member) }.compact
@@ -155,6 +157,8 @@ module Kettle
 
         siblings = all_members_by_name
         spec.runtime_dependencies.filter_map do |dependency|
+          next if Array(local_gem_exclusions[member.name]).include?(dependency.name)
+
           sibling = siblings[dependency.name]
           next unless sibling
 
@@ -186,8 +190,8 @@ module Kettle
 
       def local_wiring_active?
         family_env = config.family_local_path_env_name
-        truthy_env?(ENV.fetch("K_JEM_TEMPLATING", nil)) ||
-          (family_env && truthy_env?(ENV.fetch(family_env, nil)))
+        truthy_env?(env.fetch("K_JEM_TEMPLATING", nil)) ||
+          (family_env && truthy_env?(env.fetch(family_env, nil)))
       end
 
       def truthy_env?(value)
