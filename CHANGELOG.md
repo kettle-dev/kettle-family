@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Validate GitHub Actions SHA pins exclusively during release preflight (failing before Wave 1 publishes any gem when any member has outdated workflow pins) and pass `KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS=true` to member releases so the release train is never interrupted mid-flight by GHA pin checks.
-
 ### Security
+
+## [1.3.77] - 2026-12-10
+
+- TAG: [v1.3.77][1.3.77t]
+- COVERAGE: 93.64% -- 11026/11775 lines in 57 files
+- BRANCH COVERAGE: 78.25% -- 4663/5959 branches in 57 files
+- 40.43% documented
+
+### Fixed
+
+- Validate GitHub Actions SHA pins exclusively during release preflight (failing before Wave 1 publishes any gem when any member has outdated workflow pins) and pass `KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS=true` to member releases so the release train is never interrupted mid-flight by GHA pin checks.
 
 ## [1.3.76] - 2026-12-10
 
@@ -4055,7 +4064,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.76...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.77...HEAD
+[1.3.77]: https://github.com/kettle-dev/kettle-family/compare/v1.3.76...v1.3.77
+[1.3.77t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.77
 [1.3.76]: https://github.com/kettle-dev/kettle-family/compare/v1.3.75...v1.3.76
 [1.3.76t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.76
 [1.3.75]: https://github.com/kettle-dev/kettle-family/compare/v1.3.74...v1.3.75
