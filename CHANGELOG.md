@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Detect incompatible local sibling versions before templating, using the environment passed to member commands.
+
 ### Security
 
 ## [1.3.77] - 2026-12-10

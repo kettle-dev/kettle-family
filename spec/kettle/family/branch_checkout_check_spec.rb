@@ -183,6 +183,16 @@ RSpec.describe Kettle::Family::BranchCheckoutCheck do
       expect(result).to be_ok
     end
 
+    it "checks sibling versions using the supplied child environment" do
+      write_config("members:\n  roots:\n    - alpha\n    - beta\n")
+      alpha = member("alpha", root: make_repo("alpha"), runtime_dependencies: [["beta", "~> 2.0"]])
+      member("beta", root: make_repo("beta"), version: "1.4.12", runtime_dependencies: [])
+
+      result = described_class.call(config: config, members: [alpha], env: {"K_JEM_TEMPLATING" => "true"})
+
+      expect(result.diagnostics).to include(hash_including("kind" => "sibling_version_mismatch", "sibling" => "beta"))
+    end
+
     it "treats the family local-path env as local wiring" do
       stub_env("BRANCH_SPEC_DEV" => @tmpdir)
       write_config("members:\n  roots:\n    - alpha\n    - beta\n")
