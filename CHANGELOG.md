@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Validate GitHub Actions SHA pins exclusively during release preflight (failing before Wave 1 publishes any gem when any member has outdated workflow pins) and pass `KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS=true` to member releases so the release train is never interrupted mid-flight by GHA pin checks.
+
 ### Security
 
 ## [1.3.76] - 2026-12-10

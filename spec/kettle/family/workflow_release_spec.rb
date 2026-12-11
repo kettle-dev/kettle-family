@@ -2730,7 +2730,7 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results).to all(be_ok)
   end
 
-  it "reviews action pins once and passes the reviewed cache to delegated releases" do
+  it "validates action pins once in preflight and skips GHA pin checks in delegated releases" do
     fake_bin = File.join(@tmpdir, "fake-bin")
     FileUtils.mkdir_p(fake_bin)
     fake_executable = File.join(fake_bin, "kettle-gha-pins")
@@ -2742,6 +2742,8 @@ RSpec.describe Kettle::Family::Workflow do
         puts JSON.generate("schema_version" => 1, "repositories" => ["actions/checkout"])
       elsif ARGV.include?("--review")
         puts JSON.generate("mode" => "review", "repositories" => [{"repository" => "actions/checkout"}])
+      elsif ARGV.include?("--check")
+        exit(ARGV.include?("--upgrade") && ARGV.include?("major") && ARGV.include?("--offline") ? 0 : 2)
       else
         exit 0
       end
@@ -2764,14 +2766,110 @@ RSpec.describe Kettle::Family::Workflow do
 
     results = workflow.send(:release_preflight_gha_sha_pins_results)
 
-    expect(results.map(&:phase)).to eq(%w[gha_sha_pins_list gha_sha_pins_review])
+    expect(results.map(&:phase)).to eq(%w[gha_sha_pins_list gha_sha_pins_review gha_sha_pins_check])
     expect(results).to all(be_ok)
     expect(results.first.command.first).to eq(RbConfig.ruby)
     expect(results.first.command).not_to include("bundle", "exec")
+    expect(results.last.command).to include("--check", "--upgrade", "major", "--offline")
     expect(results.map(&:log_path)).to all(start_with(File.join(@tmpdir, "tmp", "kettle-family")))
     expect(results.map(&:log_path)).to all(satisfy { |path| File.file?(path) })
     expect(workflow.send(:release_preflight_results)).to be_empty
     expect(workflow.send(:release_env_for_member, member)).to include(
+      "KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS" => "true",
+      "KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE" => "true"
+    )
+  end
+
+  it "blocks release preflight before wave 1 when a later member has outdated GHA SHA pins" do
+    fake_bin = File.join(@tmpdir, "fake-bin")
+    FileUtils.mkdir_p(fake_bin)
+    fake_executable = File.join(fake_bin, "kettle-gha-pins")
+    File.write(fake_executable, <<~RUBY)
+      #!/usr/bin/env ruby
+      require "json"
+
+      member = File.basename(Dir.pwd)
+      if ARGV.include?("--list")
+        repos = (member == "beta") ? ["actions/checkout"] : []
+        puts JSON.generate("schema_version" => 1, "repositories" => repos, "pins" => [])
+      elsif ARGV.include?("--review")
+        puts JSON.generate("mode" => "review", "repositories" => [{"repository" => "actions/checkout"}])
+      elsif ARGV.include?("--check")
+        puts "Outdated pins (1):"
+        puts "Recommended fix: kettle-gha-pins --commit --push --upgrade major"
+        exit 1
+      end
+    RUBY
+    FileUtils.chmod("u+x", fake_executable)
+    write_release_config(publish_command: "bundle exec kettle-release")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    alpha = ready_member("alpha")
+    beta = ready_member("beta")
+    workflow = described_class.new(
+      command: "release",
+      config: config,
+      members: [alpha, beta],
+      execute: true,
+      publish: true,
+      commit: false,
+      gem_signing_password: "secret",
+      env_overrides: {"PATH" => prepend_path(fake_bin)}
+    )
+    allow(workflow).to receive(:installed_gem_executable).with("kettle-gha-pins", "kettle-gha-pins").and_return(fake_executable)
+
+    results = workflow.send(:release_preflight_results)
+
+    expect(results.map { |entry| [entry.member_name, entry.phase, entry.ok?] }).to eq([
+      ["alpha", "gha_sha_pins_list", true],
+      ["beta", "gha_sha_pins_list", true],
+      ["alpha", "gha_sha_pins_review", true],
+      ["beta", "gha_sha_pins_check", false]
+    ])
+    expect(results.last.stdout).to include("Recommended fix: kettle-gha-pins --commit --push --upgrade major")
+  end
+
+  it "still checks GHA SHA pins offline during preflight when KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE is true" do
+    fake_bin = File.join(@tmpdir, "fake-bin")
+    FileUtils.mkdir_p(fake_bin)
+    fake_executable = File.join(fake_bin, "kettle-gha-pins")
+    File.write(fake_executable, <<~RUBY)
+      #!/usr/bin/env ruby
+      require "json"
+
+      if ARGV.include?("--list")
+        puts JSON.generate("schema_version" => 1, "repositories" => ["actions/checkout"])
+      elsif ARGV.include?("--review")
+        warn "unexpected live review"
+        exit 9
+      elsif ARGV.include?("--check")
+        exit(ARGV.include?("--offline") ? 0 : 2)
+      end
+    RUBY
+    FileUtils.chmod("u+x", fake_executable)
+    write_release_config(publish_command: "bundle exec kettle-release")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = ready_member("alpha")
+    workflow = described_class.new(
+      command: "release",
+      config: config,
+      members: [member],
+      execute: true,
+      publish: true,
+      commit: false,
+      gem_signing_password: "secret",
+      env_overrides: {
+        "PATH" => prepend_path(fake_bin),
+        "KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE" => "true"
+      }
+    )
+    allow(workflow).to receive(:installed_gem_executable).with("kettle-gha-pins", "kettle-gha-pins").and_return(fake_executable)
+
+    results = workflow.send(:release_preflight_gha_sha_pins_results)
+
+    expect(results.map(&:phase)).to eq(%w[gha_sha_pins_list gha_sha_pins_check])
+    expect(results).to all(be_ok)
+    expect(workflow.send(:release_env_for_member, member)).to include(
+      "KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS" => "true",
       "KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE" => "true"
     )
   end
