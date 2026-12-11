@@ -1254,38 +1254,15 @@ module Kettle
       def review_gha_sha_pins(workflow_members, runner:, memo:, env: command_env)
         return true if workflow_members.empty?
 
-        repositories = []
         command_text = standalone_gha_sha_pins_command(command_for("gha-sha-pins"))
-        workflow_members.each do |member|
-          result = runner.call(
-            member: member,
-            phase: "gha_sha_pins_list",
-            command: gha_sha_pins_command(mode: :list, command_text: command_text),
-            env: env,
-            log_path: gha_sha_pins_log_path(member, phase: "list")
-          )
-          memo << result
-          return false unless result.ok?
-
-          payload = JSON.parse(result.stdout.to_s)
-          repositories.concat(Array(payload["repositories"]))
-        rescue JSON::ParserError => error
-          memo << CommandResult.new(
-            member_name: member.name,
-            phase: "gha_sha_pins_list",
-            command: gha_sha_pins_command(mode: :list, command_text: command_text),
-            workdir: member.root,
-            status: 1,
-            success: false,
-            stdout: result&.stdout.to_s,
-            stderr: "invalid kettle-gha-pins list JSON: #{error.message}",
-            elapsed_seconds: 0.0,
-            skipped: false,
-            reason: "invalid list output",
-            log_path: result&.log_path
-          )
-          return false
-        end
+        repositories = list_gha_sha_pins_members(
+          workflow_members,
+          runner: runner,
+          memo: memo,
+          env: env,
+          command_text: command_text
+        )
+        return false unless repositories
 
         review_dir = File.join(config.root, "tmp", "kettle-family")
         FileUtils.mkdir_p(review_dir)
@@ -1305,6 +1282,41 @@ module Kettle
         review_result.ok?
       ensure
         File.delete(review_path) if review_path && File.file?(review_path)
+      end
+
+      def list_gha_sha_pins_members(workflow_members, runner:, memo:, env:, command_text:)
+        repositories = []
+        workflow_members.each do |member|
+          result = runner.call(
+            member: member,
+            phase: "gha_sha_pins_list",
+            command: gha_sha_pins_command(mode: :list, command_text: command_text),
+            env: env,
+            log_path: gha_sha_pins_log_path(member, phase: "list")
+          )
+          memo << result
+          return nil unless result.ok?
+
+          payload = JSON.parse(result.stdout.to_s)
+          repositories.concat(Array(payload["repositories"]))
+        rescue JSON::ParserError => error
+          memo << CommandResult.new(
+            member_name: member.name,
+            phase: "gha_sha_pins_list",
+            command: gha_sha_pins_command(mode: :list, command_text: command_text),
+            workdir: member.root,
+            status: 1,
+            success: false,
+            stdout: result&.stdout.to_s,
+            stderr: "invalid kettle-gha-pins list JSON: #{error.message}",
+            elapsed_seconds: 0.0,
+            skipped: false,
+            reason: "invalid list output",
+            log_path: result&.log_path
+          )
+          return nil
+        end
+        repositories
       end
 
       def gha_sha_pins_log_path(member, phase:)
@@ -2651,7 +2663,7 @@ module Kettle
         signing_phase = {label: "gem signing password", method: :release_preflight_signing_password_results}
         secrets_phase = release_secrets_authorization_required? ? {label: "secrets provider authorization", method: :release_preflight_secrets_authorization_results} : nil
         remote_phase = release_remote_check_required? ? {label: "git remote hygiene", method: :release_preflight_remote_results} : nil
-        gha_sha_pins_phase = release_gha_sha_pins_review_required? ? {label: "GitHub Actions SHA pins", method: :release_preflight_gha_sha_pins_results} : nil
+        gha_sha_pins_phase = release_gha_sha_pins_preflight_required? ? {label: "GitHub Actions SHA pins", method: :release_preflight_gha_sha_pins_results} : nil
 
         [rebase_phase, maintenance_phase, bump_phase, drift_phase, secrets_phase, remote_phase, gha_sha_pins_phase, dirty_phase, signing_phase].compact
       end
@@ -2722,8 +2734,44 @@ module Kettle
 
       def release_preflight_gha_sha_pins_results
         results = []
-        review_gha_sha_pins(members, runner: command_runner, memo: results, env: command_env)
+        command_text = standalone_gha_sha_pins_command(command_for("gha-sha-pins"))
+        reviewed = if release_gha_sha_pins_review_required?
+          review_gha_sha_pins(members, runner: command_runner, memo: results, env: command_env)
+        else
+          !list_gha_sha_pins_members(
+            members,
+            runner: command_runner,
+            memo: results,
+            env: command_env,
+            command_text: command_text
+          ).nil?
+        end
+        return results unless reviewed
+
+        members_with_gha_sha_pins(results).each do |member|
+          results << command_runner.call(
+            member: member,
+            phase: "gha_sha_pins_check",
+            command: gha_sha_pins_command(mode: :check, command_text: command_text),
+            env: command_env,
+            log_path: gha_sha_pins_log_path(member, phase: "check")
+          )
+        end
         results
+      end
+
+      def members_with_gha_sha_pins(results)
+        member_names = results.each_with_object([]) do |result, names|
+          next unless result.phase == "gha_sha_pins_list" && result.ok?
+
+          payload = JSON.parse(result.stdout.to_s)
+          next if Array(payload["repositories"]).empty? && Array(payload["pins"]).empty?
+
+          names << result.member_name
+        rescue JSON::ParserError
+          next
+        end
+        members.select { |member| member_names.include?(member.name) }
       end
 
       # Bootstrap-managed gems (config release.drift_check.gems, default:
@@ -2828,8 +2876,12 @@ module Kettle
         end.max
       end
 
+      def release_gha_sha_pins_preflight_required?
+        execute && kettle_release_command?(raw_release_command)
+      end
+
       def release_gha_sha_pins_review_required?
-        execute && kettle_release_command?(raw_release_command) && !release_gha_sha_pins_offline_requested?
+        release_gha_sha_pins_preflight_required? && !release_gha_sha_pins_offline_requested?
       end
 
       def release_gha_sha_pins_offline_requested?
@@ -5403,10 +5455,13 @@ module Kettle
         # resumed release validates that immutable lockfile. A new release
         # retains the staged local-graph policy until kettle-release reaches
         # its own release-lockfile boundary.
-        # Family release performs one live pin review before member releases.
-        # Child kettle-release must consume that reviewed cache instead of
-        # repeating the GitHub API lookup for every member.
-        if release_gha_sha_pins_review_required? || release_gha_sha_pins_offline_requested?
+        # Family release validates GitHub Actions SHA pins once in preflight
+        # before Wave 1 publishes. Child kettle-release must not re-check pins
+        # mid-train (even if a new action version releases while the train is
+        # running). Keep KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE=true alongside
+        # the skip switch for backward compatibility with older kettle-dev.
+        if release_gha_sha_pins_preflight_required? || release_gha_sha_pins_offline_requested?
+          env["KETTLE_PRE_RELEASE_SKIP_GHA_SHA_PINS"] = "true"
           env["KETTLE_PRE_RELEASE_GHA_SHA_PINS_OFFLINE"] = "true"
         end
         # Run the member's kettle-release from the local kettle-dev checkout
@@ -5981,6 +6036,9 @@ module Kettle
         end
         if mode == :review
           return append_command_args(command_text, ["--review", "--input", input.to_s, "--ttl", gha_sha_pins_ttl_days.to_s, "--json"])
+        end
+        if mode == :check
+          return append_command_args(command_text, ["--check", "--upgrade", "major", "--offline"])
         end
         args << (gha_sha_pins_check ? "--check" : "--write") unless command_includes_any?(command_text, %w[--check --write])
         args.concat(["--upgrade", gha_sha_pins_upgrade]) unless command_includes_arg?(command_text, "--upgrade")
