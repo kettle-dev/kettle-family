@@ -2186,7 +2186,15 @@ module Kettle
 
         effective_env = ENV.to_h.merge(workflow_env)
         effective_env = execution_profile(template_execution_profile, effective_env) if command == "template"
-        result = BranchCheckoutCheck.call(config: config, members: members, overrides: branch_overrides, env: effective_env)
+        exclusions = if command == "template"
+          members.to_h do |member|
+            member_env = effective_env.merge(template_prepare_env(member: member))
+            [member.name, member_env.fetch("KETTLE_JEM_LOCAL_GEM_EXCLUSIONS", "").to_s.split(",").map(&:strip)]
+          end
+        else
+          {}
+        end
+        result = BranchCheckoutCheck.call(config: config, members: members, overrides: branch_overrides, env: effective_env, local_gem_exclusions: exclusions)
         result.ok? ? [] : [result]
       end
 

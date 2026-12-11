@@ -886,6 +886,20 @@ RSpec.describe Kettle::Family::Workflow do
       expect(Kettle::Family::BranchCheckoutCheck).to have_received(:call).with(hash_including(env: hash_including("K_JEM_TEMPLATING" => "true")))
     end
 
+    it "passes each member's template exclusions to the branch check" do
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      alpha = member_at("alpha")
+      beta = member_at("beta")
+      allow(Kettle::Family::BranchCheckoutCheck).to receive(:call).and_return(branch_check_result(ok: true))
+      workflow = described_class.new(command: "template", config: config, members: [alpha, beta], execute: true, env_overrides: {"KETTLE_JEM_LOCAL_GEM_EXCLUSIONS" => "shared"})
+      allow(workflow).to receive(:compute_local_gem_exclusions).with(alpha).and_return(["excluded"])
+      allow(workflow).to receive(:compute_local_gem_exclusions).with(beta).and_return([])
+
+      workflow.send(:branch_checkout_preflight_results)
+
+      expect(Kettle::Family::BranchCheckoutCheck).to have_received(:call).with(hash_including(local_gem_exclusions: {"alpha" => ["excluded"], "beta" => ["shared"]}))
+    end
+
     it "does not run the check for plan (non-execute) runs of gated commands" do
       config = Kettle::Family::Config.load(root: @tmpdir)
       member = member_at("alpha")

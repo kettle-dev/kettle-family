@@ -28,7 +28,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Detect incompatible local sibling versions before templating, using the environment passed to member commands.
+- Detect incompatible local sibling versions before templating, using the environment and local-gem exclusions passed to each member.
 
 ### Security
 
