@@ -28,6 +28,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `reconcile-releases` reconciles every release target branch row, not just the
+  last row per member, and passes `--target <branch>` for maintenance-branch
+  backfills ([#131](https://github.com/kettle-dev/kettle-family/issues/131)).
+
 ### Security
 
 ## [1.3.78] - 2026-12-11
