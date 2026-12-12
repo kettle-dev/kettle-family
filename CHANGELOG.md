@@ -35,6 +35,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- The merged-branch preflight no longer blocks a merged feature branch that
+  has uncommitted changes. It carries them to the default branch the same way
+  `up` carries them across a pull (stash, switch, `git stash apply --index`,
+  drop), keeping and naming the stash if they cannot be restored. Failure
+  reasons now distinguish unmerged branches from a failed return home.
+
 - `bup` now leaves the appraisal root bundle installed (`bundle check`, then
   `bundle install` only when needed), so a following `bupb` no longer fails
   with "This Bundle hasn't been installed yet" on the untracked

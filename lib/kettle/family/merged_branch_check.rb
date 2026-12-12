@@ -18,9 +18,11 @@ module Kettle
     #   * on an expected branch (default, configured release/stack lane, or
     #     --branch override) or a detached HEAD: nothing to do (other gates
     #     own detached HEADs).
-    #   * merged feature branch, no tracked changes: switch to the default
-    #     branch and delete the local feature branch.
-    #   * merged but with tracked changes: left alone; the member is blocked.
+    #   * merged feature branch: switch to the default branch and delete the
+    #     local feature branch. Uncommitted changes are carried across the
+    #     switch the same way `up`/`pull` carry them across a pull
+    #     (Workflow#git_sync_member_results): stash, switch, `git stash apply
+    #     --index`, drop. If the apply fails, the stash is retained and named.
     #   * unmerged with a live upstream: left alone (work in progress).
     #   * unmerged with its upstream gone, or never pushed: never deleted;
     #     the member is blocked with a remedy.
@@ -31,7 +33,7 @@ module Kettle
     # head that contains HEAD (squash-merge; needs `gh`, fails closed).
     #
     # Blocked members are excluded from the command by the caller; the rest
-    # continue. A blocked member is never modified.
+    # continue. A blocked member's branch is never deleted.
     class MergedBranchCheck
       PHASE = "merged_branch_check"
 
@@ -41,11 +43,11 @@ module Kettle
         GATED_COMMANDS.include?(command.to_s)
       end
 
-      def self.call(config:, members:, overrides: {})
-        new(config: config, members: members, overrides: overrides).call
+      def self.call(config:, members:, overrides: {}, **options)
+        new(config: config, members: members, overrides: overrides, **options).call
       end
 
-      def initialize(config:, members:, overrides: {})
+      def initialize(config:, members:, overrides: {}, **options)
         @config = config
         @members = members
         @overrides = overrides || {}
@@ -82,11 +84,7 @@ module Kettle
         git(root, "fetch", "--quiet", "--prune", "origin")
         merged_by = merged_via(root, current, default)
 
-        if merged_by
-          return blocked(current, "#{current} is merged (#{merged_by}) but has uncommitted tracked changes; commit or stash them, then `git -C #{root} switch #{default}`") if dirty?(root)
-
-          return return_home(root, current, default, merged_by)
-        end
+        return return_home(root, current, default, merged_by) if merged_by
 
         upstream = configured_upstream(root, current)
         if upstream.nil?
@@ -100,17 +98,58 @@ module Kettle
       end
 
       def return_home(root, current, default, merged_by)
+        stash = nil
+        unless clean?(root)
+          stash = stash_changes(root, current)
+          return failed_home(current, "#{current} is merged (#{merged_by}) but its uncommitted changes could not be stashed; commit or stash them, then `git -C #{root} switch #{default}`") unless stash
+        end
+
         switched = git(root, "switch", default) || git(root, "switch", "--track", "-c", default, "origin/#{default}")
-        return blocked(current, "#{current} is merged (#{merged_by}) but switching to #{default} failed; switch manually") unless switched
+        unless switched
+          restored = stash.nil? || restore_stash(root, stash)
+          retained = restored ? "" : "; your changes are in stash #{stash}"
+          return failed_home(current, "#{current} is merged (#{merged_by}) but switching to #{default} failed; switch manually#{retained}")
+        end
 
         deleted = git(root, "branch", "-D", current)
         message = "#{current} was merged (#{merged_by}); switched to #{default}"
         message += deleted ? " and deleted #{current}" : " (could not delete #{current})"
-        {ok: true, branch: default, message: message}
+        if stash && !restore_stash(root, stash)
+          return failed_home(default, "#{message}, but restoring uncommitted changes failed; they are kept in stash #{stash} (inspect with `git -C #{root} stash show -p #{stash}`, recover with `git -C #{root} stash apply --index #{stash}`)")
+        end
+
+        message += "; carried uncommitted changes" if stash
+        {ok: true, branch: default, message: message, reason: nil}
       end
 
       def blocked(current, message)
-        {ok: false, branch: current, message: message}
+        {ok: false, branch: current, message: message, reason: "member is on an unmerged feature branch"}
+      end
+
+      def failed_home(branch, message)
+        {ok: false, branch: branch, message: message, reason: "could not return a merged feature branch to the default branch"}
+      end
+
+      # Mirrors Workflow#git_sync_member_results: the stash must be new, or
+      # nothing was saved. Returns the stash oid, or nil.
+      def stash_changes(root, current)
+        previous = git(root, "rev-parse", "-q", "--verify", "refs/stash")
+        return nil unless git(root, "stash", "push", "--include-untracked", "--message", "kettle-family-merged-branch-#{current}")
+
+        oid = git(root, "rev-parse", "--verify", "refs/stash")
+        (oid.nil? || oid == previous) ? nil : oid
+      end
+
+      # Mirrors Workflow#git_sync_restore_stash: apply by oid, then drop that
+      # exact entry. A failed apply keeps the stash.
+      def restore_stash(root, oid)
+        return false unless git(root, "stash", "apply", "--index", oid)
+
+        listing = git(root, "stash", "list", "--format=%gd:%H")
+        entry = listing&.lines&.find { |line| line.strip.end_with?(":#{oid}") }
+        return false unless entry
+
+        !git(root, "stash", "drop", entry.split(":", 2).first).nil?
       end
 
       def merged_via(root, current, default)
@@ -175,9 +214,8 @@ module Kettle
         nil
       end
 
-      def dirty?(root)
-        out = git(root, "status", "--porcelain", "--untracked-files=no")
-        out.nil? || !out.empty?
+      def clean?(root)
+        git(root, "status", "--porcelain=v1", "--untracked-files=all") == ""
       end
 
       # Stripped stdout on success, nil on failure.
@@ -188,7 +226,7 @@ module Kettle
         nil
       end
 
-      def result(member, ok:, branch:, message:)
+      def result(member, ok:, branch:, message:, reason:)
         CommandResult.new(
           member_name: member.name,
           phase: PHASE,
@@ -200,7 +238,7 @@ module Kettle
           stderr: ok ? "" : message,
           elapsed_seconds: 0.0,
           skipped: false,
-          reason: ok ? nil : "member is on an unmerged or blocked feature branch",
+          reason: reason,
           branch: branch
         )
       end

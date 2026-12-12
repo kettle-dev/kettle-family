@@ -83,20 +83,43 @@ RSpec.describe Kettle::Family::MergedBranchCheck do
 
     expect(results.first).not_to be_ok
     expect(results.first.stderr).to include("upstream origin/feat/squashed is gone")
+    expect(results.first.reason).to eq("member is on an unmerged feature branch")
     expect(branch_exists?(root, "feat/squashed")).to be(true)
   end
 
-  it "blocks a merged branch with uncommitted tracked changes and leaves it alone" do
+  it "carries uncommitted changes home from a merged branch, as up does across a pull" do
     root = clone_repo("alpha")
     publish_feature(root, "feat/done")
     merge_upstream(root, "feat/done", squash: false)
     File.write(File.join(root, "README.md"), "edited\n")
+    File.write(File.join(root, "scratch.txt"), "untracked\n")
+
+    results = check(member("alpha", root: root))
+
+    expect(results.first).to be_ok
+    expect(results.first.reason).to be_nil
+    expect(results.first.stdout).to include("switched to main", "deleted feat/done", "carried uncommitted changes")
+    expect(current_branch(root)).to eq("main")
+    expect(File.read(File.join(root, "README.md"))).to eq("edited\n")
+    expect(File.read(File.join(root, "scratch.txt"))).to eq("untracked\n")
+    expect(capture(root, "stash", "list")).to be_empty
+  end
+
+  it "keeps and names the stash when carried changes conflict with the default branch" do
+    root = clone_repo("alpha")
+    publish_feature(root, "feat/done")
+    merge_upstream(root, "feat/done", squash: false)
+    advance_upstream_readme(root, "upstream\n")
+    git(root, "fetch", "--quiet", "origin", "main:main")
+    File.write(File.join(root, "README.md"), "local\n")
 
     results = check(member("alpha", root: root))
 
     expect(results.first).not_to be_ok
-    expect(results.first.stderr).to include("uncommitted tracked changes")
-    expect(current_branch(root)).to eq("feat/done")
+    expect(results.first.reason).to eq("could not return a merged feature branch to the default branch")
+    stash = capture(root, "stash", "list", "--format=%H")
+    expect(stash).not_to be_empty
+    expect(results.first.stderr).to include("kept in stash #{stash}", "stash apply --index #{stash}")
   end
 
   it "leaves an unmerged branch with a live upstream alone" do
@@ -190,6 +213,15 @@ RSpec.describe Kettle::Family::MergedBranchCheck do
     end
     git(scratch, "push", "--quiet", "origin", "main")
     git(scratch, "push", "--quiet", "origin", "--delete", branch)
+  end
+
+  def advance_upstream_readme(root, content)
+    scratch = File.join(@tmpdir, "scratch-#{rand(1_000_000)}")
+    sh("git", "clone", "--quiet", git_url(root), scratch)
+    configure(scratch)
+    File.write(File.join(scratch, "README.md"), content)
+    git(scratch, "commit", "--quiet", "-am", "upstream readme")
+    git(scratch, "push", "--quiet", "origin", "main")
   end
 
   def git_url(root)
