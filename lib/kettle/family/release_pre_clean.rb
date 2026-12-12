@@ -28,11 +28,12 @@ module Kettle
     # lockfiles. Published versions are never touched, so a member sitting at
     # its released version is left alone.
     #
-    # Self-removal is expected and safe: the family tool itself is a candidate
-    # like any other when its installed version is unreleased. The uninstall
-    # runs in a subprocess and the running process has already loaded its code;
-    # the executable falls back to the latest released install for subsequent
-    # invocations.
+    # Gem versions the running process has activated (Gem.loaded_specs) are
+    # never removed, even when unreleased. Removing them is not safe: code is
+    # autoloaded lazily and data files (e.g. kettle-family's templates) are
+    # read at runtime, so deleting the running kettle-family or kettle-dev
+    # mid-run crashes the command with a LoadError (issue #137). They are
+    # reported as retained, with the uninstall command to run afterwards.
     #
     # The removal is the shared GemUninstallSupport batch: one invocation, the
     # documented --ignore-dependencies retry, cache removal, and post-uninstall
@@ -54,11 +55,14 @@ module Kettle
 
       # @return [Array<CommandResult>] empty when there is nothing to remove
       def results
-        candidates = unreleased_installed_candidates
-        return [] if candidates.empty?
+        running, candidates = unreleased_installed_candidates.partition { |name, version| loaded_by_running_process?(name, version) }
+        return [] if candidates.empty? && running.empty?
 
         host = members.first || synthetic_host
-        [verified_uninstall_outcome(candidates: candidates, host: host, command: batched_uninstall_command(candidates))]
+        results = []
+        results << verified_uninstall_outcome(candidates: candidates, host: host, command: batched_uninstall_command(candidates)) unless candidates.empty?
+        results << retained_running_gems_result(running, host) unless running.empty?
+        results
       end
 
       private
@@ -137,6 +141,28 @@ module Kettle
         else
           Kettle::Dev::RubyGemsVersions.published_version_numbers(name, version: version)&.then { |versions| Set.new(versions) }
         end
+      end
+
+      def loaded_by_running_process?(name, version)
+        Gem.loaded_specs[name]&.version == version
+      end
+
+      def retained_running_gems_result(running, host)
+        retained = describe_gem_versions(running)
+        CommandResult.new(
+          member_name: nil,
+          phase: PHASE,
+          command: ["internal", PHASE],
+          workdir: host.root,
+          status: 0,
+          success: true,
+          stdout: "Kept #{retained}: this kettle-family process is running from it. " \
+            "Remove it after this run with `#{batched_uninstall_command(running).join(" ")}`.",
+          stderr: "",
+          elapsed_seconds: 0.0,
+          skipped: false,
+          reason: "warning: unreleased #{retained} kept because the running process loaded it"
+        )
       end
 
       def synthetic_host
