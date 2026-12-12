@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "fileutils"
+require "shellwords"
 require "stringio"
 require "tmpdir"
 require "timeout"
@@ -27,8 +28,20 @@ RSpec.describe Kettle::Family::CommandRunner do
 
     expect(result).to be_ok
     expect(result.skipped).to be(true)
-    expect(result.command).to eq(["sh", "-lc", "echo alpha"])
+    expect(result.command).to eq(["sh", "-c", "echo alpha"])
     expect(result.reason).to include("--execute")
+  end
+
+  it "runs String commands in a non-login shell so the caller's PATH survives (issue #136)" do
+    member = member_at("alpha")
+    marker = File.join(@tmpdir, "first-path-entry")
+    command = "printf %s \"${PATH%%:*}\" > #{Shellwords.escape(marker)}"
+
+    result = described_class.new(execute: true).call(member: member, phase: "test", command: command, env: {"PATH" => "/kettle-family-first:#{ENV.fetch("PATH")}"})
+
+    expect(File.read(marker)).to eq("/kettle-family-first")
+    expect(result).to be_ok
+    expect(result.command.first(2)).to eq(%w[sh -c])
   end
 
   it "writes command output to a transcript log when requested" do

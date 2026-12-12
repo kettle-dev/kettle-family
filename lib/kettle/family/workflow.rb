@@ -30,7 +30,7 @@ module Kettle
         "gha-sha-pins" => "bundle exec kettle-gha-pins",
         "sync" => [
           "sh",
-          "-lc",
+          "-c",
           <<~SH
             set -e
             current_branch=$(git branch --show-current)
@@ -366,7 +366,7 @@ module Kettle
             results << runner.call(
               member: family_member,
               phase: "commit_family_mise_tasks",
-              command: ["sh", "-lc", "files=$(git ls-files --modified --others --exclude-standard -- mise.toml mise-family.tasks.toml); " \
+              command: ["sh", "-c", "files=$(git ls-files --modified --others --exclude-standard -- mise.toml mise-family.tasks.toml); " \
                 "if [ -n \"$files\" ]; then git add -- mise.toml mise-family.tasks.toml && " \
                 "git commit --only -m '🔧 Refresh managed family mise tasks' -- mise.toml mise-family.tasks.toml; fi"]
             )
@@ -392,7 +392,7 @@ module Kettle
               stash_result = runner.call(
                 member: member,
                 phase: "template_autostash",
-                command: ["sh", "-lc", template_autostash_command(member, stashable_paths)]
+                command: ["sh", "-c", template_autostash_command(member, stashable_paths)]
               )
               results << stash_result
               break unless stash_result.ok?
@@ -473,7 +473,7 @@ module Kettle
             member: member,
             phase: "template_autostash_generated_lockfile_recovery",
             command: [
-              "sh", "-lc",
+              "sh", "-c",
               "set -eu; cd \"$(git rev-parse --show-toplevel)\"; " \
                 "paths=$(git diff --name-only --diff-filter=U); " \
                 "for path in $paths; do " \
@@ -533,7 +533,7 @@ module Kettle
 
         [
           "sh",
-          "-lc",
+          "-c",
           "set -eu; cd \"$(git rev-parse --show-toplevel)\"; " \
             "#{reset_commands.join("; ")}; git stash pop #{Shellwords.escape(stash.fetch(:ref))}"
         ]
@@ -559,7 +559,7 @@ module Kettle
             member: member,
             phase: "template_autostash_rollback",
             command: [
-              "sh", "-lc",
+              "sh", "-c",
               "paths=$(git diff --name-only; git diff --cached --name-only); " \
                 "paths=$(printf '%s\\n' \"$paths\" | sed '/^\\.structuredmerge\\/kettle-jem\\.yml$/d; /^\\.kettle-jem\\.yml$/d' | sort -u); " \
                 "if [ -n \"$paths\" ]; then git restore --source=HEAD --staged --worktree -- $paths; fi; " \
@@ -1438,7 +1438,7 @@ module Kettle
             chdir: config.root,
             command: [
               "sh",
-              "-lc",
+              "-c",
               "if [ -n \"$(git status --porcelain -- #{pathspec})\" ]; then " \
                 "git add -A -- #{pathspec} && git commit -m #{Shellwords.escape(template_commit_message(root))} -- #{pathspec}; " \
                 "fi"
@@ -1986,7 +1986,7 @@ module Kettle
           phase: "commit_bup_bootstrap",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "git add -- #{pathspecs} && " \
               "if git diff --cached --quiet -- #{pathspecs}; then exit 0; fi; " \
               "git commit --only -m '🔒️ Update nomono bootstrap' -- #{pathspecs}"
@@ -2662,7 +2662,7 @@ module Kettle
             "else rm -f -- #{escaped_path}; fi"
         end
 
-        ["sh", "-lc", "set -eu; #{reset_commands.join("; ")}"]
+        ["sh", "-c", "set -eu; #{reset_commands.join("; ")}"]
       end
 
       def release_preflight_results
@@ -3753,7 +3753,7 @@ module Kettle
         runner.call(
           member: monorepo_release_control_member,
           phase: "release_shared_tag",
-          command: ["sh", "-lc", "git rev-parse -q --verify refs/tags/#{escaped_tag} >/dev/null || git tag -a #{escaped_tag} -m #{escaped_tag}"],
+          command: ["sh", "-c", "git rev-parse -q --verify refs/tags/#{escaped_tag} >/dev/null || git tag -a #{escaped_tag} -m #{escaped_tag}"],
           env: release_env
         )
       end
@@ -4811,7 +4811,7 @@ module Kettle
             phase: "commit_dependency_floor",
             command: [
               "sh",
-              "-lc",
+              "-c",
               "files=$(git ls-files --modified --others --exclude-standard -- '*.gemspec' Gemfile.lock); " \
                 "if [ -n \"$files\" ]; then git add -- $files && git commit -m '⬆️ Reconcile family dependencies'; fi"
             ]
@@ -5066,7 +5066,7 @@ module Kettle
           phase: "commit_family_changelog",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "git add -- #{quoted_paths} && git commit --only -m #{quoted_message} -- #{quoted_paths}"
           ]
         )
@@ -7327,7 +7327,7 @@ module Kettle
 
         return append_command_arg_to_argv(command_text.map(&:to_s), arg) if command_text.is_a?(Array)
 
-        # CommandRunner executes String commands through `sh -lc`. Ruby has no
+        # CommandRunner executes String commands through `sh -c`. Ruby has no
         # shell AST, so only parse the leading command segment and retain a
         # configured compound-command operator and its remaining segments.
         command, separator, remainder = command_text.to_s.partition(/\s(?:&&|\|\||;)\s/)
@@ -7352,7 +7352,7 @@ module Kettle
       def remove_command_arg(command_text, arg)
         return command_text.map(&:to_s).reject { |token| token == arg } if command_text.is_a?(Array)
 
-        # CommandRunner executes String commands through `sh -lc`; Shellwords
+        # CommandRunner executes String commands through `sh -c`; Shellwords
         # cannot round-trip shell operators such as `&&` without turning them
         # into literal arguments. Remove this known standalone option in place.
         command_text.to_s.gsub(/(?<!\S)#{Regexp.escape(arg)}(?=\s|\z)/, "").gsub(/[ \t]{2,}/, " ").strip
@@ -7526,7 +7526,7 @@ module Kettle
             chdir: allowed_paths.empty? ? member.root : config.root,
             command: [
               "sh",
-              "-lc",
+              "-c",
               "#{enter_root}if [ -n \"$(git status --porcelain -- #{pathspec})\" ]; then " \
                 "git add -A -- #{pathspec} && git commit -m #{Shellwords.escape(template_commit_message(member))} -- #{pathspec}; " \
                 "fi"
@@ -8050,7 +8050,7 @@ module Kettle
             phase: "commit_normalized_lockfiles",
             command: [
               "sh",
-              "-lc",
+              "-c",
               "files=$(git ls-files --modified --others --exclude-standard -- #{pathspec}); " \
                 "if [ -n \"$files\" ]; then printf '%s\\n' \"$files\" | xargs git add -- && git commit -m " \
                 "#{Shellwords.escape(normalized_lockfiles_commit_message(reason))}; fi"
@@ -8091,7 +8091,7 @@ module Kettle
           phase: "commit_gha_sha_pins",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "if ! git diff --quiet -- .github/workflows; then git add -- .github/workflows && git commit -m '🔒️ Pin GitHub Actions SHAs'; fi"
           ]
         )
@@ -8106,7 +8106,7 @@ module Kettle
           phase: "commit_bundle_update",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "files=$(git ls-files --modified --others --exclude-standard -- Gemfile.lock '*.lock' '**/*.lock'); " \
               "if [ -n \"$files\" ]; then printf '%s\\n' \"$files\" | xargs git add -- && git commit -m '🔒️ Update bundle'; fi"
           ]
@@ -8160,7 +8160,7 @@ module Kettle
           phase: "commit_family_root_bundle_update",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "files=$(git ls-files --modified --others --exclude-standard -- Gemfile.lock); " \
               "if [ -n \"$files\" ]; then git add -- Gemfile.lock && git commit --only -m '🔒️ Update family root bundle' -- Gemfile.lock; fi"
           ]
@@ -8224,7 +8224,7 @@ module Kettle
           phase: "commit_bex",
           command: [
             "sh",
-            "-lc",
+            "-c",
             "files=$(git ls-files --modified --others --exclude-standard); " \
               "if [ -n \"$files\" ]; then printf '%s\\n' \"$files\" | xargs git add -- && git commit -m '🔧 Run bundle exec command'; fi"
           ]

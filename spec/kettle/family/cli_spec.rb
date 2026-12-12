@@ -847,7 +847,7 @@ RSpec.describe Kettle::Family::CLI do
       "BUNDLE_SUPPRESS_INSTALL_USING_MESSAGES=true",
       "KETTLE_FAMILY_WAVE_JOBS=1",
       "sh",
-      "-lc",
+      "-c",
       "kettle-jem install --quiet --events"
     ]
     if Gem.win_platform?
@@ -859,7 +859,7 @@ RSpec.describe Kettle::Family::CLI do
         "#{File.basename(@tmpdir).gsub(/[^A-Za-z0-9]+/, "_").upcase}_DEV=#{@tmpdir}",
         "STRUCTUREDMERGE_DEV=/workspace/structuredmerge/ruby/gems", "--"
       )
-      expect(command.last(3)).to eq(["sh", "-lc", "kettle-jem install --quiet --events"])
+      expect(command.last(3)).to eq(["sh", "-c", "kettle-jem install --quiet --events"])
     else
       expect(command.length).to eq(expected_command.length)
       expect(command[0...3]).to eq(expected_command[0...3])
@@ -911,7 +911,7 @@ RSpec.describe Kettle::Family::CLI do
     result = JSON.parse(out.string).fetch("results").find { |entry| entry.fetch("phase") == "template" }
     command = result.fetch("command")
     expect(command).to include("KETTLE_JEM_VERBOSE=true")
-    expect(command.last(3)).to eq(["sh", "-lc", "kettle-jem install --verbose --events"])
+    expect(command.last(3)).to eq(["sh", "-c", "kettle-jem install --verbose --events"])
     expect(command).not_to include("KETTLE_JEM_QUIET=true")
     expect(command).not_to include("BUNDLE_QUIET=true")
   end
@@ -1709,7 +1709,7 @@ RSpec.describe Kettle::Family::CLI do
     result = JSON.parse(out.string).fetch("results").first
     expect(result.fetch("member")).to eq("alpha")
     expect(result.fetch("phase")).to eq("sync")
-    expect(result.fetch("command")).to start_with("sh", "-lc")
+    expect(result.fetch("command")).to start_with("sh", "-c")
     expect(result.fetch("command").last).to include('git fetch origin "$default_branch"')
     expect(result.fetch("command").last).to include('git rebase "origin/$default_branch"')
     expect(result.fetch("command").last).to include('git rebase "$default_branch"')
@@ -1816,7 +1816,7 @@ RSpec.describe Kettle::Family::CLI do
     expect(status).to eq(0)
     report = JSON.parse(out.string)
     release = report.fetch("results").find { |result| result.fetch("phase") == "release_publish" }
-    expect(release.fetch("command")).to eq(["sh", "-lc", "bundle exec kettle-release --version=1.0.0 start_step=10 skip_steps=10 --ci-workflows=current,style.yml --local-ci --skip-bundle-audit --skip-remotes=cb --required-remotes=origin --yes --events"])
+    expect(release.fetch("command")).to eq(["sh", "-c", "bundle exec kettle-release --version=1.0.0 start_step=10 skip_steps=10 --ci-workflows=current,style.yml --local-ci --skip-bundle-audit --skip-remotes=cb --required-remotes=origin --yes --events"])
   end
 
   it "passes named fast recovery options through the CLI" do
