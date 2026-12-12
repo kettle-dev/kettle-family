@@ -28,19 +28,14 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- Release preflight checks that the gem signing key
-  (`~/.ssh/gem-private_key.pem`) exists when a selected gemspec signs with it,
-  instead of failing at `rake build` after release prep
-  ([#149](https://github.com/kettle-dev/kettle-family/issues/149)).
-
 ### Security
 
-## [1.3.79] - 2026-12-11
+## [1.3.79] - 2026-12-12
 
 - TAG: [v1.3.79][1.3.79t]
-- COVERAGE: 93.68% -- 11206/11962 lines in 58 files
-- BRANCH COVERAGE: 78.30% -- 4755/6073 branches in 58 files
-- 40.60% documented
+- COVERAGE: 93.69% -- 11218/11973 lines in 58 files
+- BRANCH COVERAGE: 78.33% -- 4760/6077 branches in 58 files
+- 40.55% documented
 
 ### Added
 
@@ -101,6 +96,11 @@ Please file a bug if you notice a violation of semantic versioning.
 - `reconcile-releases` reconciles every release target branch row, not just the
   last row per member, and passes `--target <branch>` for maintenance-branch
   backfills ([#131](https://github.com/kettle-dev/kettle-family/issues/131)).
+
+- Release preflight checks that the gem signing key
+  (`~/.ssh/gem-private_key.pem`) exists when a selected gemspec signs with it,
+  instead of failing at `rake build` after release prep
+  ([#149](https://github.com/kettle-dev/kettle-family/issues/149)).
 
 ## [1.3.78] - 2026-12-11
 
