@@ -1019,7 +1019,7 @@ module Kettle
         memo << runner.call(
           member: root_member,
           phase: "family_root_#{command}",
-          command: workflow_command,
+          command: family_root_workflow_command,
           env: command_env
         )
         return unless memo.last.ok?
@@ -1031,6 +1031,25 @@ module Kettle
         )
 
         commit_family_root_bundle_update(member: root_member, runner: runner, memo: memo)
+      end
+
+      # A pinned `bundle update --bundler=X` is conservative: it cannot move a
+      # family gem the root lockfile pins to a version release_pre_clean just
+      # uninstalled (unpublished), so release-mode bupb also unlocks the
+      # family gems the root locks. Same extra_gems shape as nomono bootstrap.
+      def family_root_workflow_command
+        return workflow_command unless %w[bupb update-bundler].include?(command)
+        return workflow_command unless release_mode_bundle_update? && !config.command_for("bupb")
+
+        pinned_bundler_update_command(extra_gems: family_gems_locked_in(config.root))
+      end
+
+      def family_gems_locked_in(root)
+        lockfile = File.join(root, "Gemfile.lock")
+        return [] unless File.file?(lockfile)
+
+        locked = Kettle::Dev::LockfileReset.registry_gem_specs_from_source(File.read(lockfile)).map { |spec| spec[:name].to_s }
+        family_members.map(&:name) & locked
       end
 
       def family_root_bundle_update_required?

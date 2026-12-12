@@ -1287,6 +1287,44 @@ RSpec.describe Kettle::Family::Workflow do
     expect_stable_bundler_update(results.first.command)
   end
 
+  it "unlocks family gems the root locks for release-mode bupb, so stale unpublished pins re-resolve" do
+    stub_stable_bundler_version
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump({"family" => {"mode" => "sibling_repos", "local_path_env" => "KETTLE_DEV_DEV"}}))
+    write_gemfile(@tmpdir)
+    File.write(File.join(@tmpdir, "Gemfile.lock"), <<~LOCK)
+      GEM
+        remote: https://gem.coop/
+        specs:
+          alpha (1.0.1)
+          rake (13.3.0)
+
+      PLATFORMS
+        ruby
+
+      DEPENDENCIES
+        alpha
+    LOCK
+    stub_env("KETTLE_DEV_DEV" => "false")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    workflow = described_class.new(command: "bupb", config: config, members: [member])
+
+    expect(workflow.send(:family_root_workflow_command)).to eq(["bundle", "_4.0.22_", "update", "alpha", "--bundler=4.0.22"])
+  end
+
+  it "keeps the plain pinned bupb for the family root outside release mode" do
+    stub_stable_bundler_version
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump({"family" => {"mode" => "sibling_repos", "local_path_env" => "KETTLE_DEV_DEV"}}))
+    write_gemfile(@tmpdir)
+    File.write(File.join(@tmpdir, "Gemfile.lock"), "GEM\n  remote: https://gem.coop/\n  specs:\n    alpha (1.0.1)\n\n")
+    stub_env("KETTLE_DEV_DEV" => "true")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    workflow = described_class.new(command: "bupb", config: config, members: [member], env_overrides: {"KETTLE_DEV_DEV" => "true"})
+
+    expect_stable_bundler_update(workflow.send(:family_root_workflow_command))
+  end
+
   it "uses the newest installed stable Bundler version even when an older version is active" do
     write_config(command: [RbConfig.ruby, "-e", "exit"])
     write_gemfile(@tmpdir)

@@ -35,6 +35,12 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Release-mode `bupb` on the family root also unlocks the family gems the root
+  lockfile locks. A local-path run (any root `bundle exec`) re-pins them to
+  unpublished local versions, which the conservative `--bundler=` update could
+  not move after `release_pre_clean` uninstalled them
+  ([#144](https://github.com/kettle-dev/kettle-family/issues/144)).
+
 - `bup` repairs the appraisal root bundle with `bundle update` instead of
   `bundle install`. A stale, untracked `Appraisal.root.gemfile.lock` could pin
   an unpublished gem that `release_pre_clean` had just uninstalled
