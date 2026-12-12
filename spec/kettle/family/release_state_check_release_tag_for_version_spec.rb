@@ -5,7 +5,7 @@ require "tmpdir"
 
 # Independent-series members tag as "<gem>-v<version>" so they never consume
 # a tag (v8.0.3) a lockstep cohort release needs (#152).
-RSpec.describe Kettle::Family::ReleaseStateCheck, "tag namespace" do
+RSpec.describe Kettle::Family::ReleaseStateCheck, "#release_tag_for_version" do
   around do |example|
     Dir.mktmpdir("kettle-family-tag-namespace-spec") do |dir|
       @root = dir
@@ -16,15 +16,12 @@ RSpec.describe Kettle::Family::ReleaseStateCheck, "tag namespace" do
   let(:version_file) { File.join(@root, "lib", "jem", "version.rb") }
   let(:member) { instance_double(Kettle::Family::Member, name: "jem", root: @root, version_file: version_file) }
   let(:config) do
-    instance_double(
-      Kettle::Family::Config,
-      release_tag_prefix_for: "jem-v"
-    )
+    instance_double(Kettle::Family::Config, independent_version_series_member?: true, release_tag_prefix_for: "jem-v")
   end
-  let(:cohort_config) { instance_double(Kettle::Family::Config, release_tag_prefix_for: "v") }
+  let(:cohort_config) { instance_double(Kettle::Family::Config, independent_version_series_member?: false) }
 
   def git(*args)
-    system("git", "-C", @root, "-c", "commit.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", *args, out: File::NULL, err: File::NULL) || raise("git #{args.join(" ")} failed")
+    system("git", "-C", @root, "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", "-c", "user.name=t", "-c", "user.email=t@example.com", *args, out: File::NULL, err: File::NULL) || raise("git #{args.join(" ")} failed")
   end
 
   def release(version, tag)

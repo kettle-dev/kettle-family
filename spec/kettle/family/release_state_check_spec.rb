@@ -70,7 +70,7 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
 
     expect(results.map(&:branch)).to eq([nil, "1-4-stable"])
     expect(check).to have_received(:branch_filtered_state).with(member, anything, "1-4-stable")
-    expect(check).to have_received(:enrich_git_state).with(member.root, anything, branch: "1-4-stable")
+    expect(check).to have_received(:enrich_git_state).with(member.root, anything, branch: "1-4-stable", member: member)
     expect(check).to have_received(:enrich_github_release).with(member.root, anything, branch: "1-4-stable", member: member)
   end
 
@@ -348,7 +348,7 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
     events = []
     allow(Open3).to receive(:capture3).and_return([JSON.generate(state), "", status(0, true)])
     check = described_class.new(members: [member])
-    allow(check).to receive(:enrich_git_state) { |_root, value, branch:| value }
+    allow(check).to receive(:enrich_git_state) { |_root, value, branch:, **| value }
     allow(check).to receive(:enrich_github_release) { |_root, value, **| value }
     allow(check).to receive(:enrich_transfer_changelog_lag) { |_root, value| value }
 
@@ -648,7 +648,7 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
 
   it "looks up the expected tag for a shared-root monorepo member" do
     member = member("alpha")
-    config = instance_double(Kettle::Family::Config, shared_changelog?: true)
+    config = instance_double(Kettle::Family::Config, shared_changelog?: true, independent_version_series_member?: false)
     check = described_class.new(members: [], config: config)
     allow(check).to receive(:github_repo_slug).with(@tmpdir).and_return("structuredmerge/structuredmerge-ruby")
     allow(Open3).to receive(:capture3).with(
@@ -675,7 +675,7 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
   it "keeps an independent monorepo member on its own release when the cohort publishes later" do
     member = member("independent")
     File.write(File.join(member.root, "CHANGELOG.md"), "# Independent changelog\n")
-    config = instance_double(Kettle::Family::Config, shared_changelog?: true)
+    config = instance_double(Kettle::Family::Config, shared_changelog?: true, independent_version_series_member?: false)
     check = described_class.new(members: [member], config: config)
     allow(check).to receive(:github_repo_slug).and_return("example/monorepo")
     allow(Open3).to receive(:capture3).with(

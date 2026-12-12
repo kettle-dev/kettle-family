@@ -342,7 +342,9 @@ module Kettle
       # The tag namespace for a member ("v", or "<gem>-v" for an independent
       # series member).
       def tag_prefix_for(member)
-        (member && config&.release_tag_prefix_for(member)) || "v"
+        return "v" unless member && independent_version_series_member?(member)
+
+        config.release_tag_prefix_for(member)
       end
 
       # A shared-namespace tag counts for an independent member only when the
