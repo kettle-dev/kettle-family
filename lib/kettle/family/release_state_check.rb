@@ -4,6 +4,7 @@ require "json"
 require "etc"
 require "fileutils"
 require "open3"
+require "pathname"
 require "rbconfig"
 require "rubygems"
 require "securerandom"
@@ -149,7 +150,7 @@ module Kettle
         state = state_with_computed_booleans(state) if success
         emit_event(event_handler, member: member, branch: branch, action: "computed_booleans", status: "ok") if success
         emit_event(event_handler, member: member, branch: branch, action: "git_state", status: "running") if success
-        state = enrich_git_state(member.root, state, branch: state_branch) if success
+        state = enrich_git_state(member.root, state, branch: state_branch, member: member) if success
         emit_event(event_handler, member: member, branch: branch, action: "git_state", status: "ok") if success
         emit_event(event_handler, member: member, branch: branch, action: "github_release", status: "running") if success
         state = enrich_github_release(member.root, state, branch: state_branch, member: member) if success
@@ -214,7 +215,7 @@ module Kettle
         state = branch_filtered_state(member, state, branch) if success && branch
         emit_event(event_handler, member: member, branch: branch, action: "computed_booleans", status: "ok") if success
         emit_event(event_handler, member: member, branch: branch, action: "git_state", status: "running") if success
-        state = enrich_git_state(member.root, state, branch: branch) if success
+        state = enrich_git_state(member.root, state, branch: branch, member: member) if success
         emit_event(event_handler, member: member, branch: branch, action: "git_state", status: "ok") if success
         emit_event(event_handler, member: member, branch: branch, action: "github_release", status: "running") if success
         state = enrich_github_release(member.root, state, branch: branch, member: member) if success
@@ -264,9 +265,14 @@ module Kettle
       end
 
       def release_state_env(member = nil)
-        return member_changelog_env(member) if member && member_local_changelog?(member)
+        env = if member && member_local_changelog?(member)
+          member_changelog_env(member)
+        else
+          config ? config.changelog_env : {}
+        end
+        return env unless member && independent_version_series_member?(member)
 
-        config ? config.changelog_env : {}
+        env.merge("K_CHANGELOG_TAG_PREFIX" => tag_prefix_for(member))
       end
 
       def shared_changelog_env(member)
@@ -294,7 +300,7 @@ module Kettle
 
         state.merge(
           "latest_released" => latest_released,
-          "ahead" => commits_ahead_of_release(member.root, latest_released)
+          "ahead" => commits_ahead_of_release(member.root, latest_released, member: member)
         )
       rescue ArgumentError
         state
@@ -302,26 +308,57 @@ module Kettle
 
       def branch_latest_released(member, line_version)
         target_major = gem_version(line_version).segments.first
-        versions = release_tag_versions(member.root).select do |version|
+        versions = release_tag_versions(member.root, member: member).select do |version|
           version.segments.first == target_major
         end
         versions.max&.to_s
       end
 
-      def release_tag_versions(root)
-        stdout, stderr, status = Open3.capture3("git", "tag", "--list", "v*", chdir: root)
-        raise Error, "could not list release tags for #{root}: #{stderr}" unless status.success?
-
-        stdout.lines.each_with_object([]) do |line, memo|
-          tag = line.strip
-          next unless tag.start_with?("v")
-
-          begin
-            memo << gem_version(tag.delete_prefix("v"))
-          rescue ArgumentError
-            nil
+      def release_tag_versions(root, member: nil)
+        prefix = tag_prefix_for(member)
+        tags = list_tags(root, "#{prefix}*").map { |tag| [tag, tag.delete_prefix(prefix)] }
+        if prefix != "v"
+          # Legacy member tags (v8.0.3) are history only where the member's
+          # own version file agrees; otherwise they belong to the cohort.
+          tags += list_tags(root, "v*").filter_map do |tag|
+            [tag, tag.delete_prefix("v")] if legacy_member_tag?(root, tag, member)
           end
         end
+
+        tags.each_with_object([]) do |(_tag, text), memo|
+          memo << gem_version(text)
+        rescue ArgumentError
+          nil
+        end
+      end
+
+      def list_tags(root, pattern)
+        stdout, stderr, status = Open3.capture3("git", "tag", "--list", pattern, chdir: root)
+        raise Error, "could not list release tags for #{root}: #{stderr}" unless status.success?
+
+        stdout.lines.map(&:strip).reject(&:empty?)
+      end
+
+      # The tag namespace for a member ("v", or "<gem>-v" for an independent
+      # series member).
+      def tag_prefix_for(member)
+        return "v" unless member && independent_version_series_member?(member)
+
+        config.release_tag_prefix_for(member)
+      end
+
+      # A shared-namespace tag counts for an independent member only when the
+      # member's version file at the tag's commit names that version, so a
+      # cohort tag is never mistaken for the member's release.
+      def legacy_member_tag?(root, tag, member)
+        version_file = member&.version_file
+        return false if version_file.to_s.empty?
+
+        relative = Pathname.new(version_file).relative_path_from(Pathname.new(root)).to_s
+        content = git_output(root, "show", "#{tag}:./#{relative}")
+        !content.nil? && content.include?(tag.delete_prefix("v"))
+      rescue ArgumentError
+        false
       end
 
       def gem_version(value)
@@ -330,8 +367,8 @@ module Kettle
         Gem::Version.new(value)
       end
 
-      def commits_ahead_of_release(root, version)
-        tag = release_tag_for_version(root, version)
+      def commits_ahead_of_release(root, version, member: nil)
+        tag = release_tag_for_version(root, version, member: member)
         return nil unless tag && git_ref_exists?(root, "HEAD")
 
         stdout, _stderr, status = Open3.capture3("git", "rev-list", "--count", "#{tag}..HEAD", chdir: root)
@@ -351,10 +388,16 @@ module Kettle
         git_output(root, "log", "--format=%s", "#{tag}..#{ref}").to_s.lines.count { |line| line.match?(RELEASE_BOOKKEEPING_SUBJECT) }
       end
 
-      def release_tag_for_version(root, version)
+      def release_tag_for_version(root, version, member: nil)
         return nil if version.to_s.empty?
 
-        ["v#{version}", version.to_s].find { |tag| git_ref_exists?(root, "refs/tags/#{tag}^{commit}") }
+        prefix = tag_prefix_for(member)
+        candidates = ["#{prefix}#{version}"]
+        candidates.push("v#{version}") if prefix != "v"
+        candidates << version.to_s if prefix == "v"
+        candidates.find do |tag|
+          git_ref_exists?(root, "refs/tags/#{tag}^{commit}") && (tag.start_with?(prefix) || legacy_member_tag?(root, tag, member))
+        end
       end
 
       def git_ref_exists?(root, ref)
@@ -362,7 +405,7 @@ module Kettle
         status.success?
       end
 
-      def enrich_git_state(root, state, branch: nil)
+      def enrich_git_state(root, state, branch: nil, member: nil)
         return state unless git_work_tree?(root)
 
         enriched = state.dup
@@ -376,7 +419,7 @@ module Kettle
         local_ref = branch || default_branch(root)
         if local_ref
           enriched["default_branch"] = local_ref
-          if (counts = release_counts_for_ref(root, version, local_ref))
+          if (counts = release_counts_for_ref(root, version, local_ref, member: member))
             enriched["behind"] = counts.fetch(:behind)
             enriched["ahead"] = counts.fetch(:ahead)
           end
@@ -385,7 +428,7 @@ module Kettle
         remote_ref = branch ? "origin/#{branch}" : remote_default_branch(root, local_ref)
         if remote_ref && git_ref_exists?(root, "refs/remotes/#{remote_ref}")
           enriched["remote_default_branch"] = remote_ref
-          if (counts = release_counts_for_ref(root, version, remote_ref))
+          if (counts = release_counts_for_ref(root, version, remote_ref, member: member))
             enriched["remote_behind"] = counts.fetch(:behind)
             enriched["remote_ahead"] = counts.fetch(:ahead)
           end
@@ -574,8 +617,8 @@ module Kettle
         "origin/#{local_default}" if local_default && git_ref_exists?(root, "refs/remotes/origin/#{local_default}")
       end
 
-      def release_counts_for_ref(root, version, ref)
-        tag = release_tag_for_version(root, version)
+      def release_counts_for_ref(root, version, ref, member: nil)
+        tag = release_tag_for_version(root, version, member: member)
         return nil unless tag && git_ref_exists?(root, ref)
 
         stdout = git_output(root, "rev-list", "--left-right", "--count", "#{tag}...#{ref}")
@@ -628,7 +671,7 @@ module Kettle
         # A shared repository can publish an independent member after (or
         # before) the cohort. Repository-wide "latest" cannot identify either.
         if branch || shared_changelog?
-          return state.merge(github_release_for_version(root, state["latest_released"]))
+          return state.merge(github_release_for_version(root, state["latest_released"], member: member))
         end
         tag = github_latest_release(root)
         return state unless tag
@@ -640,15 +683,24 @@ module Kettle
         shared_changelog? && member && !member_local_changelog?(member)
       end
 
-      def github_release_for_version(root, version)
+      def github_release_for_version(root, version, member: nil)
         return {} if version.to_s.empty?
 
         repo = github_repo_slug(root)
         return {} unless repo
 
-        tag = "v#{version.to_s.delete_prefix("v")}"
-        stdout, stderr, status = Open3.capture3("gh", "release", "view", tag, "--repo", repo, "--json", "tagName", "--jq", ".tagName")
+        bare = version.to_s.delete_prefix("v")
+        tag = "#{tag_prefix_for(member)}#{bare}"
+        stdout, stderr, status = gh_release_view(tag, repo)
         return {"github_latest_release" => normalize_github_release_tag(stdout)} if status.success?
+
+        # An independent member's pre-namespacing release lives at the shared
+        # tag name, which only counts when that tag is verifiably the member's.
+        legacy = "v#{bare}"
+        if tag != legacy && stderr.strip == "release not found" && legacy_member_tag?(root, legacy, member)
+          stdout, stderr, status = gh_release_view(legacy, repo)
+          return {"github_latest_release" => normalize_github_release_tag(stdout)} if status.success?
+        end
 
         # A missing exact release is not a failed lookup, nor permission to
         # substitute an independently versioned member's latest release.
@@ -659,6 +711,10 @@ module Kettle
         }
       rescue SystemCallError => error
         {"github_release_status" => "error", "github_release_error" => error.message}
+      end
+
+      def gh_release_view(tag, repo)
+        Open3.capture3("gh", "release", "view", tag, "--repo", repo, "--json", "tagName", "--jq", ".tagName")
       end
 
       def enrich_transfer_changelog_lag(root, state)
@@ -859,7 +915,7 @@ module Kettle
         tag = value.to_s.strip
         return nil if tag.empty?
 
-        tag.start_with?("v") ? tag : "v#{tag}"
+        tag.match?(/\A\d/) ? "v#{tag}" : tag
       end
 
       def github_repo_slug(root)
