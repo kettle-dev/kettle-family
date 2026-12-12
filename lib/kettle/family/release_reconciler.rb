@@ -21,11 +21,12 @@ module Kettle
       end
 
       def results
-        release_states = release_state_by_member
+        release_states = release_states_by_member
         members.flat_map do |member|
           reporter&.start_member(member, steps: 1)
           reporter&.step_started(member, "reconcile-releases")
-          member_results = reconcile_member(member: member, release_state: release_states[member.name])
+          states = release_states.fetch(member.name, [nil])
+          member_results = states.flat_map { |release_state| reconcile_member(member: member, release_state: release_state) }
           ok = member_results.all?(&:ok?)
           reporter&.step_finished(member, "reconcile-releases", ok: ok, elapsed_seconds: member_results.sum { |result| result.elapsed_seconds.to_f })
           reporter&.finish_member(member, success: ok)
@@ -39,10 +40,10 @@ module Kettle
 
       attr_reader :config, :members, :execute, :runner, :reporter
 
-      def release_state_by_member
-        ReleaseStateCheck.new(config: config, members: members).results.each_with_object({}) do |result, memo|
-          memo[result.member_name] = result
-        end
+      # A member with release target branches has one row per branch (e.g. the
+      # current checkout plus a maintenance branch); every row is reconciled.
+      def release_states_by_member
+        ReleaseStateCheck.new(config: config, members: members).results.group_by(&:member_name)
       end
 
       def reconcile_member(member:, release_state:)
@@ -53,6 +54,7 @@ module Kettle
         return [informational_result(member: member, message: "RubyGems release version is unknown; no reconciliation attempted")] unless version
         return [informational_result(member: member, message: "GitHub release already matches v#{version}")] if github_release_matches?(state, version)
 
+        target_args = target_branch_args(release_state)
         check = runner.call(member: member, phase: CHECK_PHASE, command: gh_release_command("--check", "--release-version", version, "--events"))
         return [check] unless check.ok?
         check = summarize_check(check: check, member: member, version: version)
@@ -63,9 +65,16 @@ module Kettle
           runner.call(
             member: member,
             phase: CREATE_PHASE,
-            command: gh_release_command("--release-version", version, "--events", *artifact_asset_args(member: member, version: version))
+            command: gh_release_command("--release-version", version, "--events", *target_args, *artifact_asset_args(member: member, version: version))
           )
         ]
+      end
+
+      # Branch rows come from release target branches (maintenance lanes); the
+      # release must record that branch rather than the repository default.
+      def target_branch_args(release_state)
+        branch = release_state.respond_to?(:branch) ? release_state.branch.to_s.strip : ""
+        branch.empty? ? [] : ["--target", branch]
       end
 
       def artifact_asset_args(member:, version:)

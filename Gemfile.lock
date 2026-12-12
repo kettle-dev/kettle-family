@@ -734,16 +734,16 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.2.0) sha256=4a4e222a9ee6ffb296ab3171b6b39d85fec83afc4e7b57eee17edf68c74aec87
   json-merge (8.0.2) sha256=4828ed5d54c1a85efa99def34f08e402701a157cd5456d08b43f396bf2bde474
-  kettle-changelog (1.0.28) sha256=d3eb20e2d64e5f0e3686cdfee2275623ef54d57a4ef50d53de0f38790fc1daeb
-  kettle-deps-floor (0.1.8) sha256=69583745399bbbb6be4676842f9eea682e33da79f2ab5775aa42b73711efe308
-  kettle-dev (3.1.46) sha256=af62bcb7fca89ea4d7ff0a8d3f5694ad74b46e648302d7f034cf858cc1b203d3
+  kettle-changelog (1.0.28)
+  kettle-deps-floor (0.1.8)
+  kettle-dev (3.1.46)
   kettle-family (1.3.78)
-  kettle-gha-pins (0.3.25) sha256=1f4651c2c4554273902d92aa23b87b1f5c3f4ef05093b76188a50ae2e90234ae
+  kettle-gha-pins (0.3.25)
   kettle-jem (8.0.1) sha256=b2056a0d88bd3240b866281f6f40a7e4fefc167cf6f2bf3c7ec8a7668c02be52
-  kettle-ndjson (0.1.29) sha256=48203226c3f97d0ecb34c72bb46b968bd69866f43a4cf8845e3a76d24248724e
-  kettle-rb (0.1.26) sha256=e1b7696be644be878ac83dd8ceb6d9465b3eefec6803fbb07ff56ddf48d28df6
-  kettle-soup-cover (3.0.21) sha256=85705efbef40eda2042bebde5aa5f220dd65265b76b3e62ddd0bfd6990c62bad
-  kettle-test (2.0.34) sha256=be234cb5832ea8ad1b3ad86481cd5851ae0e2a9e400e9faae20fd873c1e0735e
+  kettle-ndjson (0.1.29)
+  kettle-rb (0.1.26)
+  kettle-soup-cover (3.0.21)
+  kettle-test (2.0.34)
   kettle-wash (0.1.19) sha256=d6ff6a1263e43456dbacfe93b05825ac593d5f79527b0b1fdbd27bf2f348e736
   kramdown (2.6.1) sha256=fbef3479b69c875aacb118dde77a40d6cc3a91e2c1d505a4c3f3f9e92d142641
   kramdown-parser-gfm (1.1.0) sha256=fb39745516427d2988543bf01fc4cf0ab1149476382393e0e9c48592f6581729

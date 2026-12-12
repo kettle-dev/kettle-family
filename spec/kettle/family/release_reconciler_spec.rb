@@ -15,7 +15,7 @@ RSpec.describe Kettle::Family::ReleaseReconciler do
     )
   end
 
-  def release_state(member_name, latest_released:, github_latest_release: nil, success: true, status: 0, stderr: "")
+  def release_state(member_name, latest_released:, github_latest_release: nil, success: true, status: 0, stderr: "", branch: nil)
     Kettle::Family::ReleaseStateResult.new(
       member_name: member_name,
       command: %w[kettle-changelog --release-state --json],
@@ -25,7 +25,8 @@ RSpec.describe Kettle::Family::ReleaseReconciler do
       stdout: "",
       stderr: stderr,
       elapsed_seconds: 0.0,
-      state: {"latest_released" => latest_released, "github_latest_release" => github_latest_release}
+      state: {"latest_released" => latest_released, "github_latest_release" => github_latest_release},
+      branch: branch
     )
   end
 
@@ -239,5 +240,54 @@ RSpec.describe Kettle::Family::ReleaseReconciler do
         ]
       )
     end
+  end
+
+  it "reconciles every release target branch row and targets the branch release at its branch" do
+    oauth2 = member("oauth2")
+    ready = ->(phase) { Kettle::Family::CommandResult.new("oauth2", phase, [], oauth2.root, 0, true, "", "", 0.0, false, nil) }
+    runner = instance_double(Kettle::Family::CommandRunner)
+    allow(runner).to receive(:call) { |phase:, **| ready.call(phase) }
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new)
+      .and_return(instance_double(Kettle::Family::ReleaseStateCheck, results: [
+        release_state("oauth2", latest_released: "2.1.0"),
+        release_state("oauth2", latest_released: "1.4.11", branch: "1-4-stable")
+      ]))
+    reconciler = described_class.new(config: nil, members: [oauth2], execute: true, runner: runner)
+    allow(reconciler).to receive(:kettle_gh_release_path).and_return("/tools/kettle-gh-release")
+
+    results = reconciler.results
+
+    expect(results.map(&:phase)).to eq(%w[
+      reconcile_github_release_check reconcile_github_release
+      reconcile_github_release_check reconcile_github_release
+    ])
+    expect(runner).to have_received(:call).with(
+      member: oauth2,
+      phase: "reconcile_github_release",
+      command: [RbConfig.ruby, "/tools/kettle-gh-release", "--release-version", "2.1.0", "--events"]
+    )
+    expect(runner).to have_received(:call).with(
+      member: oauth2,
+      phase: "reconcile_github_release",
+      command: [RbConfig.ruby, "/tools/kettle-gh-release", "--release-version", "1.4.11", "--events", "--target", "1-4-stable"]
+    )
+  end
+
+  it "skips a branch row whose release already exists while reconciling the other row" do
+    oauth2 = member("oauth2")
+    runner = instance_double(Kettle::Family::CommandRunner)
+    allow(runner).to receive(:call) { |phase:, **| Kettle::Family::CommandResult.new("oauth2", phase, [], oauth2.root, 0, true, "", "", 0.0, false, nil) }
+    allow(Kettle::Family::ReleaseStateCheck).to receive(:new)
+      .and_return(instance_double(Kettle::Family::ReleaseStateCheck, results: [
+        release_state("oauth2", latest_released: "2.1.0", github_latest_release: "v2.1.0"),
+        release_state("oauth2", latest_released: "1.4.11", branch: "1-4-stable")
+      ]))
+    reconciler = described_class.new(config: nil, members: [oauth2], runner: runner)
+    allow(reconciler).to receive(:kettle_gh_release_path).and_return("/tools/kettle-gh-release")
+
+    results = reconciler.results
+
+    expect(results.first.stdout).to include("already matches v2.1.0")
+    expect(runner).to have_received(:call).once.with(hash_including(phase: "reconcile_github_release_check"))
   end
 end
