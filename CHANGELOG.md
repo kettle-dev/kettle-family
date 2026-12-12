@@ -35,6 +35,13 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `release_pre_clean` hot-loads (requires every library file of) unreleased
+  gems the running process loaded, then uninstalls them with the other
+  candidates. Keeping them installed (#137) let the update re-pin them, so
+  committed lockfiles failed validation. A gem that cannot be hot-loaded is
+  still kept and reported
+  ([#140](https://github.com/kettle-dev/kettle-family/issues/140)).
+
 - Member and family shell commands run with `sh -c` instead of a login shell
   (`sh -lc`). On macOS a login shell's `path_helper` put `/usr/bin` ahead of
   the `PATH` from `mise exec`, so `bundle` resolved to the system Ruby and
