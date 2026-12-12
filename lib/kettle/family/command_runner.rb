@@ -849,7 +849,10 @@ module Kettle
         when Array
           command.map(&:to_s)
         when String
-          ["sh", "-lc", command]
+          # Never a login shell (`sh -lc`): on macOS it sources /etc/profile,
+          # whose path_helper moves /usr/bin ahead of the PATH `mise exec`
+          # set up, so `bundle` resolves to the system Ruby (issue #136).
+          ["sh", "-c", command]
         else
           raise Error, "command must be a String or Array"
         end

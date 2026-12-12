@@ -344,7 +344,7 @@ RSpec.describe Kettle::Family::Workflow do
     results = described_class.new(command: "lint", config: config, members: [member]).results
 
     expect(results.first.skipped).to be(true)
-    expect(results.first.command).to eq(["sh", "-lc", "bundle exec rake rubocop_gradual"])
+    expect(results.first.command).to eq(["sh", "-c", "bundle exec rake rubocop_gradual"])
   end
 
   it "plans template preparation outside the member bundle when templating wiring is present" do
@@ -362,7 +362,7 @@ RSpec.describe Kettle::Family::Workflow do
     results = workflow.results
 
     expect(results.first.phase).to eq("prepare_template_dependencies")
-    expect(results.first.command).to eq(["sh", "-lc", "kettle-jem prepare --quiet --events"])
+    expect(results.first.command).to eq(["sh", "-c", "kettle-jem prepare --quiet --events"])
   end
 
   it "uses gitmoji-valid generated commit subjects" do

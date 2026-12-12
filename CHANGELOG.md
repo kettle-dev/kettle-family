@@ -35,6 +35,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Member and family shell commands run with `sh -c` instead of a login shell
+  (`sh -lc`). On macOS a login shell's `path_helper` put `/usr/bin` ahead of
+  the `PATH` from `mise exec`, so `bundle` resolved to the system Ruby and
+  releases failed ([#136](https://github.com/kettle-dev/kettle-family/issues/136)).
+
 - The merged-branch preflight no longer blocks a merged feature branch that
   has uncommitted changes. It carries them to the default branch the same way
   `up` carries them across a pull (stash, switch, `git stash apply --index`,
