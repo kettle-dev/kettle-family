@@ -35,6 +35,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `bup` now leaves the appraisal root bundle installed (`bundle check`, then
+  `bundle install` only when needed), so a following `bupb` no longer fails
+  with "This Bundle hasn't been installed yet" on the untracked
+  `Appraisal.root.gemfile.lock`.
+
 - `reconcile-releases` reconciles every release target branch row, not just the
   last row per member, and passes `--target <branch>` for maintenance-branch
   backfills ([#131](https://github.com/kettle-dev/kettle-family/issues/131)).
