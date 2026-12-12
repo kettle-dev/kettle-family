@@ -28,12 +28,13 @@ module Kettle
     # lockfiles. Published versions are never touched, so a member sitting at
     # its released version is left alone.
     #
-    # Gem versions the running process has activated (Gem.loaded_specs) are
-    # never removed, even when unreleased. Removing them is not safe: code is
-    # autoloaded lazily and data files (e.g. kettle-family's templates) are
-    # read at runtime, so deleting the running kettle-family or kettle-dev
-    # mid-run crashes the command with a LoadError (issue #137). They are
-    # reported as retained, with the uninstall command to run afterwards.
+    # Gem versions the running process has activated (Gem.loaded_specs) must
+    # still be removed, or the update re-pins them (issue #140). But their
+    # code loads lazily (autoload and in-method `require`), so deleting them
+    # mid-run crashes with a LoadError (issue #137). They are hot-loaded
+    # first: every library file is required up front, then the gem is
+    # uninstalled with the rest. A gem that cannot be hot-loaded is kept and
+    # reported, with the uninstall command to run afterwards.
     #
     # The removal is the shared GemUninstallSupport batch: one invocation, the
     # documented --ignore-dependencies retry, cache removal, and post-uninstall
@@ -57,6 +58,9 @@ module Kettle
       def results
         running, candidates = unreleased_installed_candidates.partition { |name, version| loaded_by_running_process?(name, version) }
         return [] if candidates.empty? && running.empty?
+
+        hot_loaded, running = running.partition { |name, _version| hot_load(name) } if execute
+        candidates += Array(hot_loaded)
 
         host = members.first || synthetic_host
         results = []
@@ -147,6 +151,32 @@ module Kettle
         Gem.loaded_specs[name]&.version == version
       end
 
+      # Files with load-time side effects (rake task definitions) are not
+      # library code and are never loaded implicitly.
+      HOT_LOAD_SKIP = %r{(?:\A|/)(?:rakelib/|tasks\z)}
+
+      # Requires every library file of the running gem +name+ so nothing is
+      # left to load lazily once it is uninstalled. Features are required by
+      # their load-path-relative name, matching the gem's own lazy requires,
+      # so nothing loads twice. Returns false when any file fails to load.
+      def hot_load(name)
+        spec = Gem.loaded_specs[name]
+        return false unless spec
+
+        spec.full_require_paths.each do |dir|
+          Dir.glob(File.join(dir, "**", "*.rb")).sort.each do |path|
+            feature = path.delete_prefix("#{dir}/").delete_suffix(".rb")
+            next if feature.match?(HOT_LOAD_SKIP)
+
+            require feature
+          end
+        end
+        true
+      rescue ScriptError, StandardError => error
+        warn("release_pre_clean: could not hot-load #{name}: #{error.class}: #{error.message}")
+        false
+      end
+
       def retained_running_gems_result(running, host)
         retained = describe_gem_versions(running)
         CommandResult.new(
@@ -156,7 +186,7 @@ module Kettle
           workdir: host.root,
           status: 0,
           success: true,
-          stdout: "Kept #{retained}: this kettle-family process is running from it. " \
+          stdout: "Kept #{retained}: this kettle-family process is running from it and it could not be hot-loaded. " \
             "Remove it after this run with `#{batched_uninstall_command(running).join(" ")}`.",
           stderr: "",
           elapsed_seconds: 0.0,
