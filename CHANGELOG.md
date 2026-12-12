@@ -35,6 +35,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `bup` repairs the appraisal root bundle with `bundle update` instead of
+  `bundle install`. A stale, untracked `Appraisal.root.gemfile.lock` could pin
+  an unpublished gem that `release_pre_clean` had just uninstalled
+  ([#142](https://github.com/kettle-dev/kettle-family/issues/142)).
+
 - `release_pre_clean` hot-loads (requires every library file of) unreleased
   gems the running process loaded, then uninstalls them with the other
   candidates. Keeping them installed (#137) let the update re-pin them, so
