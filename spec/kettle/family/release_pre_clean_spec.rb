@@ -182,6 +182,76 @@ RSpec.describe Kettle::Family::ReleasePreClean do
     end
   end
 
+  describe "gems the running process has loaded (issue #137)" do
+    def loaded(specs)
+      allow(Gem).to receive(:loaded_specs).and_return(specs.transform_values { |version| instance_double(Gem::Specification, version: Gem::Version.new(version)) })
+    end
+
+    def isolated_member(name)
+      alpha = member(name)
+      allow(File).to receive(:file?).and_call_original
+      allow(File).to receive(:file?).with("/repo/#{name}/Gemfile.lock").and_return(false)
+      alpha
+    end
+
+    it "keeps an unreleased version the running process loaded and says how to remove it" do
+      Dir.mktmpdir do |home|
+        family = isolated_member("kettle-family")
+        write_installed(home, "kettle-family", "1.3.79")
+        with_gem_homes([home])
+        with_registry("kettle-family" => ["1.3.78"])
+        loaded("kettle-family" => "1.3.79")
+        runner = runner_that_removes(home)
+
+        results = described_class.new(config: config_double, members: [family], execute: true, runner: runner).results
+
+        expect(runner).not_to have_received(:call)
+        expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(true)
+        expect(results.length).to eq(1)
+        expect(results.first).to be_ok
+        expect(results.first.reason).to include("warning", "kettle-family 1.3.79")
+        expect(results.first.stdout).to include("gem uninstall kettle-family:1.3.79 --executables")
+      end
+    end
+
+    it "still removes an unreleased version when the running process loaded a different one" do
+      Dir.mktmpdir do |home|
+        family = isolated_member("kettle-family")
+        write_installed(home, "kettle-family", "1.3.79")
+        with_gem_homes([home])
+        with_registry("kettle-family" => ["1.3.78"])
+        loaded("kettle-family" => "1.3.78")
+        runner = runner_that_removes(home)
+
+        results = described_class.new(config: config_double, members: [family], execute: true, runner: runner).results
+
+        expect(results.map(&:ok?)).to eq([true])
+        expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(false)
+      end
+    end
+
+    it "removes the other candidates and reports the kept running gem separately" do
+      Dir.mktmpdir do |home|
+        family = isolated_member("kettle-family")
+        alpha = isolated_member("alpha")
+        write_installed(home, "kettle-family", "1.3.79")
+        write_installed(home, "alpha", "2.0.0")
+        with_gem_homes([home])
+        with_registry("kettle-family" => ["1.3.78"], "alpha" => ["1.0.0"])
+        loaded("kettle-family" => "1.3.79")
+        runner = runner_that_removes(home)
+
+        results = described_class.new(config: config_double, members: [family, alpha], execute: true, runner: runner).results
+
+        expect(results.length).to eq(2)
+        expect(results).to all(be_ok)
+        expect(runner).to have_received(:call).once.with(hash_including(command: ["gem", "uninstall", "alpha:2.0.0", "--executables"]))
+        expect(File.exist?(File.join(home, "specifications", "alpha-2.0.0.gemspec"))).to be(false)
+        expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(true)
+      end
+    end
+  end
+
   def config_double
     instance_double(Kettle::Family::Config, family_name: "test-family", root: "/repo")
   end
