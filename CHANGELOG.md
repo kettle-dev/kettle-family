@@ -60,6 +60,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261212-002 - The generated gemspec packages the RBS signature at `sig/<entrypoint_require>.rbs`, the path kettle-jem writes it to; gems whose name differs from their entrypoint (e.g. `ruby-openid` -> `openid`) no longer silently drop the signature from the package.
 
+- Check actual Gemfile path dependencies before and after template synchronization so incompatible sibling checkouts are reported without blocking registry dependencies.
+
 ### Security
 
 ## [1.3.79] - 2026-12-12

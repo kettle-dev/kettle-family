@@ -193,6 +193,91 @@ RSpec.describe Kettle::Family::BranchCheckoutCheck do
       expect(result.diagnostics).to include(hash_including("kind" => "sibling_version_mismatch", "sibling" => "beta"))
     end
 
+    it "checks actual path sources even when a later template would exclude the sibling" do
+      write_config("members:\n  roots:\n    - alpha\n    - beta\n")
+      alpha_root = make_repo("alpha")
+      alpha = member("alpha", root: alpha_root, runtime_dependencies: [["beta", "~> 2.0"]])
+      member("beta", root: make_repo("beta"), version: "1.4.12", runtime_dependencies: [])
+      File.write(File.join(alpha_root, "Gemfile"), "source 'https://rubygems.org'\ngemspec\ngem 'beta', path: '../beta'\n")
+
+      result = described_class.call(config: config, members: [alpha], env: {}, member_envs: {"alpha" => Bundler.unbundled_env}, local_gem_exclusions: {"alpha" => ["beta"]})
+
+      expect(result.diagnostics).to include(hash_including("kind" => "sibling_version_mismatch", "sibling" => "beta"))
+    end
+
+    it "does not check a sibling resolved from a registry" do
+      write_config("members:\n  roots:\n    - alpha\n    - beta\n")
+      alpha_root = make_repo("alpha")
+      alpha = member("alpha", root: alpha_root, runtime_dependencies: [["beta", "~> 2.0"]])
+      member("beta", root: make_repo("beta"), version: "1.4.12", runtime_dependencies: [])
+      File.write(File.join(alpha_root, "Gemfile"), "source 'https://rubygems.org'\ngemspec\n")
+
+      result = described_class.call(config: config, members: [alpha], env: {}, member_envs: {"alpha" => Bundler.unbundled_env})
+
+      expect(result).to be_ok
+    end
+
+    it "fails with a diagnostic when Gemfile evaluation fails" do
+      alpha_root = make_repo("alpha")
+      alpha = member("alpha", root: alpha_root, runtime_dependencies: [])
+      File.write(File.join(alpha_root, "Gemfile"), "raise 'invalid member configuration'\n")
+
+      result = described_class.call(config: config, members: [alpha], env: {}, member_envs: {"alpha" => Bundler.unbundled_env})
+
+      expect(result.diagnostics).to include(hash_including("kind" => "gemfile_probe_failed", "message" => a_string_including("invalid member configuration")))
+    end
+
+    it "stops the template workflow before member commands for an incompatible local sibling" do
+      write_config("members:\n  roots:\n    - alpha\n    - beta\n")
+      alpha_root = make_repo("alpha")
+      alpha = member("alpha", root: alpha_root, runtime_dependencies: [["beta", "~> 2.0"]])
+      member("beta", root: make_repo("beta", branches: ["1-4-stable"], current: "1-4-stable"), version: "1.4.12", runtime_dependencies: [])
+      File.write(File.join(alpha_root, "Gemfile"), "source 'https://rubygems.org'\ngemspec\ngem 'beta', path: '../beta' if ENV['K_JEM_TEMPLATING'] == 'true'\n")
+      workflow = Kettle::Family::Workflow.new(command: "template", config: config, members: [alpha], execute: true, mise_adapter: build_mise_adapter(executable: nil))
+      allow(workflow).to receive_messages(merged_branch_preflight_results: [], bundler_version_preflight_results: [])
+      allow(workflow).to receive(:template_with_worktree_sync_results).and_return([])
+
+      results = workflow.results
+
+      expect(results.flat_map(&:diagnostics)).to include(hash_including("kind" => "sibling_version_mismatch", "sibling" => "beta"))
+      expect(workflow).not_to have_received(:template_with_worktree_sync_results)
+    end
+
+    it "rechecks the newly discovered sibling version after template synchronization" do
+      write_config("members:\n  roots:\n    - alpha\n    - beta\n")
+      alpha_root = make_repo("alpha")
+      alpha = member("alpha", root: alpha_root, runtime_dependencies: [["beta", "~> 2.0"]])
+      beta_root = make_repo("beta")
+      member("beta", root: beta_root, version: "2.1.0", runtime_dependencies: [])
+      FileUtils.mkdir_p(File.join(beta_root, "lib"))
+      version_file = File.join(beta_root, "lib", "version.rb")
+      stub_const("BranchProbeBeta", Module.new)
+      File.write(version_file, "module BranchProbeBeta; VERSION = '2.1.0'; end\n")
+      File.write(File.join(beta_root, "beta.gemspec"), <<~RUBY)
+        require_relative "lib/version"
+        Gem::Specification.new do |spec|
+          spec.name = "beta"
+          spec.version = BranchProbeBeta::VERSION
+          spec.summary = "Test gem"
+          spec.authors = ["Test"]
+        end
+      RUBY
+      File.write(File.join(alpha_root, "Gemfile"), "source 'https://rubygems.org'\ngemspec\ngem 'beta', path: '../beta'\n")
+      workflow = Kettle::Family::Workflow.new(command: "template", config: config, members: [alpha], execute: true, mise_adapter: build_mise_adapter(executable: nil))
+      allow(workflow).to receive_messages(branch_checkout_dirty_preflight_results: [], template_dirty_worktree_preflight_results: [], restore_template_autostashes: [], rollback_failed_template_worktrees: [])
+      allow(workflow).to receive(:template_worktree_sync_results) do |**|
+        File.write(version_file, "module BranchProbeBeta; VERSION = '1.4.12'; end\n")
+        [[], []]
+      end
+      allow(workflow).to receive(:current_branch_results).and_return([])
+
+      expect(workflow.send(:branch_checkout_preflight_results)).to be_empty
+      results = workflow.send(:template_with_worktree_sync_results)
+
+      expect(results.flat_map(&:diagnostics)).to include(hash_including("kind" => "sibling_version_mismatch", "actual" => "1.4.12"))
+      expect(workflow).not_to have_received(:current_branch_results)
+    end
+
     it "ignores an excluded sibling only for the member that excludes it" do
       write_config("members:\n  roots:\n    - alpha\n    - beta\n    - gamma\n")
       alpha = member("alpha", root: make_repo("alpha"), runtime_dependencies: [["beta", "~> 2.0"]])
@@ -421,7 +506,9 @@ RSpec.describe Kettle::Family::BranchCheckoutCheck do
     lines = [
       "Gem::Specification.new do |spec|",
       "  spec.name = #{name.inspect}",
-      "  spec.version = #{version.inspect}"
+      "  spec.version = #{version.inspect}",
+      "  spec.summary = 'Test gem'",
+      "  spec.authors = ['Test']"
     ]
     deps.each { |dep_name, requirement| lines << "  spec.add_dependency(#{dep_name.inspect}, #{requirement.inspect})" }
     lines << "end"

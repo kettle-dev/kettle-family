@@ -9,6 +9,7 @@ module Kettle
     autoload :AppraisalBootstrap, "kettle/family/appraisal_bootstrap"
     autoload :BlockerCleanup, "kettle/family/blocker_cleanup"
     autoload :BranchCheckoutCheck, "kettle/family/branch_checkout_check"
+    autoload :GemfileProbe, "kettle/family/gemfile_probe"
     autoload :MergedBranchCheck, "kettle/family/merged_branch_check"
     autoload :BranchLaneAudit, "kettle/family/branch_lane_audit"
     autoload :BranchTargetConfig, "kettle/family/branch_target_config"
