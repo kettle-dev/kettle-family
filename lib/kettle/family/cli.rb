@@ -1859,7 +1859,7 @@ module Kettle
             phase: "commit_version_bump",
             command: [
               "sh",
-              "-lc",
+              "-c",
               "if ! git diff --quiet -- '*.gemspec' 'lib/**/version.rb'; then git add -- '*.gemspec' 'lib/**/version.rb' && git commit -m '🔖 Bump gem version'; fi"
             ]
           )
@@ -2036,7 +2036,7 @@ module Kettle
             phase: "commit_changelog",
             command: [
               "sh",
-              "-lc",
+              "-c",
               "if ! git diff --quiet -- CHANGELOG.md; then git add CHANGELOG.md && git commit -m '📝 Add runtime compatibility changelog entry'; fi"
             ]
           )

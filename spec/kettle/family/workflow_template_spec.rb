@@ -166,11 +166,11 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "commits final sibling Gemfile.lock normalization after the template commit" do
     write_template_config(
-      command: ["sh", "-lc", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
+      command: ["sh", "-c", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
       normalize_lockfiles: true
     )
     config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
-    config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-lc", "printf 'released\\n' > Gemfile.lock"]
+    config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-c", "printf 'released\\n' > Gemfile.lock"]
     File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     member = member_at("alpha")
     initialize_git_repo(member.root, branches: [])
@@ -192,11 +192,11 @@ RSpec.describe Kettle::Family::Workflow do
 
   it "commits final lockfile normalization inside a template branch worktree" do
     write_template_config(
-      command: ["sh", "-lc", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
+      command: ["sh", "-c", "printf 'local\\n' > Gemfile.lock; git add Gemfile.lock; git commit --quiet -m template"],
       normalize_lockfiles: true
     )
     config_hash = YAML.load_file(File.join(@tmpdir, ".kettle", "family.yml"))
-    config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-lc", "printf 'released\\n' > Gemfile.lock"]
+    config_hash.fetch("template")["normalize_lockfiles_command"] = ["sh", "-c", "printf 'released\\n' > Gemfile.lock"]
     File.write(File.join(@tmpdir, ".kettle", "family.yml"), YAML.dump(config_hash))
     member = member_at("alpha")
     initialize_git_repo(member.root, branches: [])
@@ -423,7 +423,7 @@ RSpec.describe Kettle::Family::Workflow do
     expect(commands.size).to eq(2)
     commands.size.times do
       command = commands.pop
-      expect(command[0, 2]).to eq(["sh", "-lc"])
+      expect(command[0, 2]).to eq(["sh", "-c"])
       expect(command.fetch(2)).to include("git status --porcelain -- .")
       expect(command.fetch(2)).to include("git add -A -- .")
       expect(command.fetch(2)).to match(/git commit -m .*Template\\ (alpha|beta)\\ by\\ kettle-family/)
@@ -1492,9 +1492,9 @@ RSpec.describe Kettle::Family::Workflow do
     results = described_class.new(command: "template", config: config, members: [member], execute: false).results
 
     expect(results.fetch(0).phase).to eq("prepare_lockfiles")
-    expect(results.fetch(0).command).to eq(["sh", "-lc", "bundle update nomono kettle-dev --bundler"])
+    expect(results.fetch(0).command).to eq(["sh", "-c", "bundle update nomono kettle-dev --bundler"])
     expect(results.fetch(3).phase).to eq("normalize_lockfiles")
-    expect(results.fetch(3).command).to eq(["sh", "-lc", "bundle update --bundler"])
+    expect(results.fetch(3).command).to eq(["sh", "-c", "bundle update --bundler"])
   end
 
   it "installs the bundle before template preparation when the member has no lockfile" do
@@ -1513,7 +1513,7 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results.fetch(0).phase).to eq("prepare_lockfiles")
     expect(results.fetch(0).command).to eq(%w[bundle install])
     expect(results.fetch(3).phase).to eq("normalize_lockfiles")
-    expect(results.fetch(3).command).to eq(["sh", "-lc", "bundle update --bundler"])
+    expect(results.fetch(3).command).to eq(["sh", "-c", "bundle update --bundler"])
   end
 
   it "does not update nomono before a legacy member declares it" do
@@ -1532,7 +1532,7 @@ RSpec.describe Kettle::Family::Workflow do
       execute: false
     ).results
 
-    expect(results.fetch(0).command).to eq(["sh", "-lc", "bundle update --bundler"])
+    expect(results.fetch(0).command).to eq(["sh", "-c", "bundle update --bundler"])
   end
 
   it "passes template profile and repository topology environment when executing" do
@@ -1744,8 +1744,8 @@ RSpec.describe Kettle::Family::Workflow do
     results = workflow.results
 
     expect(results.fetch(0).phase).to eq("prepare_template_dependencies")
-    expect(results.fetch(0).command).to eq(["sh", "-lc", "kettle-jem prepare --quiet --events"])
-    expect(results.fetch(1).command).to eq(["sh", "-lc", "kettle-jem install --quiet --events"])
+    expect(results.fetch(0).command).to eq(["sh", "-c", "kettle-jem prepare --quiet --events"])
+    expect(results.fetch(1).command).to eq(["sh", "-c", "kettle-jem install --quiet --events"])
   end
 
   it "passes verbose mode through to kettle-jem templating while keeping event output" do
@@ -1760,8 +1760,8 @@ RSpec.describe Kettle::Family::Workflow do
     allow(workflow).to receive(:installed_gem_executable).with("kettle-jem", "kettle-jem").and_return(installed_exe)
     results = workflow.results
 
-    expect(results.fetch(0).command).to eq(["sh", "-lc", "kettle-jem prepare --verbose --events"])
-    expect(results.fetch(1).command).to eq(["sh", "-lc", "kettle-jem install --verbose --events"])
+    expect(results.fetch(0).command).to eq(["sh", "-c", "kettle-jem prepare --verbose --events"])
+    expect(results.fetch(1).command).to eq(["sh", "-c", "kettle-jem install --verbose --events"])
     expect(results.fetch(1).command.join(" ")).not_to include("--quiet")
     expect(results.fetch(1).command.join(" ")).to include("--events")
   end
@@ -3347,8 +3347,8 @@ RSpec.describe Kettle::Family::Workflow do
 
     results = described_class.new(command: "template", config: config, members: [member]).results
 
-    expect(results.fetch(0).command).to eq(["sh", "-lc", "kettle-jem prepare --quiet --events"])
-    expect(results.fetch(1).command).to eq(["sh", "-lc", "kettle-jem install --quiet --events"])
+    expect(results.fetch(0).command).to eq(["sh", "-c", "kettle-jem prepare --quiet --events"])
+    expect(results.fetch(1).command).to eq(["sh", "-c", "kettle-jem install --quiet --events"])
   end
 
   it "runs default templating outside the member bundle when templating wiring is present" do
