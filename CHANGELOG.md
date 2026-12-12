@@ -29,6 +29,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Development dependency `gem_mine` raised to `>= 0.1.13`; the `release_pre_clean`
+  hot-load specs now install real multi-file fixture gems
+  ([#147](https://github.com/kettle-dev/kettle-family/issues/147)).
+
 ### Deprecated
 
 ### Removed
