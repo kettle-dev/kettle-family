@@ -1527,6 +1527,76 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results.first.command).to eq(%w[bundle update rake])
   end
 
+  it "plans the appraisal root bundle check with bup" do
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    File.write(File.join(member.root, "Appraisal.root.gemfile"), "gemspec\n")
+
+    results = described_class.new(command: "bup", config: config, members: [member]).results
+
+    expect(results.map(&:phase)).to eq(%w[bup bup_appraisal_bundle_check commit_bundle_update])
+    expect(results.fetch(1).command).to eq(%w[bundle check])
+  end
+
+  describe "bup appraisal root bundle probe" do
+    def probe_runner(outcomes, captured = nil)
+      runner = instance_double(Kettle::Family::CommandRunner)
+      allow(runner).to receive(:call) do |member:, phase:, command:, env: {}|
+        captured&.push([phase, command, env])
+        ok = outcomes.fetch(phase)
+        Kettle::Family::CommandResult.new(member.name, phase, command, member.root, ok ? 0 : 1, ok, "", "", 0.0, false, nil)
+      end
+      runner
+    end
+
+    def probe(runner)
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      member = member_at("alpha")
+      File.write(File.join(member.root, "Appraisal.root.gemfile"), "gemspec\n")
+      bup = Kettle::Family::CommandResult.new(member.name, "bup", [], member.root, 0, true, "", "", 0.0, false, nil)
+      memo = [bup]
+      described_class.new(command: "bup", config: config, members: [member]).send(:bup_appraisal_results, member: member, runner: runner, memo: memo)
+      memo.drop(1)
+    end
+
+    it "does nothing without an Appraisal.root.gemfile" do
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      member = member_at("alpha")
+      runner = probe_runner({})
+      memo = [Kettle::Family::CommandResult.new(member.name, "bup", [], member.root, 0, true, "", "", 0.0, false, nil)]
+
+      described_class.new(command: "bup", config: config, members: [member]).send(:bup_appraisal_results, member: member, runner: runner, memo: memo)
+
+      expect(memo.length).to eq(1)
+      expect(runner).not_to have_received(:call)
+    end
+
+    it "passes with bundle check alone when the appraisal root bundle is satisfied" do
+      results = probe(probe_runner("bup_appraisal_bundle_check" => true))
+
+      expect(results.map(&:phase)).to eq(%w[bup_appraisal_bundle_check])
+      expect(results).to all(be_ok)
+    end
+
+    it "installs the appraisal root bundle when the check fails" do
+      results = probe(probe_runner({"bup_appraisal_bundle_check" => false, "bup_appraisal_bundle_repair" => true}, captured = []))
+
+      expect(results.map(&:phase)).to eq(%w[bup_appraisal_bundle_repair])
+      expect(results.last).to be_ok
+      expect(captured.map { |(_phase, command, env)| [command, env.fetch("BUNDLE_GEMFILE"), env.fetch("BUNDLE_LOCKFILE")] }).to eq([
+        [["bundle", "check"], "Appraisal.root.gemfile", "Appraisal.root.gemfile.lock"],
+        [["bundle", "install"], "Appraisal.root.gemfile", "Appraisal.root.gemfile.lock"]
+      ])
+    end
+
+    it "retains the failure when installing the appraisal root bundle fails" do
+      results = probe(probe_runner("bup_appraisal_bundle_check" => false, "bup_appraisal_bundle_repair" => false))
+
+      expect(results.map(&:phase)).to eq(%w[bup_appraisal_bundle_check bup_appraisal_bundle_repair])
+      expect(results).to all(have_attributes(success: false))
+    end
+  end
+
   it "skips bundle update commits when commits are disabled" do
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")

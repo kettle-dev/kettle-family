@@ -802,6 +802,7 @@ module Kettle
 
           normalize_lockfiles(member: member, runner: runner, memo: memo, phase: "normalize_lockfiles") if command == "template"
           commit_gha_sha_pins(member: member, runner: runner, memo: memo) if command == "gha-sha-pins"
+          bup_appraisal_results(member: member, runner: runner, memo: memo) if command == "bup"
           if %w[bupb update-bundler].include?(command)
             bupb_appraisal_results(member: member, runner: runner, memo: memo)
           end
@@ -978,6 +979,7 @@ module Kettle
               )
               memo << result
               if result.ok?
+                bup_appraisal_results(member: member, runner: member_runner, memo: memo) if command == "bup"
                 bupb_appraisal_results(member: member, runner: member_runner, memo: memo) if %w[bupb update-bundler].include?(command)
                 if memo.last&.ok? && validate_bundle_update_lockfile(member: member, memo: memo)
                   commit_bundle_update(member: member, runner: member_runner, memo: memo)
@@ -6032,6 +6034,30 @@ module Kettle
         raise Error, "bundler update requires an installed stable Bundler version" unless version
 
         Kettle::Dev::BundlerPinning.update_argv(version, extra_gems: extra_gems)
+      end
+
+      # bupb updates the appraisal root bundle, so bup must leave it
+      # installed: its Appraisal.root.gemfile.lock is untracked, so a fresh
+      # checkout has none and bupb fails with "This Bundle hasn't been
+      # installed yet". Same check-then-repair shape as
+      # release_tool_bundle_probe: the passing check, or the install.
+      def bup_appraisal_results(member:, runner:, memo:)
+        return unless memo.last&.ok?
+        return unless File.file?(File.join(member.root, "Appraisal.root.gemfile"))
+
+        env = bundle_update_env.merge(
+          "BUNDLE_GEMFILE" => "Appraisal.root.gemfile",
+          "BUNDLE_LOCKFILE" => "Appraisal.root.gemfile.lock"
+        )
+        check = runner.call(member: member, phase: "bup_appraisal_bundle_check", command: ["bundle", "check"], env: env)
+        if check.ok?
+          memo << check
+          return
+        end
+
+        repair = runner.call(member: member, phase: "bup_appraisal_bundle_repair", command: ["bundle", "install"], env: env)
+        # A failed check is diagnostic, not a failure, if the install succeeds.
+        memo.concat(repair.ok? ? [repair] : [check, repair])
       end
 
       def bupb_appraisal_results(member:, runner:, memo:)
