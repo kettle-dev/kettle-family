@@ -760,6 +760,16 @@ module Kettle
         release_version_series_independent_members.include?(member.name.to_s)
       end
 
+      # Git tag prefix for a member's releases. The lockstep cohort owns the
+      # shared "v" namespace (v8.0.3); independent-series members get their
+      # own ("kettle-jem-v8.0.3"), so publishing one never consumes a tag a
+      # future family release needs.
+      def release_tag_prefix_for(member)
+        return "v" unless member && independent_version_series_member?(member)
+
+        "#{member.name}-v"
+      end
+
       def release_aggregate_validation_excluded_members
         Array(fetch_path("release", "aggregate_validation", "exclude_members"))
           .map(&:to_s)

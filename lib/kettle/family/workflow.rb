@@ -5576,6 +5576,13 @@ module Kettle
         # Preserve an operator-supplied ceiling, otherwise budget the complete
         # TurboTests2 process pool for this active Family wave.
         env["TURBO_TESTS2_MAX_PROCESSES"] ||= Concurrency.test_process_ceiling(wave_jobs: wave_jobs).to_s
+        # Independent-series members tag in their own namespace so they never
+        # consume a tag (v8.0.3) a lockstep cohort release needs.
+        if independent_version_series_member?(member)
+          prefix = config.release_tag_prefix_for(member)
+          env["KETTLE_RELEASE_TAG_PREFIX"] = prefix
+          env["K_CHANGELOG_TAG_PREFIX"] = prefix
+        end
         return env unless config.shared_changelog?
         if config.member_local_changelog?(member) || independent_version_series_member?(member)
           return env.merge(
