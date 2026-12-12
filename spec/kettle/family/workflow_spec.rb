@@ -58,6 +58,58 @@ RSpec.describe Kettle::Family::Workflow do
     expect(git.call("-C", seed, "show", "origin/#{branch}:committed.txt")).to eq("local commit\n")
   end
 
+  it "returns merged feature branches home and excludes blocked members before up" do
+    write_config(command: ["ruby", "-e", "true"])
+    allow(Open3).to receive(:capture3).and_call_original
+    allow(Open3).to receive(:capture3).with("gh", any_args).and_return(["", "", instance_double(Process::Status, success?: false)])
+    remote = File.join(@tmpdir, "remote.git")
+    git = lambda do |*args|
+      output, status = Open3.capture2e("git", *args)
+      raise output unless status.success?
+      output
+    end
+    git.call("init", "--bare", "--initial-branch=main", remote)
+    alpha = member_at("alpha")
+    beta = member_at("beta")
+    [alpha, beta].each_with_index do |member, index|
+      git.call("clone", remote, member.root)
+      git.call("-C", member.root, "config", "user.email", "test@example.test")
+      git.call("-C", member.root, "config", "user.name", "Test")
+      git.call("-C", member.root, "config", "commit.gpgsign", "false")
+      next unless index.zero?
+
+      git.call("-C", member.root, "switch", "-c", "main")
+      File.write(File.join(member.root, "README.md"), "seed\n")
+      git.call("-C", member.root, "add", "README.md")
+      git.call("-C", member.root, "commit", "-m", "seed")
+      git.call("-C", member.root, "push", "-u", "origin", "main")
+    end
+    git.call("-C", beta.root, "fetch", "origin")
+    git.call("-C", beta.root, "switch", "main")
+    git.call("-C", alpha.root, "remote", "set-head", "origin", "main")
+    git.call("-C", beta.root, "remote", "set-head", "origin", "main")
+    # alpha: feature branch merged upstream, remote branch deleted.
+    git.call("-C", alpha.root, "switch", "-c", "feat/done")
+    File.write(File.join(alpha.root, "done.txt"), "done\n")
+    git.call("-C", alpha.root, "add", "done.txt")
+    git.call("-C", alpha.root, "commit", "-m", "done")
+    git.call("-C", alpha.root, "push", "-u", "origin", "feat/done")
+    git.call("-C", alpha.root, "push", "origin", "feat/done:main")
+    git.call("-C", alpha.root, "push", "origin", "--delete", "feat/done")
+    # beta: local-only branch that was never pushed.
+    git.call("-C", beta.root, "switch", "-c", "feat/local")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+
+    results = described_class.new(command: "up", config: config, members: [alpha, beta], execute: true).results
+
+    merged = results.select { |result| result.phase == "merged_branch_check" }
+    expect(merged.map { |result| [result.member_name, result.ok?] }).to eq([["alpha", true], ["beta", false]])
+    expect(git.call("-C", alpha.root, "branch", "--show-current").strip).to eq("main")
+    expect(git.call("-C", beta.root, "branch", "--show-current").strip).to eq("feat/local")
+    expect(results.map { |result| [result.member_name, result.phase] }).to include(["alpha", "pull"], ["alpha", "push"])
+    expect(results.map(&:member_name).count("beta")).to eq(1)
+  end
+
   it "runs push once for members sharing a single git root" do
     write_config(command: ["ruby", "-e", "true"])
     repo = File.join(@tmpdir, "mono")

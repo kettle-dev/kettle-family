@@ -1,0 +1,209 @@
+# frozen_string_literal: true
+
+require "json"
+require "open3"
+
+module Kettle
+  module Family
+    # Family-level preflight: return member checkouts parked on a feature
+    # branch that has already been merged to their default branch.
+    #
+    # Why this gate exists: after a feature branch's PR merges (and GitHub
+    # deletes the remote branch), the checkout stays on the feature branch.
+    # The next `up` dies on `git pull` ("no such ref was fetched"), and
+    # bundle/template commands stop at the branch gate. Nothing ever brought
+    # the checkout home, so every fix needed a manual cleanup.
+    #
+    # Per git root (monorepo members share one), in execute mode:
+    #   * on an expected branch (default, configured release/stack lane, or
+    #     --branch override) or a detached HEAD: nothing to do (other gates
+    #     own detached HEADs).
+    #   * merged feature branch, no tracked changes: switch to the default
+    #     branch and delete the local feature branch.
+    #   * merged but with tracked changes: left alone; the member is blocked.
+    #   * unmerged with a live upstream: left alone (work in progress).
+    #   * unmerged with its upstream gone, or never pushed: never deleted;
+    #     the member is blocked with a remedy.
+    #
+    # "Merged" means any of: HEAD is an ancestor of origin/<default> (merge
+    # commit or fast-forward); every commit's patch is already upstream
+    # (`git cherry`, rebase-merge); or a merged GitHub PR for the branch has a
+    # head that contains HEAD (squash-merge; needs `gh`, fails closed).
+    #
+    # Blocked members are excluded from the command by the caller; the rest
+    # continue. A blocked member is never modified.
+    class MergedBranchCheck
+      PHASE = "merged_branch_check"
+
+      GATED_COMMANDS = %w[up pull push sync bump bup template gha-sha-pins].freeze
+
+      def self.gated?(command)
+        GATED_COMMANDS.include?(command.to_s)
+      end
+
+      def self.call(config:, members:, overrides: {})
+        new(config: config, members: members, overrides: overrides).call
+      end
+
+      def initialize(config:, members:, overrides: {})
+        @config = config
+        @members = members
+        @overrides = overrides || {}
+      end
+
+      # One CommandResult per member, but only for members where something
+      # happened (returned home) or something blocks them.
+      def call
+        GitRoots.group(members).values.flat_map do |group|
+          outcome = check_root(group.first)
+          next [] unless outcome
+
+          group.map { |member| result(member, **outcome) }
+        end
+      end
+
+      private
+
+      attr_reader :config, :members, :overrides
+
+      def branch_check
+        @branch_check ||= BranchCheckoutCheck.new(config: config, members: members, overrides: overrides)
+      end
+
+      def check_root(member)
+        root = member.root
+        current = git(root, "branch", "--show-current")
+        return nil if current.nil? || current.empty?
+
+        expected = branch_check.expected_branches_for(member)
+        return nil if expected.nil? || expected.include?(current)
+
+        default = expected.first
+        git(root, "fetch", "--quiet", "--prune", "origin")
+        merged_by = merged_via(root, current, default)
+
+        if merged_by
+          return blocked(current, "#{current} is merged (#{merged_by}) but has uncommitted tracked changes; commit or stash them, then `git -C #{root} switch #{default}`") if dirty?(root)
+
+          return return_home(root, current, default, merged_by)
+        end
+
+        upstream = configured_upstream(root, current)
+        if upstream.nil?
+          return blocked(current, "#{current} is not merged and was never pushed; push it with `git -C #{root} push -u origin #{current}` or switch to #{default}")
+        end
+        unless git(root, "rev-parse", "--verify", "--quiet", "refs/remotes/#{upstream}")
+          return blocked(current, "#{current} is not merged and its upstream #{upstream} is gone (closed PR or deleted branch); inspect it, then `git -C #{root} switch #{default}` and `git -C #{root} branch -D #{current}` if it is no longer needed")
+        end
+
+        nil
+      end
+
+      def return_home(root, current, default, merged_by)
+        switched = git(root, "switch", default) || git(root, "switch", "--track", "-c", default, "origin/#{default}")
+        return blocked(current, "#{current} is merged (#{merged_by}) but switching to #{default} failed; switch manually") unless switched
+
+        deleted = git(root, "branch", "-D", current)
+        message = "#{current} was merged (#{merged_by}); switched to #{default}"
+        message += deleted ? " and deleted #{current}" : " (could not delete #{current})"
+        {ok: true, branch: default, message: message}
+      end
+
+      def blocked(current, message)
+        {ok: false, branch: current, message: message}
+      end
+
+      def merged_via(root, current, default)
+        upstream_default = "origin/#{default}"
+        return nil unless git(root, "rev-parse", "--verify", "--quiet", upstream_default)
+
+        # A fresh local branch (never pushed) is trivially an ancestor of the
+        # default branch; only a branch that was published can be "merged".
+        if published?(root, current)
+          return "merged into #{upstream_default}" if ancestor?(root, "HEAD", upstream_default)
+          return "patches already in #{upstream_default}" if patches_upstream?(root, upstream_default)
+        end
+
+        squash_merged_pr(root, current)
+      end
+
+      def published?(root, current)
+        !configured_upstream(root, current).nil?
+      end
+
+      # "origin/feat/x" from branch config, even when that remote branch has
+      # since been deleted (`@{upstream}` stops resolving once it is pruned).
+      def configured_upstream(root, current)
+        remote = git(root, "config", "--get", "branch.#{current}.remote")
+        merge = git(root, "config", "--get", "branch.#{current}.merge")
+        return nil if remote.nil? || remote.empty? || merge.nil? || merge.empty?
+
+        "#{remote}/#{merge.delete_prefix("refs/heads/")}"
+      end
+
+      def ancestor?(root, commit, ref)
+        _out, _err, status = Open3.capture3("git", "merge-base", "--is-ancestor", commit, ref, chdir: root)
+        status.success?
+      rescue SystemCallError
+        false
+      end
+
+      def patches_upstream?(root, upstream_default)
+        out = git(root, "cherry", upstream_default, "HEAD")
+        return false if out.nil? || out.empty?
+
+        out.lines.all? { |line| line.start_with?("-") }
+      end
+
+      # A squash merge leaves no ancestry link, so ask GitHub: a merged PR from
+      # this branch whose head contains the local HEAD means nothing local is
+      # unmerged. Commits added locally after the merge fail this check.
+      def squash_merged_pr(root, current)
+        out, _err, status = Open3.capture3("gh", "pr", "list", "--head", current, "--state", "merged", "--json", "number,headRefOid", chdir: root)
+        return nil unless status.success?
+
+        head = git(root, "rev-parse", "HEAD")
+        JSON.parse(out).each do |pr|
+          pr_head = pr["headRefOid"].to_s
+          next if pr_head.empty?
+
+          git(root, "fetch", "--quiet", "origin", "pull/#{pr["number"]}/head") unless git(root, "cat-file", "-e", "#{pr_head}^{commit}")
+          return "squash-merged in PR ##{pr["number"]}" if pr_head == head || ancestor?(root, head, pr_head)
+        end
+        nil
+      rescue SystemCallError, JSON::ParserError
+        nil
+      end
+
+      def dirty?(root)
+        out = git(root, "status", "--porcelain", "--untracked-files=no")
+        out.nil? || !out.empty?
+      end
+
+      # Stripped stdout on success, nil on failure.
+      def git(root, *args)
+        out, _err, status = Open3.capture3("git", *args, chdir: root)
+        status.success? ? out.strip : nil
+      rescue SystemCallError
+        nil
+      end
+
+      def result(member, ok:, branch:, message:)
+        CommandResult.new(
+          member_name: member.name,
+          phase: PHASE,
+          command: ["internal", PHASE],
+          workdir: member.root,
+          status: ok ? 0 : 1,
+          success: ok,
+          stdout: ok ? message : "",
+          stderr: ok ? "" : message,
+          elapsed_seconds: 0.0,
+          skipped: false,
+          reason: ok ? nil : "member is on an unmerged or blocked feature branch",
+          branch: branch
+        )
+      end
+    end
+  end
+end
