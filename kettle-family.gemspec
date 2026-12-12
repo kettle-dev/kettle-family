@@ -163,6 +163,6 @@ Gem::Specification.new do |spec|
   # See: https://github.com/vcr/vcr/issues/1057
   # spec.add_development_dependency("vcr", ">= 4")                        # 6.0 claims to support ruby >= 2.3, but fails on ruby 2.4
   # spec.add_development_dependency("webmock", ">= 3")                    # Last version to support ruby >= 2.3
-  spec.add_development_dependency("gem_mine", "~> 0.1", ">= 0.1.3")                 # ruby >= 3.2.0, disposable fixture gems installed into an isolated GEM_HOME
+  spec.add_development_dependency("gem_mine", "~> 0.1", ">= 0.1.13")                 # ruby >= 3.2.0, disposable fixture gems installed into an isolated GEM_HOME
   spec.add_development_dependency("webrick", "~> 1.9")                             # Ruby 4 extracted stdlib, local gem-server integration specs
 end
