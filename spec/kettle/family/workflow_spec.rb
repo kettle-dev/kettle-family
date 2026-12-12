@@ -938,18 +938,15 @@ RSpec.describe Kettle::Family::Workflow do
       expect(Kettle::Family::BranchCheckoutCheck).to have_received(:call).with(hash_including(env: hash_including("K_JEM_TEMPLATING" => "true")))
     end
 
-    it "passes each member's template exclusions to the branch check" do
+    it "passes the current Gemfile preparation environment to the branch check" do
       config = Kettle::Family::Config.load(root: @tmpdir)
       alpha = member_at("alpha")
       beta = member_at("beta")
       allow(Kettle::Family::BranchCheckoutCheck).to receive(:call).and_return(branch_check_result(ok: true))
       workflow = described_class.new(command: "template", config: config, members: [alpha, beta], execute: true, env_overrides: {"KETTLE_JEM_LOCAL_GEM_EXCLUSIONS" => "shared"})
-      allow(workflow).to receive(:compute_local_gem_exclusions).with(alpha).and_return(["excluded"])
-      allow(workflow).to receive(:compute_local_gem_exclusions).with(beta).and_return([])
-
       workflow.send(:branch_checkout_preflight_results)
 
-      expect(Kettle::Family::BranchCheckoutCheck).to have_received(:call).with(hash_including(local_gem_exclusions: {"alpha" => ["excluded"], "beta" => ["shared"]}))
+      expect(Kettle::Family::BranchCheckoutCheck).to have_received(:call).with(hash_including(member_envs: hash_including("alpha" => hash_including("BUNDLE_GEMFILE" => File.join(alpha.root, "Gemfile")), "beta" => hash_including("BUNDLE_GEMFILE" => File.join(beta.root, "Gemfile")))))
     end
 
     it "does not run the check for plan (non-execute) runs of gated commands" do
@@ -1030,6 +1027,7 @@ RSpec.describe Kettle::Family::Workflow do
       config = Kettle::Family::Config.load(root: @tmpdir)
       alpha = member_at("alpha")
       failing = rebase_result("alpha", ok: false)
+      allow(Kettle::Family::GemfileProbe).to receive(:call).and_return({"paths" => []})
       allow(Kettle::Family::RebaseCheck).to receive(:call).and_return([failing])
       workflow = described_class.new(command: "template", config: config, members: [alpha], execute: true)
       allow(workflow).to receive(:template_with_worktree_sync_results).and_return([])

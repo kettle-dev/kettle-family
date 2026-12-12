@@ -13,6 +13,9 @@ RSpec.describe Kettle::Family::Workflow do
   # adapter locally.
   before do
     Kettle::Family.mise_adapter = build_mise_adapter(executable: nil)
+    # These workflow fixtures use synthetic member Gemfiles; source probing is
+    # exercised separately against real Gemfiles and sibling repositories.
+    allow(Kettle::Family::GemfileProbe).to receive(:call).and_return({"paths" => []})
   end
 
   around do |example|

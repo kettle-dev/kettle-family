@@ -10,6 +10,7 @@ require "open3"
 require "pathname" # rubocop:disable Lint/RedundantRequireStatement -- Workflow uses Pathname directly and must load it when required standalone.
 require "rbconfig"
 require "shellwords"
+require "bundler"
 require "yaml"
 require "date"
 require "psych/merge"
@@ -327,7 +328,10 @@ module Kettle
           )
         end
 
-        workflow_results = branch_checkout_dirty_preflight_results
+        refreshed_members = rediscovered_selected_members(members.map(&:name))
+        refreshed_members = members if refreshed_members.empty?
+        workflow_results = branch_checkout_preflight_results(checked_members: refreshed_members)
+        workflow_results += branch_checkout_dirty_preflight_results if workflow_results.all?(&:ok?)
         if workflow_results.all?(&:ok?)
           workflow_results += if !config.release_target_branches.empty?
             branch_target_results
@@ -2225,20 +2229,17 @@ module Kettle
       # from a branch the family expects — its default branch, a configured
       # release/stack lane, or a --branch override — or the run stops before
       # any member is touched. Plan (non-execute) runs are exempt.
-      def branch_checkout_preflight_results
+      def branch_checkout_preflight_results(checked_members: members)
         return [] unless execute && BranchCheckoutCheck.gated?(command)
 
         effective_env = ENV.to_h.merge(workflow_env)
         effective_env = execution_profile(template_execution_profile, effective_env) if command == "template"
-        exclusions = if command == "template"
-          members.to_h do |member|
-            member_env = effective_env.merge(template_prepare_env(member: member))
-            [member.name, member_env.fetch("KETTLE_JEM_LOCAL_GEM_EXCLUSIONS", "").to_s.split(",").map(&:strip)]
+        member_envs = if command == "template"
+          checked_members.to_h do |member|
+            [member.name, Bundler.unbundled_env.merge(template_bundler_update_env(template_prepare_env, member))]
           end
-        else
-          {}
         end
-        result = BranchCheckoutCheck.call(config: config, members: members, overrides: branch_overrides, env: effective_env, local_gem_exclusions: exclusions)
+        result = BranchCheckoutCheck.call(config: config, members: checked_members, overrides: branch_overrides, env: effective_env, member_envs: member_envs, mise_adapter: @mise_adapter)
         result.ok? ? [] : [result]
       end
 

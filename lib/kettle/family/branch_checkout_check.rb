@@ -38,16 +38,18 @@ module Kettle
         GATED_COMMANDS.include?(command.to_s)
       end
 
-      def self.call(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)
-        new(config: config, members: members, overrides: overrides, env: env, local_gem_exclusions: local_gem_exclusions).call
+      def self.call(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)
+        new(config: config, members: members, overrides: overrides, env: env, local_gem_exclusions: local_gem_exclusions, member_envs: member_envs, mise_adapter: mise_adapter).call
       end
 
-      def initialize(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)
+      def initialize(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)
         @config = config
         @members = members
         @overrides = overrides || {}
         @env = env
         @local_gem_exclusions = local_gem_exclusions
+        @member_envs = member_envs
+        @mise_adapter = mise_adapter
       end
 
       def call
@@ -63,7 +65,7 @@ module Kettle
           stderr: "",
           elapsed_seconds: 0.0,
           skipped: false,
-          reason: found.empty? ? nil : "members checked out on unexpected branches",
+          reason: found.empty? ? nil : "branch or local dependency preflight failed",
           diagnostics: found
         )
       end
@@ -78,7 +80,7 @@ module Kettle
 
       private
 
-      attr_reader :config, :members, :overrides, :env, :local_gem_exclusions
+      attr_reader :config, :members, :overrides, :env, :local_gem_exclusions, :member_envs, :mise_adapter
 
       def diagnostics
         members.flat_map { |member| member_diagnostics(member) }.compact
@@ -157,6 +159,7 @@ module Kettle
       # versions whenever local sibling wiring is active. With released gems
       # the registry resolves instead, and checkout versions are irrelevant.
       def sibling_diagnostics(member)
+        return effective_sibling_diagnostics(member) if member_envs
         return [] unless local_wiring_active?
         return [] unless member.gemspec_path && File.file?(member.gemspec_path)
 
@@ -172,6 +175,38 @@ module Kettle
 
           version = sibling_version(sibling)
           next unless version
+          next if dependency.requirement.satisfied_by?(version)
+
+          sibling_mismatch_diagnostic(member, sibling, dependency, version)
+        end
+      end
+
+      def effective_sibling_diagnostics(member)
+        result = GemfileProbe.call(member: member, env: member_envs.fetch(member.name), mise_adapter: mise_adapter)
+        if result["error"]
+          return [{"kind" => "gemfile_probe_failed", "member" => member.name,
+                   "message" => "#{member.name}: could not inspect Gemfile before templating: #{result.fetch("error")}"}]
+        end
+
+        paths = result.fetch("paths")
+        return [] if paths.empty?
+
+        siblings = all_members_by_name
+        paths.filter_map do |path_dep|
+          sibling = siblings[path_dep.fetch("name")]
+          next unless sibling && Paths.same?(File.expand_path(path_dep.fetch("path"), member.root), sibling.root)
+
+          version = begin
+            Gem::Version.new(path_dep.fetch("version")) if path_dep["version"]
+          rescue ArgumentError
+            nil
+          end
+          unless version
+            next({"kind" => "sibling_version_unavailable", "member" => member.name, "sibling" => sibling.name,
+                  "message" => "#{member.name}: could not determine #{sibling.name}'s version from #{sibling.root}"})
+          end
+
+          dependency = Gem::Dependency.new(sibling.name, *path_dep.fetch("requirements"))
           next if dependency.requirement.satisfied_by?(version)
 
           sibling_mismatch_diagnostic(member, sibling, dependency, version)
