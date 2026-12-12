@@ -6040,7 +6040,10 @@ module Kettle
       # installed: its Appraisal.root.gemfile.lock is untracked, so a fresh
       # checkout has none and bupb fails with "This Bundle hasn't been
       # installed yet". Same check-then-repair shape as
-      # release_tool_bundle_probe: the passing check, or the install.
+      # release_tool_bundle_probe: the passing check, or the repair. The
+      # repair is `bundle update`, not `bundle install`: a stale lockfile can
+      # pin a gem release_pre_clean just uninstalled (unpublished), which
+      # install cannot resolve. The lockfile is untracked, so re-resolving is safe.
       def bup_appraisal_results(member:, runner:, memo:)
         return unless memo.last&.ok?
         return unless File.file?(File.join(member.root, "Appraisal.root.gemfile"))
@@ -6055,8 +6058,8 @@ module Kettle
           return
         end
 
-        repair = runner.call(member: member, phase: "bup_appraisal_bundle_repair", command: ["bundle", "install"], env: env)
-        # A failed check is diagnostic, not a failure, if the install succeeds.
+        repair = runner.call(member: member, phase: "bup_appraisal_bundle_repair", command: ["bundle", "update"], env: env)
+        # A failed check is diagnostic, not a failure, if the repair succeeds.
         memo.concat(repair.ok? ? [repair] : [check, repair])
       end
 

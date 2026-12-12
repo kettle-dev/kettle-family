@@ -1578,18 +1578,18 @@ RSpec.describe Kettle::Family::Workflow do
       expect(results).to all(be_ok)
     end
 
-    it "installs the appraisal root bundle when the check fails" do
+    it "updates the appraisal root bundle when the check fails, so stale unpublished pins re-resolve" do
       results = probe(probe_runner({"bup_appraisal_bundle_check" => false, "bup_appraisal_bundle_repair" => true}, captured = []))
 
       expect(results.map(&:phase)).to eq(%w[bup_appraisal_bundle_repair])
       expect(results.last).to be_ok
       expect(captured.map { |(_phase, command, env)| [command, env.fetch("BUNDLE_GEMFILE"), env.fetch("BUNDLE_LOCKFILE")] }).to eq([
         [["bundle", "check"], "Appraisal.root.gemfile", "Appraisal.root.gemfile.lock"],
-        [["bundle", "install"], "Appraisal.root.gemfile", "Appraisal.root.gemfile.lock"]
+        [["bundle", "update"], "Appraisal.root.gemfile", "Appraisal.root.gemfile.lock"]
       ])
     end
 
-    it "retains the failure when installing the appraisal root bundle fails" do
+    it "retains the failure when updating the appraisal root bundle fails" do
       results = probe(probe_runner("bup_appraisal_bundle_check" => false, "bup_appraisal_bundle_repair" => false))
 
       expect(results.map(&:phase)).to eq(%w[bup_appraisal_bundle_check bup_appraisal_bundle_repair])
