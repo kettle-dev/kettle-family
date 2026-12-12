@@ -16,9 +16,9 @@ PATH
       ast-crispr-toml (>= 7.1.11, < 9)
       command_kit (~> 0.6)
       command_kit-completion (~> 0.1)
-      kettle-changelog (~> 1.0, >= 1.0.28)
-      kettle-deps-floor (~> 0.1, >= 0.1.8)
-      kettle-dev (~> 3.1, >= 3.1.47)
+      kettle-changelog (~> 1.0, >= 1.0.29)
+      kettle-deps-floor (~> 0.1, >= 0.1.9)
+      kettle-dev (~> 3.1, >= 3.1.48)
       kettle-gha-pins (~> 0.3, >= 0.3.25)
       kettle-jem (>= 7.1.28, < 9)
       kettle-ndjson (~> 0.1, >= 0.1.29)
@@ -175,22 +175,22 @@ GEM
       ast-merge (= 8.0.2)
       tree_haver (= 8.0.2)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-changelog (1.0.28)
+    kettle-changelog (1.0.29)
       ast-crispr-markdown-markly (>= 7.1.1, < 9)
-      kettle-dev (~> 3.1, >= 3.1.44)
+      kettle-dev (~> 3.1, >= 3.1.48)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-deps-floor (0.1.8)
-      kettle-changelog (~> 1.0, >= 1.0.28)
-      kettle-dev (~> 3.1, >= 3.1.44)
+    kettle-deps-floor (0.1.9)
+      kettle-changelog (~> 1.0, >= 1.0.29)
+      kettle-dev (~> 3.1, >= 3.1.48)
       kettle-ndjson (~> 0.1, >= 0.1.27)
       prism (>= 1.3)
       version_gem (~> 1.1, >= 1.1.17)
-    kettle-dev (3.1.47)
+    kettle-dev (3.1.48)
       emoji_regex (>= 15.0)
-      kettle-gha-pins (~> 0.3, >= 0.3.25)
-      kettle-ndjson (~> 0.1, >= 0.1.29)
-      kettle-rb (~> 0.1, >= 0.1.26)
-      kettle-test (~> 2.0, >= 2.0.34)
+      kettle-gha-pins (~> 0.3, >= 0.3.26)
+      kettle-ndjson (~> 0.1, >= 0.1.30)
+      kettle-rb (~> 0.1, >= 0.1.27)
+      kettle-test (~> 2.0, >= 2.0.35)
       ruby-progressbar (~> 1.13)
       tty-progressbar (~> 0.18)
       version_gem (~> 1.1, >= 1.1.17)
@@ -739,9 +739,9 @@ CHECKSUMS
   irb (1.19.0) sha256=55ee56acbdd6c9fe06a2e6909f46a24e5c41f45f16906bab04e8049cf46f1d27
   json (3.3.0) sha256=94cf56d788d6c3f7728e8e8d8d1a33f6423f8497a65239c0710dd6a3320f4a0a
   json-merge (8.0.2) sha256=4828ed5d54c1a85efa99def34f08e402701a157cd5456d08b43f396bf2bde474
-  kettle-changelog (1.0.28) sha256=d3eb20e2d64e5f0e3686cdfee2275623ef54d57a4ef50d53de0f38790fc1daeb
-  kettle-deps-floor (0.1.8) sha256=69583745399bbbb6be4676842f9eea682e33da79f2ab5775aa42b73711efe308
-  kettle-dev (3.1.47) sha256=c6cb63e66690f77b1926165a70ae7f3c8d0f2203aa1d944b5145d16a272ef5c9
+  kettle-changelog (1.0.29) sha256=3e2674abf362d907bd7d29bbfaadbb95fbe117c5a2b32d5bad1a2aa1518c6230
+  kettle-deps-floor (0.1.9) sha256=96921ebbceb66a698a161087769b9ed53a8be633a18635789f08644ec93d9f14
+  kettle-dev (3.1.48) sha256=4afcd329149565c045e41fe888939adff6531088fa4830eb54ba5aafb852fece
   kettle-family (1.3.80)
   kettle-gha-pins (0.3.26) sha256=a4e41f9674580f83519960ed5cbb0064c6eb1b15db5f18741ea1cf2c928f96e9
   kettle-jem (8.0.3) sha256=4c6704bb7779b3e494f254672b982fc46c2cbd889b48021e96be173c39a56371
