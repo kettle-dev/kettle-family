@@ -64,6 +64,7 @@ module Kettle
       PRE_TEMPLATE_BOOTSTRAP_GEMS = %w[nomono kettle-dev].freeze
       REPORTED_MEMBER_COMMANDS = %w[sync lint docs bex].freeze
       # These already render their own progress pane; only the NDJSON events are added.
+      GEM_SIGNING_KEY_FILE = "gem-private_key.pem"
       EVENT_ONLY_MEMBER_COMMANDS = %w[bup bupb update-bundler gha-sha-pins].freeze
 
       GIT_SYNC_COMMANDS = {
@@ -2714,11 +2715,12 @@ module Kettle
         drift_phase = {label: "bootstrap dependency drift", method: :release_preflight_bootstrap_drift_results} unless config.release_drift_check_gems.empty?
         dirty_phase = {label: "branch checkout readiness", method: :release_preflight_branch_checkout_dirty_results}
         signing_phase = {label: "gem signing password", method: :release_preflight_signing_password_results}
+        signing_key_phase = release_signing_key_check_required? ? {label: "gem signing key", method: :release_preflight_signing_key_results} : nil
         secrets_phase = release_secrets_authorization_required? ? {label: "secrets provider authorization", method: :release_preflight_secrets_authorization_results} : nil
         remote_phase = release_remote_check_required? ? {label: "git remote hygiene", method: :release_preflight_remote_results} : nil
         gha_sha_pins_phase = release_gha_sha_pins_preflight_required? ? {label: "GitHub Actions SHA pins", method: :release_preflight_gha_sha_pins_results} : nil
 
-        [rebase_phase, maintenance_phase, bump_phase, drift_phase, secrets_phase, remote_phase, gha_sha_pins_phase, dirty_phase, signing_phase].compact
+        [rebase_phase, signing_key_phase, maintenance_phase, bump_phase, drift_phase, secrets_phase, remote_phase, gha_sha_pins_phase, dirty_phase, signing_phase].compact
       end
 
       # Release prep rewrites CHANGELOG.md, README, docs and lockfiles, so each
@@ -2954,6 +2956,30 @@ module Kettle
         []
       rescue Error => error
         [release_preflight_error_result("secrets_provider_authorization", error.message)]
+      end
+
+      # kettle-jem gemspecs sign with ~/.ssh/gem-private_key.pem. Without it
+      # `gem build` fails only after release prep (changelog, appraisals, docs,
+      # lockfiles) has run and been committed, so check before any of that.
+      def release_preflight_signing_key_results
+        return [] if File.file?(gem_signing_key_path)
+
+        [release_preflight_error_result(
+          "gem_signing_key",
+          "gem signing key not found at #{gem_signing_key_path}; restore it, or set SKIP_GEM_SIGNING=true to build unsigned"
+        )]
+      end
+
+      def release_signing_key_check_required?
+        execute && gem_signing_required? && members.any? { |member| default_signing_key_gemspec?(member) }
+      end
+
+      def default_signing_key_gemspec?(member)
+        signed_gemspec?(member) && File.read(member.gemspec_path).include?(GEM_SIGNING_KEY_FILE)
+      end
+
+      def gem_signing_key_path
+        File.join(Gem.user_home, ".ssh", GEM_SIGNING_KEY_FILE)
       end
 
       def release_preflight_signing_password_results
