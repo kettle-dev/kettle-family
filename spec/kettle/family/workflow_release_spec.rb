@@ -174,6 +174,51 @@ RSpec.describe Kettle::Family::Workflow do
     end
   end
 
+  describe "gem signing key preflight" do
+    def key_signed_member(name)
+      member = ready_member(name)
+      gemspec = File.join(member.root, "#{name}.gemspec")
+      File.write(gemspec, "Gem::Specification.new do |spec|\n  spec.signing_key = File.join(Gem.user_home, '.ssh', 'gem-private_key.pem')\nend\n")
+      Kettle::Family::Member.new(name: name, root: member.root, gemspec_path: gemspec, version_file: nil, version: member.version, dependencies: [])
+    end
+
+    def key_workflow(home, member)
+      write_release_config
+      allow(Gem).to receive(:user_home).and_return(home)
+      described_class.new(command: "release", config: Kettle::Family::Config.load(root: @tmpdir), members: [member], execute: true)
+    end
+
+    it "fails before release prep when the signing key is missing" do
+      Dir.mktmpdir do |home|
+        workflow = key_workflow(home, key_signed_member("alpha"))
+
+        expect(workflow.send(:release_preflight_phases).map { |phase| phase[:label] }).to include("gem signing key")
+        results = workflow.send(:release_preflight_signing_key_results)
+        expect(results.map(&:phase)).to eq(["gem_signing_key"])
+        expect(results.first).not_to be_ok
+        expect(results.first.stderr).to include(File.join(home, ".ssh", "gem-private_key.pem"), "SKIP_GEM_SIGNING=true")
+      end
+    end
+
+    it "passes when the signing key exists" do
+      Dir.mktmpdir do |home|
+        FileUtils.mkdir_p(File.join(home, ".ssh"))
+        File.write(File.join(home, ".ssh", "gem-private_key.pem"), "key")
+
+        expect(key_workflow(home, key_signed_member("alpha")).send(:release_preflight_signing_key_results)).to be_empty
+      end
+    end
+
+    it "is skipped when signing is disabled or no gemspec uses the default key" do
+      Dir.mktmpdir do |home|
+        stub_env("SKIP_GEM_SIGNING" => "true")
+        expect(key_workflow(home, key_signed_member("alpha")).send(:release_preflight_phases).map { |phase| phase[:label] }).not_to include("gem signing key")
+        stub_env("SKIP_GEM_SIGNING" => nil)
+        expect(key_workflow(home, ready_member("beta")).send(:release_preflight_phases).map { |phase| phase[:label] }).not_to include("gem signing key")
+      end
+    end
+  end
+
   it "omits the pre-release maintenance phase when no commands are configured" do
     write_release_config
     config = Kettle::Family::Config.load(root: @tmpdir)

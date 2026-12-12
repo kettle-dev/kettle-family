@@ -28,6 +28,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Release preflight checks that the gem signing key
+  (`~/.ssh/gem-private_key.pem`) exists when a selected gemspec signs with it,
+  instead of failing at `rake build` after release prep
+  ([#149](https://github.com/kettle-dev/kettle-family/issues/149)).
+
 ### Security
 
 ## [1.3.79] - 2026-12-11
