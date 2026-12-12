@@ -36,6 +36,17 @@ AI-assisted PRs are welcome as long as you review the diff, run the test suite, 
 This repository ships an `AGENTS.md` with project conventions and is actively developed using [Cloudroom][🖇cloudroom].
 If you want to try Cloudroom, signing up with [my referral link][🖇cloudroom] supports ongoing maintenance of this project at no extra cost to you.
 
+## OS platform CI branches
+
+Pull requests run Linux workflows by default. macOS workflows are available by
+branch naming convention so ordinary PRs do not spend CI time on second-tier OS
+platforms.
+
+- Use a branch named `macos/*` or `platforms/*` to run macOS workflows for a
+  pull request.
+
+Pushes to the default branch continue to run the configured platform workflows.
+
 ## Executables vs Rake tasks
 
 Executables shipped by dependencies, such as kettle-dev, and stone_checksums, are available
