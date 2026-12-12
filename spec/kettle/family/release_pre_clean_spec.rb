@@ -182,21 +182,9 @@ RSpec.describe Kettle::Family::ReleasePreClean do
     end
   end
 
+  # Hot-loading itself is covered with real installed gems in
+  # spec/integration/release_pre_clean_hot_load_spec.rb.
   describe "gems the running process has loaded (issues #137, #140)" do
-    # A running gem's lib dir with lazily loaded library code, a side-effect
-    # file that must never be hot-loaded, and optionally a broken file.
-    def running_gem_lib(root, namespace, broken: false)
-      lib = File.join(root, "lib")
-      FileUtils.mkdir_p(File.join(lib, namespace, "rakelib"))
-      File.write(File.join(lib, "#{namespace}.rb"), "module #{namespace.capitalize}; end\n")
-      File.write(File.join(lib, namespace, "lazy.rb"), "module #{namespace.capitalize}; LAZY = true; end\n")
-      File.write(File.join(lib, namespace, "tasks.rb"), "raise 'tasks.rb must not be hot-loaded'\n")
-      File.write(File.join(lib, namespace, "rakelib", "x.rb"), "raise 'rakelib must not be hot-loaded'\n")
-      File.write(File.join(lib, namespace, "broken.rb"), "raise 'broken'\n") if broken
-      $LOAD_PATH.unshift(lib)
-      lib
-    end
-
     def loaded(specs)
       allow(Gem).to receive(:loaded_specs).and_return(specs.transform_values { |(version, lib)|
         instance_double(Gem::Specification, version: Gem::Version.new(version), full_require_paths: Array(lib))
@@ -208,55 +196,6 @@ RSpec.describe Kettle::Family::ReleasePreClean do
       allow(File).to receive(:file?).and_call_original
       allow(File).to receive(:file?).with("/repo/#{name}/Gemfile.lock").and_return(false)
       alpha
-    end
-
-    after { $LOAD_PATH.reject! { |path| path.start_with?(Dir.tmpdir) } }
-
-    it "hot-loads a running unreleased gem, then uninstalls it" do
-      Dir.mktmpdir do |home|
-        Dir.mktmpdir do |gem_root|
-          lib = running_gem_lib(gem_root, "hotloadok")
-          family = isolated_member("kettle-family")
-          write_installed(home, "kettle-family", "1.3.79")
-          with_gem_homes([home])
-          with_registry("kettle-family" => ["1.3.78"])
-          loaded("kettle-family" => ["1.3.79", lib])
-          runner = runner_that_removes(home)
-
-          results = described_class.new(config: config_double, members: [family], execute: true, runner: runner).results
-
-          expect(defined?(Hotloadok::LAZY)).to eq("constant")
-          expect(results.map(&:ok?)).to eq([true])
-          expect(runner).to have_received(:call).with(hash_including(command: ["gem", "uninstall", "kettle-family:1.3.79", "--executables"]))
-          expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(false)
-        end
-      end
-    end
-
-    it "keeps a running gem that cannot be hot-loaded and says how to remove it" do
-      Dir.mktmpdir do |home|
-        Dir.mktmpdir do |gem_root|
-          lib = running_gem_lib(gem_root, "hotloadbroken", broken: true)
-          family = isolated_member("kettle-family")
-          write_installed(home, "kettle-family", "1.3.79")
-          with_gem_homes([home])
-          with_registry("kettle-family" => ["1.3.78"])
-          loaded("kettle-family" => ["1.3.79", lib])
-          runner = runner_that_removes(home)
-
-          results = nil
-          expect {
-            results = described_class.new(config: config_double, members: [family], execute: true, runner: runner).results
-          }.to output(/could not hot-load kettle-family/).to_stderr
-
-          expect(runner).not_to have_received(:call)
-          expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(true)
-          expect(results.length).to eq(1)
-          expect(results.first).to be_ok
-          expect(results.first.reason).to include("warning", "kettle-family 1.3.79")
-          expect(results.first.stdout).to include("could not be hot-loaded", "gem uninstall kettle-family:1.3.79 --executables")
-        end
-      end
     end
 
     it "still removes an unreleased version when the running process loaded a different one" do
@@ -272,29 +211,6 @@ RSpec.describe Kettle::Family::ReleasePreClean do
 
         expect(results.map(&:ok?)).to eq([true])
         expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(false)
-      end
-    end
-
-    it "uninstalls a hot-loaded running gem in the same batch as the other candidates" do
-      Dir.mktmpdir do |home|
-        Dir.mktmpdir do |gem_root|
-          lib = running_gem_lib(gem_root, "hotloadbatch")
-          family = isolated_member("kettle-family")
-          alpha = isolated_member("alpha")
-          write_installed(home, "kettle-family", "1.3.79")
-          write_installed(home, "alpha", "2.0.0")
-          with_gem_homes([home])
-          with_registry("kettle-family" => ["1.3.78"], "alpha" => ["1.0.0"])
-          loaded("kettle-family" => ["1.3.79", lib])
-          runner = runner_that_removes(home)
-
-          results = described_class.new(config: config_double, members: [family, alpha], execute: true, runner: runner).results
-
-          expect(results.map(&:ok?)).to eq([true])
-          expect(runner).to have_received(:call).once.with(hash_including(command: ["gem", "uninstall", "alpha:2.0.0", "kettle-family:1.3.79", "--executables"]))
-          expect(File.exist?(File.join(home, "specifications", "kettle-family-1.3.79.gemspec"))).to be(false)
-          expect(File.exist?(File.join(home, "specifications", "alpha-2.0.0.gemspec"))).to be(false)
-        end
       end
     end
   end
