@@ -147,6 +147,12 @@ SENSITIVE_ENV_KEYS = %w[
   KETTLE_DEV_DEV
 ].freeze
 
+# Specs push between throwaway repos in tmpdirs. Never let a developer's
+# global git hooks (e.g. a signed-commits pre-push) run against them.
+ENV["GIT_CONFIG_COUNT"] = "1"
+ENV["GIT_CONFIG_KEY_0"] = "core.hooksPath"
+ENV["GIT_CONFIG_VALUE_0"] = File::NULL
+
 RSpec.configure do |config|
   config.include KettleFamilySpecSupport
   config.include_context "with mocked release secrets"
