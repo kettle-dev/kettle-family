@@ -20,6 +20,13 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Merged-branch preflight for `up`, `pull`, `push`, `sync`, `bump`, `bup`,
+  `template`, and `gha-sha-pins`: a member parked on a feature branch that is
+  already merged (merge commit, rebase, or squash via a merged GitHub PR) is
+  switched back to its default branch and the local branch is deleted.
+  Unmerged branches are never deleted; dirty, upstream-gone, or never-pushed
+  ones are excluded with a remedy while the rest of the family continues.
+
 ### Changed
 
 ### Deprecated

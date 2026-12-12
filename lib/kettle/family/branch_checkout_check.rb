@@ -68,6 +68,14 @@ module Kettle
         )
       end
 
+      # Branches +member+ may legitimately sit on (default branch, configured
+      # release/stack lanes, --branch override), or nil when the default
+      # branch cannot be determined. Shared with MergedBranchCheck.
+      def expected_branches_for(member)
+        default = default_branch(member.root)
+        default && expected_branches(member, default)
+      end
+
       private
 
       attr_reader :config, :members, :overrides, :env, :local_gem_exclusions

@@ -233,6 +233,15 @@ module Kettle
           return with_release_secrets_broker { release_results }
         end
 
+        # Runs first so merged feature branches are back on their default
+        # branch before the branch gate and sync commands look at them.
+        merged_branch_preflight = merged_branch_preflight_results
+        return merged_branch_preflight if merged_branch_preflight.any? && members.empty?
+
+        merged_branch_preflight + preflighted_results
+      end
+
+      def preflighted_results
         bundler_preflight = bundler_version_preflight_results
         return bundler_preflight unless bundler_preflight.empty?
 
@@ -2174,6 +2183,19 @@ module Kettle
 
         result = BundlerVersionCheck.call(config: config, members: members)
         result.ok? ? [] : [result]
+      end
+
+      # Returns members parked on already-merged feature branches to their
+      # default branch (see MergedBranchCheck). Members blocked on an unmerged
+      # or dirty feature branch are excluded; the rest continue. Plan
+      # (non-execute) runs are exempt.
+      def merged_branch_preflight_results
+        return [] unless execute && MergedBranchCheck.gated?(command)
+
+        results = MergedBranchCheck.call(config: config, members: members, overrides: branch_overrides)
+        blocked = results.reject(&:ok?).map(&:member_name)
+        @members = members.reject { |member| blocked.include?(member.name) } if blocked.any?
+        results
       end
 
       # Family-level branch gate for commands that mutate member bundles or
