@@ -133,11 +133,13 @@ siblings whose locally installed versions poison otherwise-clean<br />
 lockfiles. Published versions are never touched, so a member sitting at<br />
 its released version is left alone.</p>
 
-<p>Self-removal is expected and safe: the family tool itself is a candidate<br />
-like any other when its installed version is unreleased. The uninstall<br />
-runs in a subprocess and the running process has already loaded its code;<br />
-the executable falls back to the latest released install for subsequent<br />
-invocations.</p>
+<p>Gem versions the running process has activated (Gem.loaded_specs) must<br />
+still be removed, or the update re-pins them (issue #140). But their<br />
+code loads lazily (autoload and in-method <code>require</code>), so deleting them<br />
+mid-run crashes with a LoadError (issue #137). They are hot-loaded<br />
+first: every library file is required up front, then the gem is<br />
+uninstalled with the rest. A gem that cannot be hot-loaded is kept and<br />
+reported, with the uninstall command to run afterwards.</p>
 
 <p>The removal is the shared GemUninstallSupport batch: one invocation, the<br />
 documented –ignore-dependencies retry, cache removal, and post-uninstall<br />
@@ -267,18 +269,18 @@ re-enumeration proving the gems actually left the gem home.</p>
       <pre class="lines">
 
 
-45
-46
 47
 48
 49
 50
 51
 52
-53</pre>
+53
+54
+55</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/release_pre_clean.rb', line 45</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/release_pre_clean.rb', line 47</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>execute:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='label'>runner:</span> <span class='kw'>nil</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
@@ -343,23 +345,35 @@ re-enumeration proving the gems actually left the gem home.</p>
       <pre class="lines">
 
 
-56
-57
 58
 59
 60
 61
-62</pre>
+62
+63
+64
+65
+66
+67
+68
+69
+70</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/release_pre_clean.rb', line 56</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/release_pre_clean.rb', line 58</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_results'>results</span>
-  <span class='id identifier rubyid_candidates'>candidates</span> <span class='op'>=</span> <span class='id identifier rubyid_unreleased_installed_candidates'>unreleased_installed_candidates</span>
-  <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>if</span> <span class='id identifier rubyid_candidates'>candidates</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+  <span class='id identifier rubyid_running'>running</span><span class='comma'>,</span> <span class='id identifier rubyid_candidates'>candidates</span> <span class='op'>=</span> <span class='id identifier rubyid_unreleased_installed_candidates'>unreleased_installed_candidates</span><span class='period'>.</span><span class='id identifier rubyid_partition'>partition</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_version'>version</span><span class='op'>|</span> <span class='id identifier rubyid_loaded_by_running_process?'>loaded_by_running_process?</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid_version'>version</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+  <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>if</span> <span class='id identifier rubyid_candidates'>candidates</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_running'>running</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_hot_loaded'>hot_loaded</span><span class='comma'>,</span> <span class='id identifier rubyid_running'>running</span> <span class='op'>=</span> <span class='id identifier rubyid_running'>running</span><span class='period'>.</span><span class='id identifier rubyid_partition'>partition</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_name'>name</span><span class='comma'>,</span> <span class='id identifier rubyid__version'>_version</span><span class='op'>|</span> <span class='id identifier rubyid_hot_load'>hot_load</span><span class='lparen'>(</span><span class='id identifier rubyid_name'>name</span><span class='rparen'>)</span> <span class='rbrace'>}</span> <span class='kw'>if</span> <span class='id identifier rubyid_execute'>execute</span>
+  <span class='id identifier rubyid_candidates'>candidates</span> <span class='op'>+=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_hot_loaded'>hot_loaded</span><span class='rparen'>)</span>
 
   <span class='id identifier rubyid_host'>host</span> <span class='op'>=</span> <span class='id identifier rubyid_members'>members</span><span class='period'>.</span><span class='id identifier rubyid_first'>first</span> <span class='op'>||</span> <span class='id identifier rubyid_synthetic_host'>synthetic_host</span>
-  <span class='lbracket'>[</span><span class='id identifier rubyid_verified_uninstall_outcome'>verified_uninstall_outcome</span><span class='lparen'>(</span><span class='label'>candidates:</span> <span class='id identifier rubyid_candidates'>candidates</span><span class='comma'>,</span> <span class='label'>host:</span> <span class='id identifier rubyid_host'>host</span><span class='comma'>,</span> <span class='label'>command:</span> <span class='id identifier rubyid_batched_uninstall_command'>batched_uninstall_command</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='rparen'>)</span><span class='rbracket'>]</span>
+  <span class='id identifier rubyid_results'>results</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+  <span class='id identifier rubyid_results'>results</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_verified_uninstall_outcome'>verified_uninstall_outcome</span><span class='lparen'>(</span><span class='label'>candidates:</span> <span class='id identifier rubyid_candidates'>candidates</span><span class='comma'>,</span> <span class='label'>host:</span> <span class='id identifier rubyid_host'>host</span><span class='comma'>,</span> <span class='label'>command:</span> <span class='id identifier rubyid_batched_uninstall_command'>batched_uninstall_command</span><span class='lparen'>(</span><span class='id identifier rubyid_candidates'>candidates</span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='id identifier rubyid_candidates'>candidates</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+  <span class='id identifier rubyid_results'>results</span> <span class='op'>&lt;&lt;</span> <span class='id identifier rubyid_retained_running_gems_result'>retained_running_gems_result</span><span class='lparen'>(</span><span class='id identifier rubyid_running'>running</span><span class='comma'>,</span> <span class='id identifier rubyid_host'>host</span><span class='rparen'>)</span> <span class='kw'>unless</span> <span class='id identifier rubyid_running'>running</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+  <span class='id identifier rubyid_results'>results</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>

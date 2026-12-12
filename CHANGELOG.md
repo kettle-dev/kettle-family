@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.79] - 2026-12-11
+
+- TAG: [v1.3.79][1.3.79t]
+- COVERAGE: 93.68% -- 11206/11962 lines in 58 files
+- BRANCH COVERAGE: 78.30% -- 4755/6073 branches in 58 files
+- 40.60% documented
+
+### Added
+
 - Merged-branch preflight for `up`, `pull`, `push`, `sync`, `bump`, `bup`,
   `template`, and `gha-sha-pins`: a member parked on a feature branch that is
   already merged (merge commit, rebase, or squash via a merged GitHub PR) is
@@ -32,10 +51,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Development dependency `gem_mine` raised to `>= 0.1.13`; the `release_pre_clean`
   hot-load specs now install real multi-file fixture gems
   ([#147](https://github.com/kettle-dev/kettle-family/issues/147)).
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -81,8 +96,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - `reconcile-releases` reconciles every release target branch row, not just the
   last row per member, and passes `--target <branch>` for maintenance-branch
   backfills ([#131](https://github.com/kettle-dev/kettle-family/issues/131)).
-
-### Security
 
 ## [1.3.78] - 2026-12-11
 
@@ -4129,7 +4142,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.78...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.79...HEAD
+[1.3.79]: https://github.com/kettle-dev/kettle-family/compare/v1.3.78...v1.3.79
+[1.3.79t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.79
 [1.3.78]: https://github.com/kettle-dev/kettle-family/compare/v1.3.77...v1.3.78
 [1.3.78t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.78
 [1.3.77]: https://github.com/kettle-dev/kettle-family/compare/v1.3.76...v1.3.77

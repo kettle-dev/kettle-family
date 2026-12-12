@@ -134,7 +134,7 @@
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>gha-sha-pins</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-gha-pins</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sync</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='lbracket'>[</span>
     <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sh</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
-    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-lc</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>-c</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='heredoc_beg'>&lt;&lt;~SH</span>
 <span class='tstring_content'>      set -e
 </span><span class='tstring_content'>      current_branch=$(git branch --show-current)
@@ -480,6 +480,29 @@ re-authorize (source/provider/broker/field NAME), never a secret.</p>
 
   
     <span class="summary_desc"><div class='inline'><p>A new instance of Workflow.</p>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#preflighted_results-instance_method" title="#preflighted_results (instance method)">#<strong>preflighted_results</strong>  &#x21d2; Object </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
 </div></span>
   
 </li>
@@ -892,21 +915,21 @@ or current-branch dispatch.</p>
       <pre class="lines">
 
 
-257
-258
-259
-260
-261
-262
-263
-264
-265
 266
 267
-268</pre>
+268
+269
+270
+271
+272
+273
+274
+275
+276
+277</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 257</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 266</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_gated_command_results'>gated_command_results</span>
   <span class='kw'>return</span> <span class='id identifier rubyid_template_with_worktree_sync_results'>template_with_worktree_sync_results</span> <span class='kw'>if</span> <span class='id identifier rubyid_command'>command</span> <span class='op'>==</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>template</span><span class='tstring_end'>&quot;</span></span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_execute'>execute</span>
@@ -919,6 +942,66 @@ or current-branch dispatch.</p>
   <span class='kw'>return</span> <span class='id identifier rubyid_preflight'>preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_member_local_branch_target_results'>member_local_branch_target_results</span> <span class='kw'>if</span> <span class='id identifier rubyid_member_local_branch_targets?'>member_local_branch_targets?</span>
 
   <span class='id identifier rubyid_preflight'>preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_current_branch_results'>current_branch_results</span><span class='lparen'>(</span><span class='id identifier rubyid_members'>members</span><span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="preflighted_results-instance_method">
+  
+    #<strong>preflighted_results</strong>  &#x21d2; <tt>Object</tt> 
+  
+
+  
+
+  
+</h3><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+244
+245
+246
+247
+248
+249
+250
+251
+252
+253
+254
+255
+256
+257
+258
+259
+260
+261</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 244</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_preflighted_results'>preflighted_results</span>
+  <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_bundler_version_preflight_results'>bundler_version_preflight_results</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span> <span class='kw'>unless</span> <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_branch_preflight'>branch_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_branch_checkout_preflight_results'>branch_checkout_preflight_results</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_branch_preflight'>branch_preflight</span> <span class='kw'>unless</span> <span class='id identifier rubyid_branch_preflight'>branch_preflight</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_remote_preflight_results'>remote_preflight_results</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='kw'>if</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_result'>result</span><span class='op'>|</span> <span class='op'>!</span><span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_ok?'>ok?</span> <span class='rbrace'>}</span>
+
+  <span class='comment'># Per-member rebase preflight: members whose checkout could not be
+</span>  <span class='comment'># synced are excluded from the command; the rest continue. All
+</span>  <span class='comment'># failed → stop with just the rebase results.
+</span>  <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_rebase_preflight_results'>rebase_preflight_results</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='kw'>if</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_members'>members</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+
+  <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_gated_command_results'>gated_command_results</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -951,17 +1034,7 @@ or current-branch dispatch.</p>
 239
 240
 241
-242
-243
-244
-245
-246
-247
-248
-249
-250
-251
-252</pre>
+242</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/workflow.rb', line 231</span>
@@ -971,22 +1044,12 @@ or current-branch dispatch.</p>
     <span class='kw'>return</span> <span class='id identifier rubyid_with_release_secrets_broker'>with_release_secrets_broker</span> <span class='lbrace'>{</span> <span class='id identifier rubyid_release_results'>release_results</span> <span class='rbrace'>}</span>
   <span class='kw'>end</span>
 
-  <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_bundler_version_preflight_results'>bundler_version_preflight_results</span>
-  <span class='kw'>return</span> <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span> <span class='kw'>unless</span> <span class='id identifier rubyid_bundler_preflight'>bundler_preflight</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+  <span class='comment'># Runs first so merged feature branches are back on their default
+</span>  <span class='comment'># branch before the branch gate and sync commands look at them.
+</span>  <span class='id identifier rubyid_merged_branch_preflight'>merged_branch_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_merged_branch_preflight_results'>merged_branch_preflight_results</span>
+  <span class='kw'>return</span> <span class='id identifier rubyid_merged_branch_preflight'>merged_branch_preflight</span> <span class='kw'>if</span> <span class='id identifier rubyid_merged_branch_preflight'>merged_branch_preflight</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_members'>members</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
 
-  <span class='id identifier rubyid_branch_preflight'>branch_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_branch_checkout_preflight_results'>branch_checkout_preflight_results</span>
-  <span class='kw'>return</span> <span class='id identifier rubyid_branch_preflight'>branch_preflight</span> <span class='kw'>unless</span> <span class='id identifier rubyid_branch_preflight'>branch_preflight</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-
-  <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_remote_preflight_results'>remote_preflight_results</span>
-  <span class='kw'>return</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='kw'>if</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_result'>result</span><span class='op'>|</span> <span class='op'>!</span><span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_ok?'>ok?</span> <span class='rbrace'>}</span>
-
-  <span class='comment'># Per-member rebase preflight: members whose checkout could not be
-</span>  <span class='comment'># synced are excluded from the command; the rest continue. All
-</span>  <span class='comment'># failed → stop with just the rebase results.
-</span>  <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='op'>=</span> <span class='id identifier rubyid_rebase_preflight_results'>rebase_preflight_results</span>
-  <span class='kw'>return</span> <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='kw'>if</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span><span class='period'>.</span><span class='id identifier rubyid_any?'>any?</span> <span class='op'>&amp;&amp;</span> <span class='id identifier rubyid_members'>members</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
-
-  <span class='id identifier rubyid_remote_preflight'>remote_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_rebase_preflight'>rebase_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_gated_command_results'>gated_command_results</span>
+  <span class='id identifier rubyid_merged_branch_preflight'>merged_branch_preflight</span> <span class='op'>+</span> <span class='id identifier rubyid_preflighted_results'>preflighted_results</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
