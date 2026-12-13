@@ -64,6 +64,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - `bupb`/`update-bundler` creates missing `Gemfile.lock` and `Appraisal.root.gemfile.lock` with `bundle lock` before pinning Bundler (#155)
 
+- `template` commits legacy config migrations (`.kettle-family.yml` → `.kettle/family.yml`) on every branch in a member's stack, syncs each branch, and restores the original branch, instead of leaving one branch dirty and blocking the branch sync (#157)
+
 ### Security
 
 ## [1.3.79] - 2026-12-12
