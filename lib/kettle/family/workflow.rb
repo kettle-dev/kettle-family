@@ -2358,6 +2358,9 @@ module Kettle
         target_members.each do |member|
           member_config = member_local_release_config(member)
           if template_branch_worktrees?(member_config)
+            results.concat(template_config_migration_results(member: member, member_config: member_config))
+            break unless results.last.nil? || results.last.ok?
+
             results.concat(template_branch_worktree_results(member: member, member_config: member_config))
           else
             results.concat(member_local_workflow(member: member, member_config: member_config).results)
@@ -2371,10 +2374,7 @@ module Kettle
       # linked worktrees avoids repeatedly switching the primary checkout and
       # allows the branch stack to use the requested template worker budget.
       def template_branch_worktree_results(member:, member_config:)
-        branches = @template_branch_selection.fetch(member.name) do
-          BranchTargetConfig.branch_targets_for(command, member_config.release_target_branches)
-        end
-        branches = slice_branch_targets(branches, start_branch) if start_member == member.name && start_branch
+        branches = template_member_branches(member, member_config)
         return [] if branches.empty?
 
         entries = []
@@ -2425,6 +2425,32 @@ module Kettle
         outcomes
       ensure
         outcomes&.concat(template_branch_worktree_cleanup_results(entries, runner: runner, control_member: member))
+      end
+
+      def template_member_branches(member, member_config)
+        branches = @template_branch_selection.fetch(member.name) do
+          BranchTargetConfig.branch_targets_for(command, member_config.release_target_branches)
+        end
+        branches = slice_branch_targets(branches, start_branch) if start_member == member.name && start_branch
+        branches
+      end
+
+      # Loading a member config migrates legacy config files in place, on
+      # whichever branch is checked out. Apply (and commit) that migration on
+      # every branch in the stack before branch worktrees start, so no lane is
+      # left dirty or out of step (issue #157).
+      def template_config_migration_results(member:, member_config:)
+        branches = template_member_branches(member, member_config)
+        return [] if branches.empty?
+
+        BranchStackRequirement.call(
+          member: member,
+          branches: branches,
+          runner: command_runner,
+          phase: "template_config_migration",
+          message: "🔧 Migrate kettle-family config to #{Config::CANONICAL_PATH}",
+          paths: Config::LEGACY_PATHS + [Config::CANONICAL_PATH, Config::SPONSORS_PATH]
+        ) { |branch_member| Config.migrate!(root: branch_member.root) }
       end
 
       def template_branch_worktrees?(member_config)

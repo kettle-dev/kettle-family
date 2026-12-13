@@ -1278,6 +1278,7 @@ RSpec.describe Kettle::Family::Workflow do
       batches << members
       [result]
     end
+    allow(workflow).to receive(:template_config_migration_results).and_return([])
     allow(workflow).to receive(:template_branch_worktree_results).with(member: target, member_config: branch_config).and_return([result])
 
     expect(workflow.send(:member_local_branch_target_results)).to all(be_ok)
@@ -1294,6 +1295,7 @@ RSpec.describe Kettle::Family::Workflow do
 
     allow(workflow).to receive(:member_local_release_config).with(target).and_return(branch_config)
     allow(workflow).to receive(:current_branch_results)
+    allow(workflow).to receive(:template_config_migration_results).and_return([])
     allow(workflow).to receive(:template_branch_worktree_results).with(member: target, member_config: branch_config).and_return([result])
 
     expect(workflow.send(:member_local_branch_target_results)).to eq([result])
@@ -2661,6 +2663,28 @@ RSpec.describe Kettle::Family::Workflow do
     expect(File.read(File.join(member.root, "scratch.txt"))).to eq("dirty\n")
   end
 
+  it "commits a legacy config migration on every target branch before branch worktrees start" do
+    write_template_config
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    File.write(File.join(member.root, ".kettle-family.yml"), "release:\n  target_branches: [r1, r2]\n")
+    initialize_git_repo(member.root, branches: %w[r1 r2])
+    original = `git -C #{member.root} branch --show-current`.strip
+    workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
+    branch_config = instance_double(Kettle::Family::Config, release_target_branches: %w[r1 r2])
+
+    results = workflow.send(:template_config_migration_results, member: member, member_config: branch_config)
+
+    expect(results).to all(be_ok)
+    expect(`git -C #{member.root} branch --show-current`.strip).to eq(original)
+    expect(`git -C #{member.root} status --porcelain`).to eq("")
+    [original, "r1", "r2"].each do |branch|
+      tree = `git -C #{member.root} ls-tree -r --name-only #{branch}`
+      expect(tree).to include(".kettle/family.yml")
+      expect(tree).not_to include(".kettle-family.yml")
+    end
+  end
+
   it "resets a sole local-path Gemfile.lock before template branch worktree setup" do
     write_template_config
     config = Kettle::Family::Config.load(root: @tmpdir)
@@ -2678,6 +2702,7 @@ RSpec.describe Kettle::Family::Workflow do
 
     workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
     allow(workflow).to receive(:validate_reset_gemfile_lock)
+    allow(workflow).to receive(:template_config_migration_results).and_return([])
 
     results = workflow.results
 
@@ -2702,7 +2727,9 @@ RSpec.describe Kettle::Family::Workflow do
     stub_successful_runner(calls)
     allow(Kettle::Family::GitStatus).to receive(:dirty_paths).with(member.root).and_return([" M Gemfile.lock"], [])
 
-    results = described_class.new(command: "template", config: config, members: [member], execute: true).results
+    workflow = described_class.new(command: "template", config: config, members: [member], execute: true)
+    allow(workflow).to receive(:template_config_migration_results).and_return([])
+    results = workflow.results
 
     expect(results.map(&:phase)).to include("commit_normalized_lockfiles", "template_branch_fetch")
     commit_command = calls.find { |call| call[:phase] == "commit_normalized_lockfiles" }.fetch(:command).join(" ")
