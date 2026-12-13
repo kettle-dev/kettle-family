@@ -786,6 +786,12 @@ module Kettle
             break memo if prepared == false
           end
 
+          if %w[bupb update-bundler].include?(command) && !bupb_main_lock_bootstrap(member: member, runner: runner, memo: memo)
+            failed = member.name
+            bup_progress&.finish_member(member, success: false, status: "failed")
+            break memo
+          end
+
           command_text = workflow_command(member)
           gha_progress&.start_member(member, total: 1, status: "starting")
           result = reported_member_call(
@@ -975,6 +981,14 @@ module Kettle
               bup_progress&.start_member(member, total: 1, status: "starting")
               mutex.synchronize { started_members << member.name unless started_members.include?(member.name) }
               memo = []
+              if %w[bupb update-bundler].include?(command) && !bupb_main_lock_bootstrap(member: member, runner: member_runner, memo: memo)
+                bup_progress&.finish_member(member, success: false, status: "failed")
+                mutex.synchronize do
+                  ordered_results[index] = memo
+                  stop = true
+                end
+                next
+              end
               result = reported_member_call(
                 nil, member_runner, member,
                 finish: true,
@@ -6119,14 +6133,20 @@ module Kettle
       def bupb_appraisal_results(member:, runner:, memo:)
         return unless File.file?(File.join(member.root, "Appraisal.root.gemfile"))
 
+        env = bundle_update_env.merge(
+          "BUNDLE_GEMFILE" => "Appraisal.root.gemfile",
+          "BUNDLE_LOCKFILE" => "Appraisal.root.gemfile.lock"
+        )
+        return unless bupb_lock_bootstrap(
+          member: member, runner: runner, memo: memo, phase: "bupb_appraisal_lock",
+          lockfile: "Appraisal.root.gemfile.lock", env: env
+        )
+
         memo << runner.call(
           member: member,
           phase: "bupb_appraisal_root",
           command: bupb_command,
-          env: bundle_update_env.merge(
-            "BUNDLE_GEMFILE" => "Appraisal.root.gemfile",
-            "BUNDLE_LOCKFILE" => "Appraisal.root.gemfile.lock"
-          )
+          env: env
         )
         return unless memo.last.ok?
 
@@ -6136,6 +6156,27 @@ module Kettle
           command: %w[bundle exec rake appraisal:reset],
           env: bundle_update_env
         )
+      end
+
+      # `bundle update --bundler` needs an existing lockfile ("This Bundle
+      # hasn't been installed yet"). Gitignored locks (Appraisal.root.gemfile.lock)
+      # and untracked member locks are absent on fresh checkouts, so create
+      # them with `bundle lock` first. Returns false when the lock step failed.
+      def bupb_main_lock_bootstrap(member:, runner:, memo:)
+        return true unless File.file?(File.join(member.root, "Gemfile"))
+
+        bupb_lock_bootstrap(
+          member: member, runner: runner, memo: memo, phase: "bupb_lock",
+          lockfile: "Gemfile.lock", env: template_command_env
+        )
+      end
+
+      def bupb_lock_bootstrap(member:, runner:, memo:, phase:, lockfile:, env:)
+        return true if File.file?(File.join(member.root, lockfile))
+
+        result = runner.call(member: member, phase: phase, command: %w[bundle lock], env: env)
+        memo << result
+        result.ok?
       end
 
       def bex_command

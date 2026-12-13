@@ -62,6 +62,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Check actual Gemfile path dependencies before and after template synchronization so incompatible sibling checkouts are reported without blocking registry dependencies.
 
+- `bupb`/`update-bundler` creates missing `Gemfile.lock` and `Appraisal.root.gemfile.lock` with `bundle lock` before pinning Bundler (#155)
+
 ### Security
 
 ## [1.3.79] - 2026-12-12
