@@ -3,6 +3,7 @@
 require "command_kit"
 require "command_kit/commands"
 require "fileutils"
+require "open3"
 require "kettle/ndjson"
 require "optparse"
 
@@ -319,13 +320,32 @@ module Kettle
 
         DEFAULT_TASK_FILE = "mise-family.tasks.toml"
 
+        private def commit_config_project_tooling(root, task_file_name)
+          Kettle::Family::RootSync.new(root: root).run
+          argv = Kettle::Family::ConfigProject.commit_argv(
+            paths: ["mise.toml", task_file_name].uniq,
+            message: "🔧 Refresh managed family mise tasks"
+          )
+          output, status = Open3.capture2e(*argv, chdir: Kettle::Family::ConfigProject.root(root))
+          if status.success?
+            stdout.puts("committed root tooling in .github")
+          else
+            stderr.puts("kettle-family: could not commit root tooling in .github: #{output.strip}")
+          end
+        end
+
         def run(*args)
           unexpected_arguments!(args)
           require "fileutils"
           root = File.expand_path(options[:root] || Dir.pwd)
           task_file_name = options[:task_file] || DEFAULT_TASK_FILE
-          root_mise = File.join(root, "mise.toml")
-          task_file_path = File.join(root, task_file_name)
+          # Sibling-repo families track root tooling in the .github config
+          # project; the root copies are RootSync output, so edit the tracked
+          # copies and sync (and commit) them afterwards.
+          config_project = Kettle::Family::ConfigProject.present?(root)
+          tooling_root = config_project ? Kettle::Family::ConfigProject.root(root) : root
+          root_mise = File.join(tooling_root, "mise.toml")
+          task_file_path = File.join(tooling_root, task_file_name)
 
           unless File.file?(root_mise)
             stderr.puts("kettle-family: no mise.toml at #{root_mise}")
@@ -369,6 +389,7 @@ module Kettle
           else
             stdout.puts("mise.toml already up to date")
           end
+          commit_config_project_tooling(root, task_file_name) if config_project
 
           if result.redefinitions.empty?
             stdout.puts("no task redefinitions")
@@ -1443,9 +1464,13 @@ module Kettle
 
       def mise_trust_results(config:, members:, options: {}, event_tape: nil)
         adapter = Kettle::Family.mise_adapter
-        roots = [config.root, *members.map(&:root)].uniq
+        project_root = ConfigProject.root(config.root) if ConfigProject.present?(config.root)
+        roots = [config.root, project_root, *members.map(&:root)].compact.uniq
         runner = CommandRunner.new(execute: true, accept: true)
-        trust_members = roots.map { |root| members.find { |candidate| candidate.root == root } || Member.new("family", root, nil, nil, nil, [], [], nil, [], []) }
+        trust_members = roots.map do |root|
+          members.find { |candidate| candidate.root == root } ||
+            ((root == project_root) ? ConfigProject.member(config) : Member.new("family", root, nil, nil, nil, [], [], nil, [], []))
+        end
         reporter = MemberReporter.build(command: "mise-trust", members: trust_members, io: progress_io("mise-trust", options), tape: event_tape, execute: options[:execute])
         trust_members.map do |member|
           root = member.root

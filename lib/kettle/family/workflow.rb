@@ -367,13 +367,16 @@ module Kettle
               command: trust_argv, raw: true
             )
           end
-          if results.all?(&:ok?) && family_root_bundle_commit? && File.file?(File.join(config.root, "mise.toml"))
+          tooling_owner = if config_project?
+            ConfigProject.member(config) if commit
+          elsif family_root_bundle_commit? && File.file?(File.join(config.root, "mise.toml"))
+            family_member
+          end
+          if results.all?(&:ok?) && tooling_owner
             results << runner.call(
-              member: family_member,
+              member: tooling_owner,
               phase: "commit_family_mise_tasks",
-              command: ["sh", "-c", "files=$(git ls-files --modified --others --exclude-standard -- mise.toml mise-family.tasks.toml); " \
-                "if [ -n \"$files\" ]; then git add -- mise.toml mise-family.tasks.toml && " \
-                "git commit --only -m '🔧 Refresh managed family mise tasks' -- mise.toml mise-family.tasks.toml; fi"]
+              command: ConfigProject.commit_argv(paths: ConfigProject::TOOLING_PATHS, message: "🔧 Refresh managed family mise tasks")
             )
           end
         end
@@ -672,8 +675,18 @@ module Kettle
           return results
         end
         return git_sync_results(workflow_members) if GIT_SYNC_COMMANDS.key?(command)
+        return config_project_sync_results(workflow_members) if command == "sync"
 
         member_workflow_results(workflow_members)
+      end
+
+      # `sync` rebases each checkout onto its default branch; the .github
+      # config project is one of those checkouts, and the root copies follow it.
+      def config_project_sync_results(workflow_members)
+        results = member_workflow_results(with_config_project(workflow_members))
+        return results unless execute && config_project? && whole_family_selection? && results.all?(&:ok?)
+
+        results << sync_root_result
       end
 
       def reset_member_results(workflow_members)
@@ -2261,12 +2274,13 @@ module Kettle
         return [] unless execute && RemoteCheck.gated?(command) && command != "release"
         return [] unless RemoteCheck.has_hosted_remotes?(members: members, config: config)
 
-        result = RemoteCheck.call(config: config, members: members, execute: true)
+        remote_members = (GIT_SYNC_COMMANDS.key?(command) || command == "sync") ? with_config_project(members) : members
+        result = RemoteCheck.call(config: config, members: remote_members, execute: true)
         (result.ok? && result.skipped) ? [] : [result]
       end
 
       def fix_remotes_results(workflow_members)
-        RemoteCheck.fix(config: config, members: workflow_members, execute: execute)
+        RemoteCheck.fix(config: config, members: with_config_project(workflow_members), execute: execute)
       end
 
       # Family-level rebase gate for commands that rewrite member bundles,
@@ -2281,9 +2295,13 @@ module Kettle
       def rebase_preflight_results
         return [] unless execute && RebaseCheck.gated?(command)
 
-        results = RebaseCheck.call(config: config, members: members, event_tape: @event_tape)
+        # The .github config project holds the family config and root tooling
+        # these commands read: sync it with the members, then refresh the
+        # root copies from it.
+        results = RebaseCheck.call(config: config, members: with_config_project(members), event_tape: @event_tape)
         failed = results.reject(&:ok?).map(&:member_name)
         @members = members.reject { |member| failed.include?(member.name) } if failed.any?
+        results << sync_root_result if config_project? && whole_family_selection? && !failed.include?(ConfigProject.member(config).name)
         results
       end
 
@@ -2292,6 +2310,8 @@ module Kettle
         results.concat(BranchLaneAudit.new(config: config, members: workflow_members).results) unless config.branch_lanes.empty?
         branch_result = BranchCheckoutCheck.call(config: config, members: workflow_members, overrides: branch_overrides, env: ENV.to_h.merge(workflow_env))
         results << branch_result unless branch_result.ok?
+        config_project_result = config_project_check_result
+        results << config_project_result if config_project_result
         bundler_result = BundlerVersionCheck.call(config: config, members: workflow_members)
         results << bundler_result unless bundler_result.ok?
         remote_result = RemoteCheck.call(config: config, members: workflow_members, execute: false)
@@ -2308,6 +2328,36 @@ module Kettle
         results
       ensure
         reporter&.finish
+      end
+
+      # The .github config project must be committed and in step with its
+      # upstream (as of the last fetch): unpushed or uncommitted root tooling
+      # and family config only exist on this machine.
+      def config_project_check_result
+        return unless config_project?
+
+        project = ConfigProject.member(config)
+        dirty = GitStatus.dirty_paths(project.root)
+        stdout, _stderr, status = Open3.capture3("git", "rev-list", "--left-right", "--count", "@{upstream}...HEAD", chdir: project.root)
+        behind, ahead = status.success? ? stdout.split.map(&:to_i) : [0, 0]
+        problems = []
+        problems << "uncommitted changes:\n#{dirty.join("\n")}" unless dirty.empty?
+        problems << "#{ahead} unpushed commit#{"s" unless ahead == 1}" if ahead.positive?
+        problems << "#{behind} commit#{"s" unless behind == 1} behind upstream" if behind.positive?
+        problems << "no upstream branch" unless status.success?
+        CommandResult.new(
+          member_name: project.name,
+          phase: "config_project_check",
+          command: ["internal", "config-project-check"],
+          workdir: project.root,
+          status: problems.empty? ? 0 : 1,
+          success: problems.empty?,
+          stdout: "",
+          stderr: problems.map { |problem| "#{project.name}: #{problem}" }.join("\n"),
+          elapsed_seconds: 0.0,
+          skipped: false,
+          reason: problems.empty? ? nil : "family .github config project is not in sync"
+        )
       end
 
       def branch_target_results
@@ -3967,6 +4017,49 @@ module Kettle
       # repository, so repeating push/pull for each would be redundant. The
       # progress row is labelled with the number of members the repo covers.
       def git_sync_results(sync_members)
+        results = git_sync_group_results(with_config_project(sync_members))
+        return results unless execute && command != "push" && config_project? && results.all?(&:ok?)
+
+        # A pull may have moved the .github checkout: refresh the root copies
+        # now rather than leaving them stale until the next pre-flight.
+        results << sync_root_result
+      end
+
+      # The .github config project joins a whole-family git sync (an explicit
+      # member selection stays limited to the selected members).
+      def with_config_project(sync_members)
+        return sync_members unless config_project? && whole_family_selection?
+
+        [ConfigProject.member(config)] + sync_members
+      end
+
+      def whole_family_selection?
+        family_members.empty? || members.map(&:name).sort == family_members.map(&:name).sort
+      end
+
+      def config_project?
+        ConfigProject.present?(config.root)
+      end
+
+      def sync_root_result
+        started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+        synced = RootSync.new(root: config.root).run.map(&:last)
+        CommandResult.new(
+          member_name: ConfigProject.member(config).name,
+          phase: "sync_root",
+          command: ["internal", "sync-root"],
+          workdir: config.root,
+          status: 0,
+          success: true,
+          stdout: synced.join("\n"),
+          stderr: "",
+          elapsed_seconds: Process.clock_gettime(Process::CLOCK_MONOTONIC) - started,
+          skipped: false,
+          reason: nil
+        )
+      end
+
+      def git_sync_group_results(sync_members)
         steps = GIT_SYNC_COMMANDS.fetch(command)
         groups = GitRoots.group(sync_members).values
         labelled = groups.to_h { |group| [group.first.name, git_sync_report_member(group)] }

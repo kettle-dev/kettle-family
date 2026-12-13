@@ -316,18 +316,25 @@ module Kettle
         Config.migrate!(root: root)
         return unless Config.existing_config_path_for(root)
 
-        root_mise = File.join(root, "mise.toml")
+        # A sibling-repo family keeps its root tooling in the tracked .github
+        # checkout (ConfigProject); the root copies are RootSync output and
+        # would be overwritten by the next pre-flight. Write the canonical
+        # copies there, then sync them to the root.
+        config_project = ConfigProject.present?(root)
+        target = config_project ? ConfigProject.root(root) : root
+        root_mise = File.join(target, "mise.toml")
         return unless File.file?(root_mise)
 
         config = Config.load(root: root)
         content = ManagedSuite.new(config).content
         content += "\n" unless content.end_with?("\n")
 
-        task_file_path = File.join(root, task_file_name)
+        task_file_path = File.join(target, task_file_name)
         original = File.read(root_mise)
         result = ensure_include(root_content: original, task_file_name: task_file_name, task_file_content: content)
         File.write(task_file_path, content) unless File.exist?(task_file_path) && File.read(task_file_path) == content
         File.write(root_mise, result.content) unless result.content == original
+        RootSync.new(root: root).run if config_project
         result
       end
 
