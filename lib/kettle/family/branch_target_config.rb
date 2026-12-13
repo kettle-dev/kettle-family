@@ -7,6 +7,9 @@ module Kettle
   module Family
     module BranchTargetConfig
       MAIN_BRANCH_SKIPPING_COMMANDS = %w[install release].freeze
+      # Commands that maintain every lane of a branch stack: the default
+      # branch plus every configured target branch (issue #158).
+      BRANCH_STACK_COMMANDS = %w[bup bupb update-bundler template].freeze
 
       module_function
 
@@ -14,6 +17,29 @@ module Kettle
         return branches unless MAIN_BRANCH_SKIPPING_COMMANDS.include?(command)
 
         branches.reject { |branch| branch == "main" }
+      end
+
+      # The branches a command processes for a repo at +root+: the default
+      # branch first (for BRANCH_STACK_COMMANDS), then the configured targets.
+      def branch_stack_for(command, branches, root:)
+        targets = branch_targets_for(command, branches)
+        return targets unless BRANCH_STACK_COMMANDS.include?(command)
+
+        default = default_branch(root)
+        default ? [default] + (targets - [default]) : targets
+      end
+
+      # origin/HEAD when set, else a local main/master. nil when unknown.
+      def default_branch(root)
+        stdout, _stderr, status = Open3.capture3("git", "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD", chdir: root)
+        ref = status.success? ? stdout.strip.sub(%r{\Aorigin/}, "") : ""
+        return ref unless ref.empty?
+
+        %w[main master].find do |name|
+          Open3.capture3("git", "rev-parse", "--verify", "--quiet", "refs/heads/#{name}", chdir: root).last.success?
+        end
+      rescue SystemCallError
+        nil
       end
 
       def member_release_config(member:, config:)

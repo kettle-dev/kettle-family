@@ -2648,12 +2648,40 @@ RSpec.describe Kettle::Family::Workflow do
     expect(recovery.fetch(:command).last).to include("git restore --source=HEAD --staged --worktree -- Gemfile.lock")
   end
 
-  it "templates target branches without touching an unrelated dirty primary checkout" do
+  it "runs bup on the default branch and every target branch, then returns to the default branch" do
+    fake_bin = File.join(@tmpdir, "bin")
+    FileUtils.mkdir_p(fake_bin)
+    write_fake_ruby_executable(fake_bin, "bundle", <<~RUBY)
+      File.open(File.join(#{@tmpdir.inspect}, "bup-branches.txt"), "a") { |file| file.puts(`git branch --show-current`.strip) }
+    RUBY
     write_template_config
     config = Kettle::Family::Config.load(root: @tmpdir)
     member = member_at("alpha")
     write_template_config(root: member.root, release_target_branches: %w[r1 r2])
     initialize_git_repo(member.root, branches: %w[r1 r2])
+    default = `git -C #{member.root} branch --show-current`.strip
+    # A previous run left the checkout on a target lane.
+    run_git(member.root, "switch", "--quiet", "r1")
+
+    results = described_class.new(
+      command: "bup", config: config, members: [member], execute: true, commit: false,
+      env_overrides: {"PATH" => prepend_path(fake_bin)}
+    ).results
+
+    expect(results).to all(be_ok)
+    expect(File.readlines(File.join(@tmpdir, "bup-branches.txt"), chomp: true)).to eq([default, "r1", "r2"])
+    expect(`git -C #{member.root} branch --show-current`.strip).to eq(default)
+    expect(results.map(&:phase)).to include("branch_stack_restore")
+  end
+
+  it "templates the branch stack without touching a dirty primary checkout on an unrelated branch" do
+    write_template_config
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    write_template_config(root: member.root, release_target_branches: %w[r1 r2])
+    initialize_git_repo(member.root, branches: %w[r1 r2])
+    default = `git -C #{member.root} branch --show-current`.strip
+    run_git(member.root, "switch", "--quiet", "-c", "wip")
     File.write(File.join(member.root, "scratch.txt"), "dirty\n")
 
     results = described_class.new(command: "template", config: config, members: [member], execute: true, autostash: false).results
@@ -2661,6 +2689,8 @@ RSpec.describe Kettle::Family::Workflow do
     expect(results).to all(be_ok)
     expect(results.map(&:phase)).not_to include("release_checkout_preflight")
     expect(File.read(File.join(member.root, "scratch.txt"))).to eq("dirty\n")
+    added = results.select { |result| result.phase == "template_worktree_add" }.map(&:branch)
+    expect(added).to eq([default, "r1", "r2"])
   end
 
   it "commits a legacy config migration on every target branch before branch worktrees start" do

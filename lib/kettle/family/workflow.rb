@@ -2312,6 +2312,31 @@ module Kettle
 
       def branch_target_results
         runner = command_runner
+        return branch_target_loop_results(runner) unless execute && BranchTargetConfig::BRANCH_STACK_COMMANDS.include?(command)
+
+        original = template_current_branch(family_member)
+        original = nil if original.is_a?(CommandResult)
+        results = []
+        begin
+          results = branch_target_loop_results(runner)
+        ensure
+          results.concat(branch_stack_restore_results(original, runner: runner))
+        end
+        results
+      end
+
+      # A branch-stack command leaves the checkout on the default branch (or
+      # where it started), so a later command never inherits a target lane.
+      def branch_stack_restore_results(original, runner:)
+        home = BranchTargetConfig.default_branch(config.root) || original
+        return [] if home.nil? || template_current_branch(family_member) == home
+
+        result = runner.call(member: family_member, phase: "branch_stack_restore", command: ["git", "checkout", home])
+        result.branch = home
+        [result]
+      end
+
+      def branch_target_loop_results(runner)
         selected_names = members.map(&:name)
         branch_targets.each_with_object([]) do |branch, memo|
           memo << checkout_branch_result(branch: branch, runner: runner)
@@ -2429,7 +2454,7 @@ module Kettle
 
       def template_member_branches(member, member_config)
         branches = @template_branch_selection.fetch(member.name) do
-          BranchTargetConfig.branch_targets_for(command, member_config.release_target_branches)
+          BranchTargetConfig.branch_stack_for(command, member_config.release_target_branches, root: member.root)
         end
         branches = slice_branch_targets(branches, start_branch) if start_member == member.name && start_branch
         branches
@@ -2464,7 +2489,7 @@ module Kettle
         current_branch = template_current_branch(member)
         return false if current_branch.is_a?(CommandResult)
 
-        !member_config.release_target_branches.include?(current_branch)
+        !template_member_branches(member, member_config).include?(current_branch)
       end
 
       def template_current_branch(member)
@@ -4928,7 +4953,7 @@ module Kettle
       end
 
       def branch_targets
-        targets = BranchTargetConfig.branch_targets_for(command, config.release_target_branches)
+        targets = BranchTargetConfig.branch_stack_for(command, config.release_target_branches, root: config.root)
         slice_branch_targets(targets, start_branch)
       end
 

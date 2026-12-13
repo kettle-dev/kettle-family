@@ -17,6 +17,40 @@ RSpec.describe Kettle::Family::BranchTargetConfig do
     expect(described_class.branch_targets_for("release", ["main", "r1"])).to eq(["r1"])
   end
 
+  describe ".branch_stack_for" do
+    def repo(default:, origin_head: true)
+      root = File.join(@family_root, "repo")
+      system("git", "init", "--quiet", "--initial-branch=#{default}", root, exception: true)
+      system("git", "-C", root, "-c", "user.email=s@example.test", "-c", "user.name=S", "commit", "--quiet", "--allow-empty", "-m", "init", exception: true)
+      if origin_head
+        system("git", "-C", root, "update-ref", "refs/remotes/origin/#{default}", "HEAD", exception: true)
+        system("git", "-C", root, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/#{default}", exception: true)
+      end
+      root
+    end
+
+    it "puts the origin default branch first for bup, update-bundler, and template" do
+      root = repo(default: "trunk")
+
+      %w[bup bupb update-bundler template].each do |command|
+        expect(described_class.branch_stack_for(command, ["1-4-stable"], root: root)).to eq(%w[trunk 1-4-stable])
+      end
+    end
+
+    it "does not duplicate a default branch that is already a target" do
+      root = repo(default: "main", origin_head: false)
+
+      expect(described_class.branch_stack_for("bup", %w[r1 main], root: root)).to eq(%w[main r1])
+    end
+
+    it "leaves other commands on their configured targets" do
+      root = repo(default: "main")
+
+      expect(described_class.branch_stack_for("test", ["r1"], root: root)).to eq(["r1"])
+      expect(described_class.branch_stack_for("release", %w[main r1], root: root)).to eq(["r1"])
+    end
+  end
+
   it "does not treat synthetic branch config refs as the active config path" do
     expect(described_class.same_config_path?("branch:.kettle-family.yml", ".kettle-family.yml")).to be(false)
   end
