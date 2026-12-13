@@ -68,6 +68,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - `bup`, `bupb`, `update-bundler`, and `template` process a member's whole branch stack (default branch plus every target branch) and leave the checkout on the default branch, instead of only the target lanes and wherever the last one ended (#158)
 
+- Sibling-repo families treat the org `.github` checkout as a config project: `pull`/`push`/`up` sync it (and refresh the root tooling copies after a pull), managed mise task refreshes write and commit the tracked `.github` copies instead of root copies the next pre-flight overwrote, and `check` reports uncommitted, unpushed, or behind `.github` changes
+
 ### Security
 
 ## [1.3.79] - 2026-12-12

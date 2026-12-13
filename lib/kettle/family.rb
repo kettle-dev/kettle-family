@@ -10,6 +10,7 @@ module Kettle
     autoload :BlockerCleanup, "kettle/family/blocker_cleanup"
     autoload :BranchCheckoutCheck, "kettle/family/branch_checkout_check"
     autoload :BranchStackRequirement, "kettle/family/branch_stack_requirement"
+    autoload :ConfigProject, "kettle/family/config_project"
     autoload :GemfileProbe, "kettle/family/gemfile_probe"
     autoload :MergedBranchCheck, "kettle/family/merged_branch_check"
     autoload :BranchLaneAudit, "kettle/family/branch_lane_audit"
