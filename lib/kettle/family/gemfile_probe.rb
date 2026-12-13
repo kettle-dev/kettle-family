@@ -43,11 +43,8 @@ module Kettle
 
       def self.call(member:, env:, mise_adapter: nil, **options)
         gemfile = File.join(member.root, "Gemfile")
-        unless File.file?(gemfile)
-          return {"paths" => []} unless member.gemspec_path
-
-          return {"error" => "Gemfile not found at #{gemfile}"}
-        end
+        # No Gemfile means no path dependencies yet (templating creates it).
+        return {"paths" => []} unless File.file?(gemfile)
 
         child_env = env.to_h.merge("BUNDLE_GEMFILE" => gemfile)
         argv = ["ruby", "-e", SCRIPT, gemfile]
