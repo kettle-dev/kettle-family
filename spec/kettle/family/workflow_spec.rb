@@ -1662,9 +1662,83 @@ RSpec.describe Kettle::Family::Workflow do
 
     results = described_class.new(command: "bupb", config: config, members: [member]).results
 
+    expect(results.map(&:phase)).to eq(%w[bupb bupb_appraisal_lock bupb_appraisal_root bupb_appraisal_reset commit_bundle_update])
+    expect(results.fetch(1).command).to eq(%w[bundle lock])
+    expect_stable_bundler_update(results.fetch(2).command)
+    expect(results.fetch(3).command).to eq(%w[bundle exec rake appraisal:reset])
+  end
+
+  it "skips bupb lock bootstraps when the lockfiles already exist" do
+    stub_stable_bundler_version
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    write_gemfile(member.root)
+    write_lockfile(member.root, "locked\n")
+    File.write(File.join(member.root, "Appraisal.root.gemfile"), "gemspec\n")
+    File.write(File.join(member.root, "Appraisal.root.gemfile.lock"), "locked\n")
+
+    results = described_class.new(command: "bupb", config: config, members: [member]).results
+
     expect(results.map(&:phase)).to eq(%w[bupb bupb_appraisal_root bupb_appraisal_reset commit_bundle_update])
-    expect_stable_bundler_update(results.fetch(1).command)
-    expect(results.fetch(2).command).to eq(%w[bundle exec rake appraisal:reset])
+  end
+
+  it "creates missing lockfiles before update-bundler pins Bundler" do
+    stub_stable_bundler_version
+    fake_bin = File.join(@tmpdir, "bin")
+    FileUtils.mkdir_p(fake_bin)
+    write_fake_ruby_executable(fake_bin, "bundle", <<~RUBY)
+      gemfile = ENV.fetch("BUNDLE_GEMFILE", "Gemfile")
+      lockfile = gemfile.end_with?("Appraisal.root.gemfile") ? "Appraisal.root.gemfile.lock" : "Gemfile.lock"
+      File.open("bundle-calls.txt", "a") { |file| file.puts([ARGV.join(" "), File.basename(gemfile)].inspect) }
+      if ARGV.first == "lock"
+        File.write(lockfile, "locked\n")
+      elsif ARGV.first == "update" && !File.file?(lockfile)
+        warn "This Bundle hasn't been installed yet."
+        exit 1
+      end
+    RUBY
+
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    write_gemfile(member.root)
+    File.write(File.join(member.root, "Appraisal.root.gemfile"), "gemspec\n")
+
+    results = described_class.new(
+      command: "update-bundler",
+      config: config,
+      members: [member],
+      execute: true,
+      commit: false,
+      env_overrides: {"PATH" => prepend_path(fake_bin)}
+    ).results
+
+    expect(results).to all(be_ok)
+    expect(results.map(&:phase)).to eq(%w[bupb_lock update-bundler bupb_appraisal_lock bupb_appraisal_root bupb_appraisal_reset])
+    expect(File).to exist(File.join(member.root, "Gemfile.lock"))
+    expect(File).to exist(File.join(member.root, "Appraisal.root.gemfile.lock"))
+  end
+
+  it "stops update-bundler when a missing lockfile cannot be created" do
+    stub_stable_bundler_version
+    fake_bin = File.join(@tmpdir, "bin")
+    FileUtils.mkdir_p(fake_bin)
+    write_fake_ruby_executable(fake_bin, "bundle", "exit 1\n")
+
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = member_at("alpha")
+    write_gemfile(member.root)
+
+    results = described_class.new(
+      command: "update-bundler",
+      config: config,
+      members: [member],
+      execute: true,
+      commit: false,
+      env_overrides: {"PATH" => prepend_path(fake_bin)}
+    ).results
+
+    expect(results.map(&:phase)).to eq(%w[bupb_lock])
+    expect(results.last).not_to be_ok
   end
 
   it "targets Appraisal.root.gemfile.lock only for the appraisal root bupb phase" do

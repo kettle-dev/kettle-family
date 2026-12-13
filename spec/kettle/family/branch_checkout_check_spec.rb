@@ -217,6 +217,14 @@ RSpec.describe Kettle::Family::BranchCheckoutCheck do
       expect(result).to be_ok
     end
 
+    it "passes a member that has no Gemfile yet" do
+      alpha = member("alpha", root: make_repo("alpha"), runtime_dependencies: [])
+
+      result = described_class.call(config: config, members: [alpha], env: {}, member_envs: {"alpha" => Bundler.unbundled_env})
+
+      expect(result).to be_ok
+    end
+
     it "fails with a diagnostic when Gemfile evaluation fails" do
       alpha_root = make_repo("alpha")
       alpha = member("alpha", root: alpha_root, runtime_dependencies: [])
