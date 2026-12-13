@@ -70,6 +70,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Sibling-repo families treat the org `.github` checkout as a config project: `pull`/`push`/`up` sync it (and refresh the root tooling copies after a pull), managed mise task refreshes write and commit the tracked `.github` copies instead of root copies the next pre-flight overwrote, and `check` reports uncommitted, unpushed, or behind `.github` changes
 
+- The `.github` config project is also covered by `sync`, the rebase pre-flight of config-reading commands (`template`, `bup`, `release`, …), `fix-remotes` and the push/sync remote check, and `mise-trust`; the `mise-tasks` command edits and commits the tracked `.github` copies
+
 ### Security
 
 ## [1.3.79] - 2026-12-12

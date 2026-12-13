@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "shellwords"
+
 module Kettle
   module Family
     # The org `.github` repository checked out at <family-root>/.github in a
@@ -26,6 +28,20 @@ module Kettle
       # @param family_root [String]
       def present?(family_root)
         RootSync.new(root: family_root).checkout?
+      end
+
+      TOOLING_PATHS = %w[mise.toml mise-family.tasks.toml].freeze
+
+      # Shell argv that commits +paths+ (relative to the project) when, and
+      # only when, they changed; unrelated work is never swept in.
+      def commit_argv(paths:, message:)
+        pathspecs = paths.map { |path| Shellwords.escape(path) }.join(" ")
+        [
+          "sh", "-c",
+          "files=$(git ls-files --modified --others --exclude-standard -- #{pathspecs}); " \
+            "if [ -n \"$files\" ]; then git add -- #{pathspecs} && " \
+            "git commit --only -m #{Shellwords.escape(message)} -- #{pathspecs}; fi"
+        ]
       end
 
       # The config project as a Member, for running git commands in it.

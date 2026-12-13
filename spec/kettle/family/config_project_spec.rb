@@ -94,6 +94,68 @@ RSpec.describe Kettle::Family::ConfigProject do
     expect(capture(origin, "log", "-1", "--format=%s", "main")).to eq("local tooling")
   end
 
+  it "rebases .github onto its default branch with sync and refreshes the root copies" do
+    origin = make_config_project
+    other = File.join(@tmpdir, "other")
+    system("git", "clone", "--quiet", origin, other, err: File::NULL, exception: true)
+    git(other, "config", "user.email", "spec@example.test")
+    git(other, "config", "user.name", "Spec")
+    File.write(File.join(other, "mise.toml"), "[env]\nFOO = \"synced\"\n")
+    git(other, "commit", "--quiet", "-am", "update tooling")
+    git(other, "push", "--quiet")
+    git(github, "remote", "set-head", "origin", "main")
+
+    results = workflow("sync").results
+
+    expect(results).to all(be_ok)
+    expect(results.map(&:phase)).to include("sync", "sync_root")
+    expect(File.read(File.join(root, "mise.toml"))).to include("synced")
+  end
+
+  it "includes .github in the rebase pre-flight of commands that read the family config" do
+    make_config_project
+    flow = workflow("bup")
+    allow(Kettle::Family::RebaseCheck).to receive(:call).and_return([])
+
+    results = flow.send(:rebase_preflight_results)
+
+    expect(Kettle::Family::RebaseCheck).to have_received(:call).with(hash_including(members: [have_attributes(name: "fam (.github)")]))
+    expect(results.map(&:phase)).to eq(["sync_root"])
+  end
+
+  it "includes .github when fixing remotes" do
+    make_config_project
+    allow(Kettle::Family::RemoteCheck).to receive(:fix).and_return([])
+
+    workflow("fix-remotes").send(:fix_remotes_results, [])
+
+    expect(Kettle::Family::RemoteCheck).to have_received(:fix).with(hash_including(members: [have_attributes(name: "fam (.github)")]))
+  end
+
+  it "trusts the .github mise config with mise-trust" do
+    make_config_project
+    adapter = instance_double(Kettle::Family::MiseAdapter)
+    allow(adapter).to receive(:trust_argv) { |dir| ["true", dir] }
+    allow(Kettle::Family).to receive(:mise_adapter).and_return(adapter)
+    config = Kettle::Family::Config.load(root: root)
+
+    results = Kettle::Family::CLI.new.send(:mise_trust_results, config: config, members: [])
+
+    expect(results.map(&:member_name)).to include("fam (.github)")
+    expect(adapter).to have_received(:trust_argv).with(github)
+  end
+
+  it "writes, syncs, and commits mise-tasks changes in the .github checkout" do
+    make_config_project
+    out = StringIO.new
+
+    Kettle::Family::CLI.call(["mise-tasks", "--root", root], out: out, err: StringIO.new)
+
+    expect(capture(github, "log", "-1", "--format=%s")).to eq("🔧 Refresh managed family mise tasks")
+    expect(capture(github, "status", "--porcelain")).to eq("")
+    expect(File.read(File.join(root, "mise.toml"))).to eq(File.read(File.join(github, "mise.toml")))
+  end
+
   it "leaves .github out of an explicit member selection" do
     make_config_project
     config = Kettle::Family::Config.load(root: root)
@@ -101,7 +163,7 @@ RSpec.describe Kettle::Family::ConfigProject do
     other = Kettle::Family::Member.new(name: "beta", root: File.join(root, "beta"), gemspec_path: nil, version: nil, dependencies: [])
     flow = Kettle::Family::Workflow.new(command: "pull", config: config, members: [member], family_members: [member, other])
 
-    expect(flow.send(:git_sync_targets, [member]).map(&:name)).to eq(["alpha"])
+    expect(flow.send(:with_config_project, [member]).map(&:name)).to eq(["alpha"])
   end
 
   it "reports unpushed and uncommitted .github changes in readiness checks" do

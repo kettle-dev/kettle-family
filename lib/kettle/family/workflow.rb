@@ -376,9 +376,7 @@ module Kettle
             results << runner.call(
               member: tooling_owner,
               phase: "commit_family_mise_tasks",
-              command: ["sh", "-c", "files=$(git ls-files --modified --others --exclude-standard -- mise.toml mise-family.tasks.toml); " \
-                "if [ -n \"$files\" ]; then git add -- mise.toml mise-family.tasks.toml && " \
-                "git commit --only -m '🔧 Refresh managed family mise tasks' -- mise.toml mise-family.tasks.toml; fi"]
+              command: ConfigProject.commit_argv(paths: ConfigProject::TOOLING_PATHS, message: "🔧 Refresh managed family mise tasks")
             )
           end
         end
@@ -677,8 +675,18 @@ module Kettle
           return results
         end
         return git_sync_results(workflow_members) if GIT_SYNC_COMMANDS.key?(command)
+        return config_project_sync_results(workflow_members) if command == "sync"
 
         member_workflow_results(workflow_members)
+      end
+
+      # `sync` rebases each checkout onto its default branch; the .github
+      # config project is one of those checkouts, and the root copies follow it.
+      def config_project_sync_results(workflow_members)
+        results = member_workflow_results(with_config_project(workflow_members))
+        return results unless execute && config_project? && whole_family_selection? && results.all?(&:ok?)
+
+        results << sync_root_result
       end
 
       def reset_member_results(workflow_members)
@@ -2266,12 +2274,13 @@ module Kettle
         return [] unless execute && RemoteCheck.gated?(command) && command != "release"
         return [] unless RemoteCheck.has_hosted_remotes?(members: members, config: config)
 
-        result = RemoteCheck.call(config: config, members: members, execute: true)
+        remote_members = (GIT_SYNC_COMMANDS.key?(command) || command == "sync") ? with_config_project(members) : members
+        result = RemoteCheck.call(config: config, members: remote_members, execute: true)
         (result.ok? && result.skipped) ? [] : [result]
       end
 
       def fix_remotes_results(workflow_members)
-        RemoteCheck.fix(config: config, members: workflow_members, execute: execute)
+        RemoteCheck.fix(config: config, members: with_config_project(workflow_members), execute: execute)
       end
 
       # Family-level rebase gate for commands that rewrite member bundles,
@@ -2286,9 +2295,13 @@ module Kettle
       def rebase_preflight_results
         return [] unless execute && RebaseCheck.gated?(command)
 
-        results = RebaseCheck.call(config: config, members: members, event_tape: @event_tape)
+        # The .github config project holds the family config and root tooling
+        # these commands read: sync it with the members, then refresh the
+        # root copies from it.
+        results = RebaseCheck.call(config: config, members: with_config_project(members), event_tape: @event_tape)
         failed = results.reject(&:ok?).map(&:member_name)
         @members = members.reject { |member| failed.include?(member.name) } if failed.any?
+        results << sync_root_result if config_project? && whole_family_selection? && !failed.include?(ConfigProject.member(config).name)
         results
       end
 
@@ -4004,7 +4017,7 @@ module Kettle
       # repository, so repeating push/pull for each would be redundant. The
       # progress row is labelled with the number of members the repo covers.
       def git_sync_results(sync_members)
-        results = git_sync_group_results(git_sync_targets(sync_members))
+        results = git_sync_group_results(with_config_project(sync_members))
         return results unless execute && command != "push" && config_project? && results.all?(&:ok?)
 
         # A pull may have moved the .github checkout: refresh the root copies
@@ -4014,7 +4027,7 @@ module Kettle
 
       # The .github config project joins a whole-family git sync (an explicit
       # member selection stays limited to the selected members).
-      def git_sync_targets(sync_members)
+      def with_config_project(sync_members)
         return sync_members unless config_project? && whole_family_selection?
 
         [ConfigProject.member(config)] + sync_members
