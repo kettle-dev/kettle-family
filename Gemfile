@@ -91,7 +91,7 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"kettle-changelog" => ["~> 1.0", ">= 1.0.28"], "kettle-deps-floor" => ["~> 0.1", ">= 0.1.8"], "kettle-dev" => ["~> 3.1", ">= 3.1.47"], "kettle-gha-pins" => ["~> 0.3", ">= 0.3.25"], "kettle-ndjson" => ["~> 0.1", ">= 0.1.29"], "kettle-test" => ["~> 2.0", ">= 2.0.34"]},
+      requirements: {"kettle-changelog" => ["~> 1.0", ">= 1.0.29"], "kettle-deps-floor" => ["~> 0.1", ">= 0.1.9"], "kettle-dev" => ["~> 3.1", ">= 3.1.49"], "kettle-gha-pins" => ["~> 0.3", ">= 0.3.27"], "kettle-ndjson" => ["~> 0.1", ">= 0.1.31"], "kettle-test" => ["~> 2.0", ">= 2.0.36"]},
       prefix: "KETTLE_DEV",
       path_env: "KETTLE_DEV_DEV",
       root: ["src", "my", "kettle-dev"],
