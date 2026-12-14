@@ -1093,6 +1093,58 @@ RSpec.describe Kettle::Family::Workflow do
     end
   end
 
+  describe "family root local-path lockfile" do
+    def root_bup_workflow(adapter:, env_overrides: {"ALPHA_DEV" => "false"}, commit: true)
+      File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump({"family" => {"mode" => "monorepo", "members_root" => "gems"}}))
+      write_gemfile(@tmpdir)
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      described_class.new(command: "bup", config: config, members: [member_at("alpha")], commit: commit, env_overrides: env_overrides, mise_adapter: adapter)
+    end
+
+    def recorded_root_calls(workflow)
+      calls = []
+      allow_any_instance_of(Kettle::Family::CommandRunner).to receive(:call) do |_runner, member:, phase:, command:, env: {}, **| # rubocop:disable RSpec/AnyInstance
+        calls << {phase: phase, env: env}
+        Kettle::Family::CommandResult.new(member.name, phase, command, member.root, 0, true, "", "", 0.0, false, nil)
+      end
+      workflow.send(:update_family_root_bundle, runner: Kettle::Family::CommandRunner.new(execute: false), memo: [])
+      calls
+    end
+
+    let(:mise) { instance_double(Kettle::Family::MiseAdapter, trust_argv: %w[mise trust]) }
+
+    it "refreshes Gemfile.local.lock under the root's own env after the release-mode update" do
+      File.write(File.join(@tmpdir, "Gemfile.local.lock"), "local\n")
+      workflow = root_bup_workflow(adapter: mise)
+
+      calls = recorded_root_calls(workflow)
+
+      expect(calls.map { |call| call[:phase] }).to eq(%w[family_root_bup commit_family_root_bundle_update family_root_bup_local])
+      expect(calls.first[:env]).to include("ALPHA_DEV" => "false")
+      expect(calls.last[:env]).to eq({})
+    end
+
+    it "refreshes Gemfile.local.lock without --commit" do
+      File.write(File.join(@tmpdir, "Gemfile.local.lock"), "local\n")
+      workflow = root_bup_workflow(adapter: mise, commit: false)
+
+      expect(recorded_root_calls(workflow).map { |call| call[:phase] }).to eq(%w[family_root_bup family_root_bup_local])
+    end
+
+    it "skips the local refresh when the root has no Gemfile.local.lock" do
+      workflow = root_bup_workflow(adapter: mise)
+
+      expect(recorded_root_calls(workflow).map { |call| call[:phase] }).not_to include("family_root_bup_local")
+    end
+
+    it "skips the local refresh when mise is unavailable to reproduce the root env" do
+      File.write(File.join(@tmpdir, "Gemfile.local.lock"), "local\n")
+      workflow = root_bup_workflow(adapter: instance_double(Kettle::Family::MiseAdapter, trust_argv: nil))
+
+      expect(recorded_root_calls(workflow).map { |call| call[:phase] }).not_to include("family_root_bup_local")
+    end
+  end
+
   it "updates and commits a monorepo root before member bundle updates" do
     File.write(File.join(@tmpdir, ".kettle-family.yml"), YAML.dump({"family" => {"mode" => "monorepo", "members_root" => "gems"}}))
     write_gemfile(@tmpdir)

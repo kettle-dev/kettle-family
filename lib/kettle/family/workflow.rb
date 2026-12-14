@@ -69,6 +69,7 @@ module Kettle
       GEM_SIGNING_KEY_FILE = "gem-private_key.pem"
       EVENT_ONLY_MEMBER_COMMANDS = %w[bup bupb update-bundler gha-sha-pins].freeze
 
+      FAMILY_ROOT_LOCAL_LOCKFILE = "Gemfile.local.lock"
       GIT_SYNC_COMMANDS = {
         "push" => [["push", %w[git push]]],
         "pull" => [["pull", %w[git pull --rebase]]],
@@ -1065,14 +1066,42 @@ module Kettle
           env: command_env
         )
         return unless memo.last.ok?
-        return unless family_root_bundle_commit?
-        return unless validate_bundle_update_lockfile(
-          member: root_member,
-          memo: memo,
-          phase: "family_root_bundle_update_readiness"
-        )
 
-        commit_family_root_bundle_update(member: root_member, runner: runner, memo: memo)
+        if family_root_bundle_commit?
+          return unless validate_bundle_update_lockfile(
+            member: root_member,
+            memo: memo,
+            phase: "family_root_bundle_update_readiness"
+          )
+
+          commit_family_root_bundle_update(member: root_member, runner: runner, memo: memo)
+          return unless memo.last.ok?
+        end
+
+        update_family_root_local_bundle(runner: runner, memo: memo)
+      end
+
+      # A family root Gemfile can keep local-path resolution in its own
+      # lockfile (kettle-family#145: `lockfile "Gemfile.local.lock"` when a
+      # local-path switch is on). bup neutralizes those switches, so the step
+      # above only refreshes the release Gemfile.lock, while everyday root
+      # tasks (`mise run state`, ...) run under the root's mise env, resolve
+      # local mode, and keep loading the stale local lockfile. Re-run the
+      # update without the neutralizing overrides: `mise exec` applies the
+      # root's own env, so it resolves exactly what those tasks resolve. The
+      # local lockfile is untracked, so nothing is committed.
+      def update_family_root_local_bundle(runner:, memo:)
+        return unless File.file?(File.join(config.root, FAMILY_ROOT_LOCAL_LOCKFILE))
+        # Without mise the root env cannot be reproduced; the run would just
+        # repeat the release-mode update.
+        return unless @mise_adapter&.trust_argv(config.root)
+
+        memo << runner.call(
+          member: family_member,
+          phase: "family_root_#{command}_local",
+          command: workflow_command,
+          env: {}
+        )
       end
 
       # A pinned `bundle update --bundler=X` is conservative: it cannot move a

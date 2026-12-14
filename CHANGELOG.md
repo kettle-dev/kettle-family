@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `bup`/`update-bundler` also refresh a family root's local-path lockfile (`Gemfile.local.lock`) under the root's own mise env, so everyday root tasks such as `mise run state` pick up updated tools (e.g. a new kettle-family) instead of loading a stale local lock
+
 ### Security
 
 ## [1.3.80] - 2026-12-14
