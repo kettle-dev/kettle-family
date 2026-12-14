@@ -68,11 +68,20 @@ module Kettle
         gemspecs.map { |path| member_from_gemspec(path) }
       end
 
+      # Marks a kettle-fwd forwarding wrapper. kettle-fwd owns these gems, so
+      # they are never family members.
+      FWD_CONFIG = File.join(".kettle", "fwd.yml").freeze
+
+      # Below the discovery root, a directory containing a gemspec is a member
+      # root: discovery records it and does not descend further, so gems nested
+      # inside a member (forwarding wrappers, examples, fixtures) never become
+      # members themselves.
       def find_gemspecs(root)
         return [] unless Dir.exist?(root)
 
         found = []
-        stack = [File.expand_path(root)]
+        discovery_root = File.expand_path(root)
+        stack = [discovery_root]
         until stack.empty?
           dir = stack.pop
           entries = begin
@@ -80,13 +89,17 @@ module Kettle
           rescue SystemCallError
             next
           end
+          next if File.file?(File.join(dir, FWD_CONFIG))
+
+          gemspecs = entries.select { |entry| entry.end_with?(".gemspec") && File.file?(File.join(dir, entry)) }
+          found.concat(gemspecs.map { |entry| File.join(dir, entry) })
+          next if gemspecs.any? && dir != discovery_root
+
           entries.each do |entry|
             path = File.join(dir, entry)
-            if entry.end_with?(".gemspec") && File.file?(path)
-              found << path
-            elsif !entry.start_with?(".") && !PRUNED_DISCOVERY_DIRS.include?(entry) && File.directory?(path) && !File.symlink?(path)
-              stack << path
-            end
+            next if entry.start_with?(".") || PRUNED_DISCOVERY_DIRS.include?(entry)
+
+            stack << path if File.directory?(path) && !File.symlink?(path)
           end
         end
         found.sort

@@ -72,6 +72,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - The `.github` config project is also covered by `sync`, the rebase pre-flight of config-reading commands (`template`, `bup`, `release`, …), `fix-remotes` and the push/sync remote check, and `mise-trust`; the `mise-tasks` command edits and commits the tracked `.github` copies
 
+- Member discovery no longer adopts gems nested inside a member (for example a kettle-fwd wrapper under `fwd/`, or an example gem): below the discovery root it stops at the first directory holding a gemspec, and it never treats a directory with `.kettle/fwd.yml` as a member.
+
 ### Security
 
 ## [1.3.79] - 2026-12-12
