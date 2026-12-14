@@ -1172,6 +1172,63 @@ RSpec.describe Kettle::Family::ReleaseStateCheck do
     Kettle::Family::Member.new(name: name, root: root, gemspec_path: nil, version_file: version_file, version: "1.0.0", dependencies: [])
   end
 
+  describe "GitHub release lookup for the released version" do
+    let(:config) do
+      Kettle::Family::Config.new(
+        root: @tmpdir,
+        path: nil,
+        data: {"release" => {"version_series" => {"independent_members" => ["kettle-jem"]}}}
+      )
+    end
+    let(:found) { status(0, true) }
+    let(:not_found) { status(1, false) }
+
+    def check_for(*members)
+      described_class.new(members: members, config: config).tap do |check|
+        allow(check).to receive(:github_repo_slug).and_return("structuredmerge/structuredmerge-ruby")
+      end
+    end
+
+    it "looks up an independent-series member's namespaced release tag" do
+      jem = member("kettle-jem")
+      check = check_for(jem)
+      allow(check).to receive(:gh_release_view).with("kettle-jem-v8.0.4", anything).and_return(["kettle-jem-v8.0.4\n", "", found])
+
+      expect(check.send(:github_release_for_version, @tmpdir, "8.0.4", member: jem)).to eq("github_latest_release" => "kettle-jem-v8.0.4")
+    end
+
+    it "looks up a lockstep member's shared v tag" do
+      tree = member("tree_haver")
+      check = check_for(tree)
+      allow(check).to receive(:gh_release_view).with("v8.0.3", anything).and_return(["v8.0.3\n", "", found])
+
+      expect(check.send(:github_release_for_version, @tmpdir, "8.0.3", member: tree)).to eq("github_latest_release" => "v8.0.3")
+    end
+
+    it "uses a pre-namespacing shared tag only when it is verifiably the independent member's" do
+      jem = member("kettle-jem")
+      check = check_for(jem)
+      allow(check).to receive(:gh_release_view).with("kettle-jem-v8.0.1", anything).and_return(["", "release not found\n", not_found])
+      allow(check).to receive(:gh_release_view).with("v8.0.1", anything).and_return(["v8.0.1\n", "", found])
+      allow(check).to receive(:legacy_member_tag?).with(@tmpdir, "v8.0.1", jem).and_return(true)
+
+      expect(check.send(:github_release_for_version, @tmpdir, "8.0.1", member: jem)).to eq("github_latest_release" => "v8.0.1")
+    end
+
+    it "reports the namespaced tag as missing instead of borrowing a cohort release" do
+      jem = member("kettle-jem")
+      check = check_for(jem)
+      allow(check).to receive(:gh_release_view).with("kettle-jem-v8.0.5", anything).and_return(["", "release not found\n", not_found])
+      allow(check).to receive(:legacy_member_tag?).and_return(false)
+
+      expect(check.send(:github_release_for_version, @tmpdir, "8.0.5", member: jem)).to include(
+        "github_release_status" => "missing",
+        "github_expected_release" => "kettle-jem-v8.0.5"
+      )
+      expect(check).not_to have_received(:gh_release_view).with("v8.0.5", anything)
+    end
+  end
+
   it "classifies clean, staged, untracked, unstaged, and conflict git working trees" do
     repo = File.join(@tmpdir, "dirty-repo")
     run_git(repo, "init", "--quiet")
