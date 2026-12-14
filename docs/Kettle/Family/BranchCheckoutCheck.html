@@ -1,18 +1,31 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
   <head>
     <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
 <title>
   Class: Kettle::Family::BranchCheckoutCheck
   
     &mdash; Documentation by YARD 0.9.45
   
 </title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    } catch (e) {}
+  })();
+</script>
 
   <link rel="stylesheet" href="../../css/style.css" type="text/css">
 
   <link rel="stylesheet" href="../../css/common.css" type="text/css">
+
+  <link rel="stylesheet" href="../../css/yard_galtzo.css" type="text/css">
 
 <script type="text/javascript">
   pathId = "Kettle::Family::BranchCheckoutCheck";
@@ -24,19 +37,81 @@
 
   <script type="text/javascript" charset="utf-8" src="../../js/app.js"></script>
 
+  <script type="text/javascript" charset="utf-8" src="../../js/yard_galtzo.js"></script>
+
 
   </head>
-  <body>
+  <body class="yard-galtzo-page">
     <div id="main_progress" aria-hidden="true"></div>
 
-    <div class="nav_wrap">
-      <iframe id="nav" src="../../class_list.html?1"></iframe>
-      <div id="resizer"></div>
-    </div>
+    <header class="yard-galtzo-header" role="banner">
+  <div class="yard-galtzo-header-bar">
+    <a class="yard-galtzo-wordmark" href="https://galtzo.com">
+      <span class="yard-galtzo-wordmark-mark" aria-hidden="true">G</span>
+      <span>Galtzo FLOSS</span>
+    </a>
 
-    <div id="main" tabindex="-1">
-      <div id="header">
-        <div id="menu">
+    <button type="button" class="yard-galtzo-menu-toggle" aria-expanded="false" aria-controls="yard-galtzo-menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="yard-galtzo-icon-open" d="M4 7h16M4 12h16M4 17h16"/><path class="yard-galtzo-icon-close" d="M6 6l12 12M18 6L6 18"/></g></svg>
+    </button>
+
+    <div class="yard-galtzo-menu" id="yard-galtzo-menu">
+      <nav class="yard-galtzo-nav" aria-label="Galtzo navigation">
+        
+          <a
+            href="https://galtzo.com"
+            class=""
+            
+          >Galtzo</a>
+        
+          <a
+            href="../../index.html"
+            class="is-active"
+            aria-current="page"
+          >Docs</a>
+        
+          <a
+            href="https://github.com/galtzo-floss"
+            class=""
+            
+          >GitHub</a>
+        
+          <a
+            href="https://rubygems.org/profiles/pboling"
+            class=""
+            
+          >RubyGems</a>
+        
+          <a
+            href="https://discord.gg/3qme4XHNKN"
+            class=""
+            
+          >Discord</a>
+        
+      </nav>
+
+      <div class="yard-galtzo-theme-switch" role="group" aria-label="Color theme">
+        <button type="button" class="yard-galtzo-theme-btn is-active" data-galtzo-theme-choice="system" aria-pressed="true">System</button>
+        <button type="button" class="yard-galtzo-theme-btn" data-galtzo-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" class="yard-galtzo-theme-btn" data-galtzo-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  
+  
+</header>
+
+
+    <div class="yard-galtzo-workspace">
+      <div class="nav_wrap">
+        <iframe id="nav" title="Documentation navigation" src="../../class_list.html?1"></iframe>
+        <div id="resizer"></div>
+      </div>
+
+      <div id="main" tabindex="-1">
+        <div id="header">
+          <div id="menu">
   
     <a href="../../_index.html">Index (B)</a> &raquo;
     <span class='title'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span> &raquo; <span class='title'><span class='object_link'><a href="../Family.html" title="Kettle::Family (module)">Family</a></span></span>
@@ -45,7 +120,7 @@
   
 </div>
 
-        <div id="search">
+          <div id="search">
   
     <a class="full_list_link" id="class_list_link"
         href="../../class_list.html">
@@ -58,10 +133,10 @@
     </a>
   
 </div>
-        <div class="clear"></div>
-      </div>
+          <div class="clear"></div>
+        </div>
 
-      <div id="content"><h1>Class: Kettle::Family::BranchCheckoutCheck
+        <div id="content"><h1>Class: Kettle::Family::BranchCheckoutCheck
   
   
   
@@ -187,7 +262,7 @@ checkout is not the thing release mutates from.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#call-class_method" title="call (class method)">.<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; Object </a>
+      <a href="#call-class_method" title="call (class method)">.<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)  &#x21d2; Object </a>
     
 
     
@@ -289,7 +364,7 @@ checkout is not the thing release mutates from.</p>
         <li class="public ">
   <span class="summary_signature">
     
-      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; BranchCheckoutCheck </a>
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)  &#x21d2; BranchCheckoutCheck </a>
     
 
     
@@ -321,7 +396,7 @@ checkout is not the thing release mutates from.</p>
     <div class="method_details first">
   <h3 class="signature first" id="initialize-instance_method">
   
-    #<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::BranchCheckoutCheck (class)">BranchCheckoutCheck</a></span></tt> 
+    #<strong>initialize</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::BranchCheckoutCheck (class)">BranchCheckoutCheck</a></span></tt> 
   
 
   
@@ -349,17 +424,21 @@ checkout is not the thing release mutates from.</p>
 48
 49
 50
-51</pre>
+51
+52
+53</pre>
     </td>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 45</span>
 
-<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>member_envs:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>mise_adapter:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
   <span class='ivar'>@members</span> <span class='op'>=</span> <span class='id identifier rubyid_members'>members</span>
   <span class='ivar'>@overrides</span> <span class='op'>=</span> <span class='id identifier rubyid_overrides'>overrides</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
   <span class='ivar'>@env</span> <span class='op'>=</span> <span class='id identifier rubyid_env'>env</span>
   <span class='ivar'>@local_gem_exclusions</span> <span class='op'>=</span> <span class='id identifier rubyid_local_gem_exclusions'>local_gem_exclusions</span>
+  <span class='ivar'>@member_envs</span> <span class='op'>=</span> <span class='id identifier rubyid_member_envs'>member_envs</span>
+  <span class='ivar'>@mise_adapter</span> <span class='op'>=</span> <span class='id identifier rubyid_mise_adapter'>mise_adapter</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -376,7 +455,7 @@ checkout is not the thing release mutates from.</p>
       <div class="method_details first">
   <h3 class="signature first" id="call-class_method">
   
-    .<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, **options)  &#x21d2; <tt>Object</tt> 
+    .<strong>call</strong>(config:, members:, overrides: {}, env: ENV, local_gem_exclusions: {}, member_envs: nil, mise_adapter: nil, **options)  &#x21d2; <tt>Object</tt> 
   
 
   
@@ -395,8 +474,8 @@ checkout is not the thing release mutates from.</p>
     <td>
       <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 41</span>
 
-<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
-  <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='id identifier rubyid_overrides'>overrides</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='id identifier rubyid_local_gem_exclusions'>local_gem_exclusions</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>config:</span><span class='comma'>,</span> <span class='label'>members:</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='const'>ENV</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='lbrace'>{</span><span class='rbrace'>}</span><span class='comma'>,</span> <span class='label'>member_envs:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>mise_adapter:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>overrides:</span> <span class='id identifier rubyid_overrides'>overrides</span><span class='comma'>,</span> <span class='label'>env:</span> <span class='id identifier rubyid_env'>env</span><span class='comma'>,</span> <span class='label'>local_gem_exclusions:</span> <span class='id identifier rubyid_local_gem_exclusions'>local_gem_exclusions</span><span class='comma'>,</span> <span class='label'>member_envs:</span> <span class='id identifier rubyid_member_envs'>member_envs</span><span class='comma'>,</span> <span class='label'>mise_adapter:</span> <span class='id identifier rubyid_mise_adapter'>mise_adapter</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>
@@ -477,8 +556,6 @@ checkout is not the thing release mutates from.</p>
       <pre class="lines">
 
 
-53
-54
 55
 56
 57
@@ -493,10 +570,12 @@ checkout is not the thing release mutates from.</p>
 66
 67
 68
-69</pre>
+69
+70
+71</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 53</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 55</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='id identifier rubyid_found'>found</span> <span class='op'>=</span> <span class='id identifier rubyid_diagnostics'>diagnostics</span>
@@ -511,7 +590,7 @@ checkout is not the thing release mutates from.</p>
     <span class='label'>stderr:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>elapsed_seconds:</span> <span class='float'>0.0</span><span class='comma'>,</span>
     <span class='label'>skipped:</span> <span class='kw'>false</span><span class='comma'>,</span>
-    <span class='label'>reason:</span> <span class='id identifier rubyid_found'>found</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>?</span> <span class='kw'>nil</span> <span class='op'>:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members checked out on unexpected branches</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+    <span class='label'>reason:</span> <span class='id identifier rubyid_found'>found</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span> <span class='op'>?</span> <span class='kw'>nil</span> <span class='op'>:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>branch or local dependency preflight failed</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='label'>diagnostics:</span> <span class='id identifier rubyid_found'>found</span>
   <span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
@@ -547,13 +626,13 @@ branch cannot be determined. Shared with MergedBranchCheck.</p>
       <pre class="lines">
 
 
-74
-75
 76
-77</pre>
+77
+78
+79</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 74</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/branch_checkout_check.rb', line 76</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_expected_branches_for'>expected_branches_for</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_default'>default</span> <span class='op'>=</span> <span class='id identifier rubyid_default_branch'>default_branch</span><span class='lparen'>(</span><span class='id identifier rubyid_member'>member</span><span class='period'>.</span><span class='id identifier rubyid_root'>root</span><span class='rparen'>)</span>
@@ -568,12 +647,13 @@ branch cannot be determined. Shared with MergedBranchCheck.</p>
 
 </div>
 
-      <div id="footer">
+        <div id="footer">
   Generated on Fri Nov 20 00:19:19 2026 by
   <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
   0.9.45 (ruby-4.0.9).
 </div>
 
+      </div>
     </div>
   </body>
 </html>

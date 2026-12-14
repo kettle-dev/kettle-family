@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.80] - 2026-12-14
+
+- TAG: [v1.3.80][1.3.80t]
+- COVERAGE: 93.78% -- 11528/12293 lines in 61 files
+- BRANCH COVERAGE: 78.54% -- 4914/6257 branches in 61 files
+- 41.35% documented
+
+### Added
+
 - kettle-jem-template-20261206-002 - New optional `templates.include` / `templates.exclude` config keys layer durable per-project deviations over the template profile's default entries; both are re-applied on every templating run. Typical use: monorepos that lint at the root can exclude member RuboCop configs (`exclude: [.rubocop, .rubocop.yml, .rubocop_rspec.yml]`) without the profile sync restoring them.
 
 ### Changed
@@ -35,10 +54,6 @@ Please file a bug if you notice a violation of semantic versioning.
   (default requirements `"< 3", ">= 1.16.2"`, was `"~> 1.16", ">= 1.16.2"`), so bundles resolve the TSLP 2.0 alef-generated native binding; TSLP 2.0 requires Ruby >= 3.3, so older Rubies keep resolving 1.x.
 - kettle-jem-template-20261207-001 - Documented the changelog and release policy in `AGENTS.md`: user-facing changes require an `## [Unreleased]` entry in `CHANGELOG.md` in the same PR (added via `bundle exec kettle-changelog --add-unreleased-entry`, the only approved method), purely internal changes need no entry, and no release should be proposed or cut when `## [Unreleased]` is empty.
 - kettle-jem-template-20261210-003 - Gated `.github/workflows/platforms.yml` pull requests (macOS and Windows) on branch names (`platforms/*`, `macos/*`, `windows/*`, `feature/release*`) or `Release ` PR titles — matching JRuby and TruffleRuby workflows — and documented the branch conventions in `CONTRIBUTING.md`.
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -74,8 +89,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Family releases now recover when a release child dies at Bundler boot with `version solving has failed` because a family dependency shipped after the bundle's last install: the offline boot-time re-resolve is detected, the bundle is installed once online (new `release_solve_remediate` phase, with the lockfile redirected to a disposable copy so the tooling checkout stays clean), and the release command is retried — instead of failing the whole wave with an opaque solver error ([#93](https://github.com/kettle-dev/kettle-dev/issues/93)).
 - Member discovery no longer adopts gems nested inside a member (for example a kettle-fwd wrapper under `fwd/`, or an example gem): below the discovery root it stops at the first directory holding a gemspec, and it never treats a directory with `.kettle/fwd.yml` as a member.
-
-### Security
 
 ## [1.3.79] - 2026-12-12
 
@@ -4194,7 +4207,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.79...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.80...HEAD
+[1.3.80]: https://github.com/kettle-dev/kettle-family/compare/v1.3.79...v1.3.80
+[1.3.80t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.80
 [1.3.79]: https://github.com/kettle-dev/kettle-family/compare/v1.3.78...v1.3.79
 [1.3.79t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.79
 [1.3.78]: https://github.com/kettle-dev/kettle-family/compare/v1.3.77...v1.3.78
