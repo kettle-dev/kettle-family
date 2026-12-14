@@ -75,6 +75,16 @@ RSpec.describe Kettle::Family::Report do
     expect(report.send(:release_state_github_release, {})).to eq("unknown")
   end
 
+  it "matches an independent-series member's namespaced GitHub release tag to its released version" do
+    report = described_class.new(family_name: "test", order_mode: "dependency", members: [], selected_members: [], config_path: nil, command: "release-state")
+    state = {"gem_name" => "kettle-jem", "latest_released" => "8.0.4"}
+
+    expect(report.send(:release_state_github_release, state.merge("github_latest_release" => "kettle-jem-v8.0.4"))).to eq("kettle-jem-v8.0.4")
+    expect(report.send(:release_state_github_release, state.merge("github_latest_release" => "kettle-jem-v8.0.3"))).to eq("🔴 kettle-jem-v8.0.3")
+    expect(report.send(:release_state_github_release, state.merge("github_latest_release" => "v8.0.4"))).to eq("v8.0.4")
+    expect(report.send(:release_state_github_release, state.merge("github_latest_release" => "other-gem-v8.0.4"))).to eq("🔴 other-gem-v8.0.4")
+  end
+
   it "tracks every command that reports selected member results" do
     expected = (
       Kettle::Family::CLI::WORKFLOW_COMMANDS +
