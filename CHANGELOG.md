@@ -28,9 +28,18 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
-- `bup`/`update-bundler` also refresh a family root's local-path lockfile (`Gemfile.local.lock`) under the root's own mise env, so everyday root tasks such as `mise run state` pick up updated tools (e.g. a new kettle-family) instead of loading a stale local lock
-
 ### Security
+
+## [1.3.81] - 2026-12-14
+
+- TAG: [v1.3.81][1.3.81t]
+- COVERAGE: 93.80% -- 11537/12300 lines in 61 files
+- BRANCH COVERAGE: 78.55% -- 4921/6265 branches in 61 files
+- 41.30% documented
+
+### Fixed
+
+- `bup`/`update-bundler` also refresh a family root's local-path lockfile (`Gemfile.local.lock`) under the root's own mise env, so everyday root tasks such as `mise run state` pick up updated tools (e.g. a new kettle-family) instead of loading a stale local lock
 
 ## [1.3.80] - 2026-12-14
 
@@ -4209,7 +4218,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.80...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.81...HEAD
+[1.3.81]: https://github.com/kettle-dev/kettle-family/compare/v1.3.80...v1.3.81
+[1.3.81t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.81
 [1.3.80]: https://github.com/kettle-dev/kettle-family/compare/v1.3.79...v1.3.80
 [1.3.80t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.80
 [1.3.79]: https://github.com/kettle-dev/kettle-family/compare/v1.3.78...v1.3.79
