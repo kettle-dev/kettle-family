@@ -105,7 +105,9 @@ module Kettle
           if entries.include?(".kettle") && File.file?(dir + FWD_CONFIG)
             found.pop while found.size > found_mark
           end
-          stack.pop while stack.size > stack_mark unless dir == discovery_root
+          next if dir == discovery_root
+
+          stack.pop while stack.size > stack_mark
         end
         found.sort
       end
