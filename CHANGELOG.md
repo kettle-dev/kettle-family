@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- `release-state` no longer flags an independent-series member's namespaced GitHub release (e.g. `kettle-jem-v8.0.4`) with 🔴 as a version mismatch when it matches the released version
+
 ### Security
 
 ## [1.3.81] - 2026-12-14

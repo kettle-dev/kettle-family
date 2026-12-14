@@ -966,11 +966,16 @@ module Kettle
         latest_released = state.fetch("latest_released", nil).to_s
         return github_release if latest_released.empty? || latest_released == "unknown"
 
-        release_state_release_versions_match?(latest_released, github_release) ? github_release : "🔴 #{github_release}"
+        gem_name = state.fetch("gem_name", nil)
+        release_state_release_versions_match?(latest_released, github_release, gem_name: gem_name) ? github_release : "🔴 #{github_release}"
       end
 
-      def release_state_release_versions_match?(latest_released, github_release)
-        latest_released.to_s.delete_prefix("v") == github_release.to_s.delete_prefix("v")
+      # Release tags are "v<version>", or "<gem>-v<version>" for a member on an
+      # independent version series (Config#release_tag_prefix_for).
+      def release_state_release_versions_match?(latest_released, github_release, gem_name: nil)
+        tag = github_release.to_s
+        tag = tag.delete_prefix("#{gem_name}-") unless gem_name.to_s.empty?
+        latest_released.to_s.delete_prefix("v") == tag.delete_prefix("v")
       end
 
       def release_state_checkout(state)
