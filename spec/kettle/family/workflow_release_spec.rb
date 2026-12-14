@@ -3011,7 +3011,7 @@ RSpec.describe Kettle::Family::Workflow do
       release_changelog
       release_build
     ])
-    expect(results.first.command).to eq(["sh", "-c", "bundle lock"])
+    expect(results.first.command).to eq(["sh", "-c", Kettle::Family::Config::DEFAULT_NORMALIZE_LOCKFILES_COMMAND])
     expect(File.read(File.join(member.root, "Gemfile.lock"))).not_to include("PATH")
     expect(results).to all(be_ok)
   end

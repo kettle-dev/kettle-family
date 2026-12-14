@@ -154,6 +154,10 @@ ENV["GIT_CONFIG_KEY_0"] = "core.hooksPath"
 ENV["GIT_CONFIG_VALUE_0"] = File::NULL
 
 RSpec.configure do |config|
+  # Most fixtures exercise phases unrelated to lockfile normalization; specs
+  # that cover the production default opt back in explicitly.
+  config.before { allow(Kettle::Family::Config).to receive(:normalize_lockfiles_by_default).and_return(false) }
+
   config.include KettleFamilySpecSupport
   config.include_context "with mocked release secrets"
   config.include_context "with stubbed bundler version check"

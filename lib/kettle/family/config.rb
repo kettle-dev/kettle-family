@@ -542,12 +542,36 @@ module Kettle
         normalize_corporate_sponsors(raw)
       end
 
+      # Lockfile normalization runs by default so every family commits
+      # lockfiles in the same shape: refreshed nomono bootstrap, the standard
+      # platform set, and checksums. Set template.normalize_lockfiles: false
+      # to opt out, or template.normalize_lockfiles_command to override.
+      DEFAULT_NORMALIZE_LOCKFILES_COMMAND = [
+        "bundle update nomono",
+        "if bundle platform | grep -Fqx '* aarch64-linux'; then bundle lock --remove-platform=aarch64-linux; fi",
+        "if bundle platform | grep -Fqx '* x86_64-darwin'; then bundle lock --remove-platform=x86_64-darwin; fi",
+        *%w[
+          aarch64-linux-gnu aarch64-linux-musl arm-linux-gnu arm-linux-musl
+          arm64-darwin x86_64-linux x86_64-linux-gnu x86_64-linux-musl
+        ].map { |platform| "bundle lock --add-platform=#{platform}" },
+        "bundle lock --add-checksums"
+      ].join(" && ").freeze
+
+      # Whether an unconfigured family normalizes lockfiles. The spec suite
+      # stubs this off for fixtures that exercise unrelated phases.
+      def self.normalize_lockfiles_by_default
+        true
+      end
+
       def normalize_lockfiles?
-        fetch_path("template", "normalize_lockfiles") == true
+        configured = fetch_path("template", "normalize_lockfiles")
+        return configured == true unless configured.nil?
+
+        self.class.normalize_lockfiles_by_default
       end
 
       def normalize_lockfiles_command
-        fetch_path("template", "normalize_lockfiles_command") || "bundle lock"
+        fetch_path("template", "normalize_lockfiles_command") || DEFAULT_NORMALIZE_LOCKFILES_COMMAND
       end
 
       def release_normalize_lockfiles?
