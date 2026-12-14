@@ -350,6 +350,40 @@ RSpec.describe Kettle::Family::Discovery do
     expect(members.map(&:name)).to eq(["alpha"])
   end
 
+  it "does not discover gems nested inside a member root" do
+    write_gem("alpha")
+    write_gemspec(File.join(@tmpdir, "alpha", "fwd", "alpha2"), "alpha2")
+    write_gemspec(File.join(@tmpdir, "alpha", "examples", "demo"), "demo")
+
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    members = described_class.new(config: config).members
+
+    expect(members.map(&:name)).to eq(["alpha"])
+  end
+
+  it "still discovers members below a discovery root that has its own gemspec" do
+    write_gemspec(@tmpdir, "umbrella")
+    write_gemspec(File.join(@tmpdir, "gems", "alpha"), "alpha")
+
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    members = described_class.new(config: config).members
+
+    expect(members.map(&:name)).to eq(%w[alpha umbrella])
+  end
+
+  it "never treats a kettle-fwd wrapper as a member" do
+    write_gem("alpha")
+    wrapper = File.join(@tmpdir, "alpha2")
+    write_gemspec(wrapper, "alpha2")
+    FileUtils.mkdir_p(File.join(wrapper, ".kettle"))
+    File.write(File.join(wrapper, ".kettle", "fwd.yml"), "fwd_gem: alpha2\ncanonical_gem: alpha\n")
+
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    members = described_class.new(config: config).members
+
+    expect(members.map(&:name)).to eq(["alpha"])
+  end
+
   it "prunes scratch directories and batches git check-ignore into one subprocess" do
     write_gem("alpha")
     write_gem("beta")

@@ -73,6 +73,7 @@ Please file a bug if you notice a violation of semantic versioning.
 - The `.github` config project is also covered by `sync`, the rebase pre-flight of config-reading commands (`template`, `bup`, `release`, …), `fix-remotes` and the push/sync remote check, and `mise-trust`; the `mise-tasks` command edits and commits the tracked `.github` copies
 
 - Family releases now recover when a release child dies at Bundler boot with `version solving has failed` because a family dependency shipped after the bundle's last install: the offline boot-time re-resolve is detected, the bundle is installed once online (new `release_solve_remediate` phase, with the lockfile redirected to a disposable copy so the tooling checkout stays clean), and the release command is retried — instead of failing the whole wave with an opaque solver error ([#93](https://github.com/kettle-dev/kettle-dev/issues/93)).
+- Member discovery no longer adopts gems nested inside a member (for example a kettle-fwd wrapper under `fwd/`, or an example gem): below the discovery root it stops at the first directory holding a gemspec, and it never treats a directory with `.kettle/fwd.yml` as a member.
 
 ### Security
 
