@@ -70,12 +70,13 @@ module Kettle
 
       # Marks a kettle-fwd forwarding wrapper. kettle-fwd owns these gems, so
       # they are never family members.
-      FWD_CONFIG = File.join(".kettle", "fwd.yml").freeze
+      FWD_CONFIG = "/.kettle/fwd.yml"
 
       # Below the discovery root, a directory containing a gemspec is a member
       # root: discovery records it and does not descend further, so gems nested
       # inside a member (forwarding wrappers, examples, fixtures) never become
-      # members themselves.
+      # members themselves. Children are pushed while scanning and dropped
+      # afterwards so the walk allocates no intermediate arrays.
       def find_gemspecs(root)
         return [] unless Dir.exist?(root)
 
@@ -89,18 +90,22 @@ module Kettle
           rescue SystemCallError
             next
           end
-          next if File.file?(File.join(dir, FWD_CONFIG))
-
-          gemspecs = entries.select { |entry| entry.end_with?(".gemspec") && File.file?(File.join(dir, entry)) }
-          found.concat(gemspecs.map { |entry| File.join(dir, entry) })
-          next if gemspecs.any? && dir != discovery_root
-
+          found_mark = found.size
+          stack_mark = stack.size
           entries.each do |entry|
             path = File.join(dir, entry)
-            next if entry.start_with?(".") || PRUNED_DISCOVERY_DIRS.include?(entry)
-
-            stack << path if File.directory?(path) && !File.symlink?(path)
+            if entry.end_with?(".gemspec") && File.file?(path)
+              found << path
+            elsif !entry.start_with?(".") && !PRUNED_DISCOVERY_DIRS.include?(entry) && File.directory?(path) && !File.symlink?(path)
+              stack << path
+            end
           end
+          next if found.size == found_mark
+
+          if entries.include?(".kettle") && File.file?(dir + FWD_CONFIG)
+            found.pop while found.size > found_mark
+          end
+          stack.pop while stack.size > stack_mark unless dir == discovery_root
         end
         found.sort
       end
