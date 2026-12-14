@@ -3937,6 +3937,122 @@ RSpec.describe Kettle::Family::Workflow do
     end
   end
 
+  describe "release solve remediation" do
+    def sequencing_runner(outcomes, captured = nil)
+      runner = instance_double(Kettle::Family::CommandRunner)
+      allow(runner).to receive(:call) do |member:, phase:, command:, env: {}, **_options|
+        captured&.push([phase, command, env])
+        ok, stdout = outcomes.fetch(phase).shift
+        Kettle::Family::CommandResult.new(member.name, phase, command, member.root, ok ? 0 : 6, ok, stdout, "", 0.0, false, ok ? nil : "command failed")
+      end
+      runner
+    end
+
+    def solver_failure_output
+      <<~OUTPUT
+        Because ast-crispr-toml >= 8.0.2 depends on ast-crispr = 8.0.2,
+        every version of ast-crispr-toml requires ast-crispr = 8.0.2.
+        And because every version of ast-crispr-ruby-prism depends on ast-crispr = 8.0.3,
+        every version of ast-crispr-toml is incompatible with kettle-family >= 0.
+        So, because Gemfile depends on kettle-family >= 1.3.79, < 2.A,
+          version solving has failed.
+      OUTPUT
+    end
+
+    def remediation_workflow
+      write_release_config
+      config = Kettle::Family::Config.load(root: @tmpdir)
+      member = ready_member_with_gemspec("alpha", version: "1.2.3")
+      [described_class.new(command: "release", config: config, members: [member]), member]
+    end
+
+    def remediated_results(workflow, member, runner, env: {})
+      workflow.send(:release_command_results_with_remediation, member: member, runner: runner, env: env, progress: nil, progress_member: member)
+    end
+
+    it "passes a successful release command through untouched" do
+      workflow, member = remediation_workflow
+      runner = sequencing_runner("release_build" => [[true, "built"]])
+
+      results = remediated_results(workflow, member, runner)
+
+      expect(results.map(&:phase)).to eq(%w[release_build])
+      expect(results).to all(be_ok)
+    end
+
+    it "does not remediate non-solver failures" do
+      workflow, member = remediation_workflow
+      runner = sequencing_runner("release_build" => [[false, "rake aborted!"]])
+
+      results = remediated_results(workflow, member, runner)
+
+      expect(results.map(&:phase)).to eq(%w[release_build])
+      expect(results.last).not_to be_ok
+    end
+
+    it "does not remediate an online solve that already fetched from the registry" do
+      workflow, member = remediation_workflow
+      runner = sequencing_runner("release_build" => [[false, "Fetching gem metadata from https://gem.coop/\n#{solver_failure_output}"]])
+
+      results = remediated_results(workflow, member, runner)
+
+      expect(results.map(&:phase)).to eq(%w[release_build])
+      expect(results.last).not_to be_ok
+    end
+
+    it "installs the bundle online and retries once when the boot solve ran offline" do
+      workflow, member = remediation_workflow
+      captured = []
+      runner = sequencing_runner({
+        "release_build" => [[false, solver_failure_output], [true, "built"]],
+        "release_solve_remediate" => [[true, "installed"]]
+      }, captured)
+      tooling_gemfile = File.join(@tmpdir, "tooling", "Gemfile")
+
+      results = remediated_results(workflow, member, runner, env: {"BUNDLE_GEMFILE" => tooling_gemfile})
+
+      expect(results.map(&:phase)).to eq(%w[release_solve_remediate release_build])
+      expect(results).to all(be_ok)
+      expect(results.last.attempts).to eq(2)
+      _phase, command, env = captured.find { |(phase, *_rest)| phase == "release_solve_remediate" }
+      expect(command).to eq(["bundle", "install"])
+      expect(env.fetch("BUNDLE_GEMFILE")).to eq(tooling_gemfile)
+      lockfile = env.fetch("BUNDLE_LOCKFILE")
+      # Disposable copy seeded from the tracked lockfile, cleaned up after the
+      # install so the tooling checkout is never dirtied mid-release.
+      expect(lockfile).to include(File.join(@tmpdir, "tmp", "kettle-family", "solve-remediate-"))
+      expect(File.exist?(lockfile)).to be(false)
+    end
+
+    it "defaults the remediation gemfile to the member's own Gemfile" do
+      workflow, member = remediation_workflow
+      captured = []
+      runner = sequencing_runner({
+        "release_build" => [[false, solver_failure_output], [true, "built"]],
+        "release_solve_remediate" => [[true, "installed"]]
+      }, captured)
+
+      remediated_results(workflow, member, runner)
+
+      env = captured.find { |(phase, *_rest)| phase == "release_solve_remediate" }.last
+      expect(env.fetch("BUNDLE_GEMFILE")).to eq(File.join(member.root, "Gemfile"))
+    end
+
+    it "keeps the original solver failure when remediation fails" do
+      workflow, member = remediation_workflow
+      runner = sequencing_runner({
+        "release_build" => [[false, solver_failure_output]],
+        "release_solve_remediate" => [[false, "network down"]]
+      })
+
+      results = remediated_results(workflow, member, runner)
+
+      expect(results.map(&:phase)).to eq(%w[release_build release_solve_remediate])
+      expect(results).to all(have_attributes(success: false))
+      expect(results.first.stdout).to include("version solving has failed")
+    end
+  end
+
   it "does not reconcile published family dependencies for monorepo releases" do
     write_release_config
     File.write(

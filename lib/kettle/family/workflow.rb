@@ -7,6 +7,7 @@ require "digest"
 require "json"
 require "etc"
 require "open3"
+require "tmpdir"
 require "pathname" # rubocop:disable Lint/RedundantRequireStatement -- Workflow uses Pathname directly and must load it when required standalone.
 require "rbconfig"
 require "shellwords"
@@ -112,6 +113,15 @@ module Kettle
       RUBY
       REGISTRY_WAIT_ATTEMPTS = 15
       REGISTRY_WAIT_INTERVAL_SECONDS = 15
+      # Bundler's `bundle exec` boot re-resolves a stale lockfile against
+      # installed gems only (zero network fetches), so a dependency published
+      # after the bundle's last install makes the local solve universe
+      # self-contradictory and the release child dies with Bundler's raw
+      # solver failure before the release tool runs (kettle-dev/kettle-dev#93).
+      RELEASE_SOLVE_FAILURE_PATTERN = /version solving has failed|Could not find compatible versions/
+      RELEASE_SOLVE_FETCH_PATTERN = /^\s*Fetching /
+      RELEASE_SOLVE_REMEDIATION_PHASE = "release_solve_remediate"
+      RELEASE_SOLVE_REMEDIATION_MUTEX = Mutex.new
       TEMPLATE_GEMSPEC_RETRY_DELAY_SECONDS = 0.25
       # Placeholder substituted for secret-valued env keys in generated resume
       # commands (see aggregate_github_release_resume_command).
@@ -3791,21 +3801,15 @@ module Kettle
           internal_check_results.each { |result| emit_member_result_progress(original_member, result, progress: progress) }
           return memo unless internal_check_results.all?(&:ok?)
 
-          release_event_state = {}
-          result = release_command_runner.call(
+          release_results = release_command_results_with_remediation(
             member: member,
-            phase: release_phase,
-            command: release_command_for(member),
+            runner: release_command_runner,
             env: release_env_for_member(member, family_root: entry.fetch(:worktree_root), wave_jobs: wave_jobs).merge("KETTLE_RELEASE_FAMILY_MEMBER_PUBLISH" => "true"),
-            interactive: release_command_interactive?,
-            stdout_line_handler: release_event_line_handler(original_member, progress: progress, state: release_event_state),
-            log_path: release_command_log_path(original_member, release_phase),
-            passthrough_output: release_command_passthrough_output?
+            progress: progress,
+            progress_member: original_member
           )
-          result.member_name = original_member.name
-          result.resume_step = release_event_state[:failed_step] || self.class.extract_release_resume_step(result) unless result.ok?
-          memo << result
-          emit_member_result_progress(original_member, result, progress: progress)
+          memo.concat(release_results)
+          release_results.each { |result| emit_member_result_progress(original_member, result, progress: progress) }
         ensure
           finished_result = memo.find { |result| result.phase == release_phase } || memo.last
           progress&.finish_member(original_member, success: memo.all?(&:ok?), status: release_member_finish_status(finished_result)) if finished_result
@@ -3982,20 +3986,15 @@ module Kettle
           internal_check_results.each { |result| emit_member_result_progress(member, result, progress: progress) }
           return memo unless internal_check_results.all?(&:ok?)
 
-          release_event_state = {}
-          release_result = runner.call(
+          release_results = release_command_results_with_remediation(
             member: member,
-            phase: release_phase,
-            command: release_command_for(member),
+            runner: runner,
             env: release_env_for_member(member, wave_jobs: wave_jobs),
-            interactive: release_command_interactive?,
-            stdout_line_handler: release_event_line_handler(member, progress: progress, state: release_event_state),
-            log_path: release_command_log_path(member, release_phase),
-            passthrough_output: release_command_passthrough_output?
+            progress: progress,
+            progress_member: member
           )
-          release_result.resume_step = release_event_state[:failed_step] || self.class.extract_release_resume_step(release_result) unless release_result.ok?
-          memo << release_result
-          emit_member_result_progress(member, memo.last, progress: progress)
+          memo.concat(release_results)
+          release_results.each { |result| emit_member_result_progress(member, result, progress: progress) }
           return memo unless memo.last.ok?
 
           before_git_phase_count = memo.length
@@ -4548,6 +4547,87 @@ module Kettle
         # A failed probe is diagnostic, not an unresolved release failure if
         # installing the missing gems succeeds.
         repair.ok? ? [repair] : [check, repair]
+      end
+
+      # True when a release command failed on Bundler's offline boot-time
+      # re-resolve: the solver ran against installed gems only (no Fetching
+      # lines) and gave up. A solve that already fetched from the registry and
+      # still failed is a genuine conflict; there is no local install gap to
+      # remediate.
+      def release_offline_solve_failure?(result)
+        return false if result.ok?
+
+        output = "#{result.stdout}\n#{result.stderr}"
+        return false unless output.match?(RELEASE_SOLVE_FAILURE_PATTERN)
+
+        !output.match?(RELEASE_SOLVE_FETCH_PATTERN)
+      end
+
+      # Runs the release command, and when its Bundler boot dies on an offline
+      # re-resolve (a dependency shipped after the bundle's last install, so
+      # the locally installed versions cannot satisfy the graph), remediates
+      # with one online `bundle install` of the same bundle and retries once.
+      # Returns the results to append: the final release result last, preceded
+      # by the remediation result. When remediation itself fails, the failed
+      # first release attempt is kept ahead of it so the report retains the
+      # original solver output.
+      def release_command_results_with_remediation(member:, runner:, env:, progress:, progress_member:)
+        command = release_command_for(member)
+        result = execute_release_command(member: member, runner: runner, command: command, env: env, progress: progress, progress_member: progress_member)
+        return [result] unless release_offline_solve_failure?(result)
+
+        remediation = release_solve_remediation_result(member: member, runner: runner, env: env, progress_member: progress_member)
+        return [result, remediation] unless remediation.ok?
+
+        retry_result = execute_release_command(member: member, runner: runner, command: command, env: env, progress: progress, progress_member: progress_member)
+        retry_result.attempts = 2 if retry_result.respond_to?(:attempts=)
+        [remediation, retry_result]
+      end
+
+      def execute_release_command(member:, runner:, command:, env:, progress:, progress_member:)
+        release_event_state = {}
+        result = runner.call(
+          member: member,
+          phase: release_phase,
+          command: command,
+          env: env,
+          interactive: release_command_interactive?,
+          stdout_line_handler: release_event_line_handler(progress_member, progress: progress, state: release_event_state),
+          log_path: release_command_log_path(progress_member, release_phase),
+          passthrough_output: release_command_passthrough_output?
+        )
+        result.member_name = progress_member.name
+        result.resume_step = release_event_state[:failed_step] || self.class.extract_release_resume_step(result) unless result.ok?
+        result
+      end
+
+      # `bundle install` re-resolves online and installs the missing candidates
+      # into the shared gem home, so the retried boot-time re-resolve finds
+      # them locally. The lockfile is redirected to a disposable copy seeded
+      # from the current one: the tooling checkout's tracked lockfile must
+      # stay untouched (a rewritten lockfile would dirty the release checkout
+      # mid-run), while the seeded pins keep the re-resolve minimal.
+      # Serialized across parallel wave workers remediating the same bundle.
+      def release_solve_remediation_result(member:, runner:, env:, progress_member:)
+        gemfile = env["BUNDLE_GEMFILE"].to_s
+        gemfile = File.join(member.root, "Gemfile") if gemfile.empty?
+        gemfile = File.expand_path(gemfile, member.root)
+        base = File.join(config.root, "tmp", "kettle-family")
+        FileUtils.mkdir_p(base)
+        Dir.mktmpdir("solve-remediate-", base) do |tmp|
+          lockfile = File.join(tmp, "Gemfile.lock")
+          FileUtils.cp("#{gemfile}.lock", lockfile) if File.file?("#{gemfile}.lock")
+          remediation_env = env.merge("BUNDLE_GEMFILE" => gemfile, "BUNDLE_LOCKFILE" => lockfile)
+          RELEASE_SOLVE_REMEDIATION_MUTEX.synchronize do
+            runner.call(
+              member: member,
+              phase: RELEASE_SOLVE_REMEDIATION_PHASE,
+              command: ["bundle", "install"],
+              env: remediation_env,
+              log_path: release_command_log_path(progress_member, RELEASE_SOLVE_REMEDIATION_PHASE)
+            )
+          end
+        end
       end
 
       def append_dependency_floor_lockfile_results(dependent_members:, runner:, memo:)
