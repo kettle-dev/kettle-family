@@ -434,6 +434,15 @@ before an individual release. A dry run or a standalone member<br>
 <code>kettle-release</code> cannot update downstream family lockfiles. Registry<br>
 propagation is retried before the family reports a dependency refresh failure.</p>
 
+<p>Lockfile normalization is on by default for <code>template</code> and <code>release</code>. The<br>
+default command refreshes the nomono bootstrap, sets the standard platform list<br>
+(<code>aarch64-linux-gnu</code>, <code>aarch64-linux-musl</code>, <code>arm-linux-gnu</code>, <code>arm-linux-musl</code>,<br>
+<code>arm64-darwin</code>, <code>x86_64-linux</code>, <code>x86_64-linux-gnu</code>, <code>x86_64-linux-musl</code>, and<br>
+drops the generic <code>aarch64-linux</code> and <code>x86_64-darwin</code>), and adds checksums, so<br>
+every family commits lockfiles in the same shape. Override it with<br>
+<code>template.normalize_lockfiles_command</code> (and <code>release.normalize_lockfiles_command</code><br>
+for releases), or opt out with <code>template.normalize_lockfiles: false</code>.</p>
+
 <p>For <code>changelog.mode: root</code>, release commands pass <code>K_CHANGELOG_GEM_NAME</code> as the<br>
 configured family name and <code>K_CHANGELOG_VERSION_FILE</code> when <code>version_file</code> is<br>
 configured, so <code>kettle-changelog</code> can operate from a repository root without a<br>
@@ -1355,7 +1364,7 @@ appreciate it if you suggest to your company to become a kettle-dev sponsor.</st
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-12.300-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-12.336-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>

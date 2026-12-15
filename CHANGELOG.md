@@ -22,6 +22,23 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.82] - 2026-12-15
+
+- TAG: [v1.3.82][1.3.82t]
+- COVERAGE: 93.81% -- 11573/12336 lines in 61 files
+- BRANCH COVERAGE: 78.58% -- 4939/6285 branches in 61 files
+- 41.52% documented
+
+### Changed
+
 - [kc] kettle-jem/template: updated 15 project files since the last release:
   - code and tests (1)
   - dependencies (8)
@@ -31,10 +48,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261212-003 - Update the generated Discord notifier workflow to pin sarisia/actions-status-discord v1.17.0.
 
 - Lockfile normalization is now on by default for `template` and `release`, using the standard command: `bundle update nomono`, the standard platform set (generic `aarch64-linux`/`x86_64-darwin` replaced by explicit gnu/musl/darwin platforms), and `bundle lock --add-checksums`. Families no longer need to copy the command into `.kettle/family.yml`; set `template.normalize_lockfiles: false` to opt out.
-
-### Deprecated
-
-### Removed
 
 ### Fixed
 
@@ -51,8 +64,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261213-001 - `.gitignore` no longer ignores the main `Gemfile.lock`: templating removes legacy `Gemfile.lock`, `/Gemfile.lock`, and `**/Gemfile.lock` rules, because the lockfile must be committed.
 
 - kettle-jem-template-20261213-002 - Direct-sibling Gemfile wiring now covers sibling gems checked out in a directory with a different name (for example the `ruby-openid` gem in `ruby-openid2/`), passing nomono a `subdirs:` map, so the family `*_DEV` variable resolves them locally.
-
-### Security
 
 ## [1.3.81] - 2026-12-14
 
@@ -4242,7 +4253,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.81...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.82...HEAD
+[1.3.82]: https://github.com/kettle-dev/kettle-family/compare/v1.3.81...v1.3.82
+[1.3.82t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.82
 [1.3.81]: https://github.com/kettle-dev/kettle-family/compare/v1.3.80...v1.3.81
 [1.3.81t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.81
 [1.3.80]: https://github.com/kettle-dev/kettle-family/compare/v1.3.79...v1.3.80
