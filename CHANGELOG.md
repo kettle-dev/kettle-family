@@ -38,6 +38,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Worktree commands (monorepo template/test/release workers, branch worktrees) now pin Mise `[env]` values built from `{{config_root}}` that point outside the checkout (e.g. `{{config_root}}/../structuredmerge`) to the source checkout's resolution. Previously Mise re-rendered them relative to the worktree, producing paths that do not exist. Values inside the checkout still follow the worktree, and explicit `--env` values still win.
+
 - `release-state` no longer flags an independent-series member's namespaced GitHub release (e.g. `kettle-jem-v8.0.4`) with 🔴 as a version mismatch when it matches the released version
 
 - kettle-jem-template-20261212-004 - Refresh the appraisal-root lockfile after templating changes direct sibling wiring so release tooling can find the locked nomono bootstrap gem.

@@ -2606,6 +2606,55 @@ module Kettle
           worktree_member.root = relocate.call(member.root)
           worktree_member.gemspec_path = relocate.call(member.gemspec_path)
           worktree_member.version_file = relocate.call(member.version_file)
+          pins = worktree_mise_env_pins(source_root, worktree_root, member.root)
+          worktree_member.env_pins = (member.env_pins || {}).merge(pins) unless pins.empty?
+        end
+      end
+
+      MISE_ENV_ASSIGNMENT = /\A\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\z/
+      MISE_ENV_CONFIG_ROOT_VALUE = /\A"([^"]*\{\{\s*config_root\s*\}\}[^"]*)"\s*(?:#.*)?\z/
+
+      # Mise renders `{{config_root}}` from the directory of the config file.
+      # In a linked worktree that directory moves, so an `[env]` value such as
+      # `{{config_root}}/../structuredmerge` would point at a path relative to
+      # the worktree that does not exist. Values that stay inside the checkout
+      # (e.g. `{{config_root}}/gems`) follow the worktree; values that escape
+      # it are pinned to what the source checkout resolves them to.
+      def worktree_mise_env_pins(source_root, worktree_root, member_root)
+        source = Pathname.new(File.expand_path(source_root))
+        worktree = File.expand_path(worktree_root)
+        member = Pathname.new(File.expand_path(member_root))
+        return {} unless member.to_s == source.to_s || member.to_s.start_with?("#{source}#{File::SEPARATOR}")
+
+        dirs = member.ascend.take_while { |dir| dir.to_s.start_with?(source.to_s) }.reverse
+        dirs.each_with_object({}) do |dir, pins|
+          worktree_dir = File.join(worktree, dir.relative_path_from(source).to_s)
+          %w[mise.toml .mise.toml].each do |name|
+            mise_env_config_root_assignments(dir.join(name)).each do |key, template|
+              # A deeper plain assignment overrides (and un-pins) the key.
+              next pins.delete(key) unless template
+
+              worktree_value = File.expand_path(template.gsub(/\{\{\s*config_root\s*\}\}/, worktree_dir))
+              if worktree_value == worktree || worktree_value.start_with?("#{worktree}#{File::SEPARATOR}")
+                pins.delete(key)
+              else
+                pins[key] = File.expand_path(template.gsub(/\{\{\s*config_root\s*\}\}/, dir.to_s))
+              end
+            end
+          end
+        end
+      end
+
+      def mise_env_config_root_assignments(path)
+        return {} unless File.file?(path)
+
+        section = nil
+        File.foreach(path).each_with_object({}) do |line, assignments|
+          if (header = line[/\A\s*\[([^\]]+)\]/, 1])
+            section = header.strip
+          elsif section == "env" && (match = MISE_ENV_ASSIGNMENT.match(line.chomp))
+            assignments[match[1]] = match[2][MISE_ENV_CONFIG_ROOT_VALUE, 1]
+          end
         end
       end
 
