@@ -12,7 +12,10 @@ module Kettle
       :release_dependencies,
       :required_ruby_version,
       :licenses,
-      :authors
+      :authors,
+      # Env assignments applied after `mise exec` for commands run in this
+      # member (see Workflow#worktree_mise_env_pins).
+      :env_pins
     ) do
       def to_h
         {

@@ -752,7 +752,7 @@ module Kettle
         argv = normalize_command(command)
         return argv if raw || !mise_configured?(member)
 
-        command_env = nonsensitive_env(env)
+        command_env = nonsensitive_env(member.respond_to?(:env_pins) ? (member.env_pins || {}).merge(env) : env)
         unset_env, set_env = command_env.partition { |_key, value| value.nil? }
         @mise_adapter.exec_argv(
           member_root: member.root,
