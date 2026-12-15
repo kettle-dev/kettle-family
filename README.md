@@ -306,6 +306,15 @@ before an individual release. A dry run or a standalone member
 `kettle-release` cannot update downstream family lockfiles. Registry
 propagation is retried before the family reports a dependency refresh failure.
 
+Lockfile normalization is on by default for `template` and `release`. The
+default command refreshes the nomono bootstrap, sets the standard platform list
+(`aarch64-linux-gnu`, `aarch64-linux-musl`, `arm-linux-gnu`, `arm-linux-musl`,
+`arm64-darwin`, `x86_64-linux`, `x86_64-linux-gnu`, `x86_64-linux-musl`, and
+drops the generic `aarch64-linux` and `x86_64-darwin`), and adds checksums, so
+every family commits lockfiles in the same shape. Override it with
+`template.normalize_lockfiles_command` (and `release.normalize_lockfiles_command`
+for releases), or opt out with `template.normalize_lockfiles: false`.
+
 For `changelog.mode: root`, release commands pass `K_CHANGELOG_GEM_NAME` as the
 configured family name and `K_CHANGELOG_VERSION_FILE` when `version_file` is
 configured, so `kettle-changelog` can operate from a repository root without a

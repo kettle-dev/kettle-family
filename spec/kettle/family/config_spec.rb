@@ -588,4 +588,32 @@ RSpec.describe Kettle::Family::Config do
     expect(config.sponsors_config_for("auth-sanitizer").fetch("sponsors").map { |s| s["name"] }).to eq(["HealthSherpa"])
     expect(config.sponsors_config.fetch("sponsors").map { |s| s["name"] }).to eq(["HealthSherpa", "Sonar (Tidelift)"])
   end
+
+  describe "lockfile normalization defaults" do
+    before { allow(described_class).to receive(:normalize_lockfiles_by_default).and_call_original }
+
+    it "normalizes lockfiles with the standard command when unconfigured" do
+      config = described_class.new(root: Dir.pwd, path: nil, data: {})
+
+      expect(config.normalize_lockfiles?).to be(true)
+      expect(config.release_normalize_lockfiles?).to be(true)
+      expect(config.normalize_lockfiles_command).to eq(described_class::DEFAULT_NORMALIZE_LOCKFILES_COMMAND)
+      expect(config.normalize_lockfiles_command).to start_with("bundle update nomono && ")
+      expect(config.normalize_lockfiles_command).to include("bundle lock --add-platform=x86_64-linux-musl")
+      expect(config.normalize_lockfiles_command).to end_with("bundle lock --add-checksums")
+    end
+
+    it "honors an explicit opt-out" do
+      config = described_class.new(root: Dir.pwd, path: nil, data: {"template" => {"normalize_lockfiles" => false}})
+
+      expect(config.normalize_lockfiles?).to be(false)
+      expect(config.release_normalize_lockfiles?).to be(false)
+    end
+
+    it "honors an explicit command" do
+      config = described_class.new(root: Dir.pwd, path: nil, data: {"template" => {"normalize_lockfiles_command" => "bundle lock"}})
+
+      expect(config.normalize_lockfiles_command).to eq("bundle lock")
+    end
+  end
 end

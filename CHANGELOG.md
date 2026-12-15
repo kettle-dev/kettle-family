@@ -30,6 +30,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - kettle-jem-template-20261212-003 - Update the generated Discord notifier workflow to pin sarisia/actions-status-discord v1.17.0.
 
+- Lockfile normalization is now on by default for `template` and `release`, using the standard command: `bundle update nomono`, the standard platform set (generic `aarch64-linux`/`x86_64-darwin` replaced by explicit gnu/musl/darwin platforms), and `bundle lock --add-checksums`. Families no longer need to copy the command into `.kettle/family.yml`; set `template.normalize_lockfiles: false` to opt out.
+
 ### Deprecated
 
 ### Removed
