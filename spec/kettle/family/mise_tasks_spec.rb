@@ -457,6 +457,25 @@ RSpec.describe Kettle::Family::MiseTasks do
       expect(content).to include("run = \"bundle exec kettle-family fix-remotes --execute\"")
     end
 
+    it "gives every generated task an explicit description with no generic fallback" do
+      content = described_class::ManagedSuite.new(sibling_config).content
+      analysis = ::Toml::Merge::FileAnalysis.new(content)
+      descriptions = analysis.tables.to_h do |table|
+        pair = table.pairs.find { |item| item.key_name == "description" }
+        [table.table_name, pair && JSON.parse(pair.value_node.text)]
+      end
+
+      expect(descriptions).not_to be_empty
+      descriptions.each do |name, description|
+        expect(description).to be_a(String).and(satisfy { |text| !text.strip.empty? })
+        expect(description).not_to eq("Run family #{name}")
+      end
+      expect(descriptions["bex"]).to include("bundle exec")
+      expect(descriptions["deps"]).to include("without committing")
+      expect(descriptions["pins"]).to include("GitHub Actions")
+      expect(descriptions["readiness"]).to include("readiness")
+    end
+
     it "renders TOML that parses as a managed task file" do
       content = described_class::ManagedSuite.new(monorepo_config).content
 

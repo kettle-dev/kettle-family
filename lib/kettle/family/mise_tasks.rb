@@ -362,6 +362,8 @@ module Kettle
         TASK_DESCRIPTIONS = {
           "test" => "Run each member gem suite with its own bundle",
           "lint" => "Run read-only lint checks across family members",
+          "lint-fix" => "Run rubocop_gradual:autocorrect across family members without committing",
+          "readiness" => "Run internal read-only readiness checks across family members",
           "state" => "Report release state for every family member",
           "release-state" => "Report changelog release state for every family member",
           "ci" => "Monitor GitHub Actions CI for the current branch across family members",
@@ -370,10 +372,28 @@ module Kettle
           "unreleased-template" => "Apply templates to stale members using the family-root bundle",
           "bump" => "Bump member gem versions",
           "changelog" => "Add a structured entry to the family changelog",
+          "deps" => "Update dependencies across family members without committing lockfiles",
           "bup" => "Update dependencies and commit lockfiles; pass gems or options after --",
           "bupb" => "Install latest stable Bundler and update family lockfiles; pass options after --",
           "update-bundler" => "Install latest stable Bundler and update family lockfiles; pass options after --",
-          "sync-root" => "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift"
+          "sync-root" => "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift",
+          "install" => "Build and install selected local family gems",
+          "docs" => "Build documentation across family members",
+          "clean" => "Uninstall locally installed family gem versions newer than the latest release",
+          "pins" => "Pin and upgrade GitHub Actions workflow SHAs across family members",
+          "bex" => "Run bundle exec COMMAND across family members; pass -- COMMAND after --",
+          "branch-lanes" => "Audit configured branch lanes across family members",
+          "discover" => "Discover family members and print selected execution order",
+          "metadata" => "Print version, Ruby floor, license, and author metadata for family members",
+          "report" => "Print family discovery and configuration report",
+          "pull" => "Run git pull --rebase across family members",
+          "push" => "Run git push across family members",
+          "up" => "Run git pull --rebase then git push across family members",
+          "sync" => "Fetch and rebase default and current branches across family members",
+          "fix-remotes" => "Update git remote URLs for permanently redirected repositories",
+          "reset" => "Reset a managed family artifact across family members",
+          "mise-trust" => "Trust mise config at the family root and selected member roots",
+          "reconcile-releases" => "Backfill missing GitHub Releases for published RubyGems releases"
         }.freeze
 
         attr_reader :config
@@ -508,7 +528,7 @@ module Kettle
           out << "\n[check]\ndescription = \"Run readiness, lint, and tests\"\ndepends = [\"readiness\", \"lint\", \"test\"]\nrun = \"true\"\n"
           tasks.each do |name, run|
             out << "\n[#{name}]\n"
-            out << "description = #{TASK_DESCRIPTIONS.fetch(name) { "Run family #{name}" }.inspect}\n"
+            out << "description = #{TASK_DESCRIPTIONS.fetch(name).inspect}\n"
             out << "raw = true\n"
             out << "run = #{run.inspect}\n"
           end

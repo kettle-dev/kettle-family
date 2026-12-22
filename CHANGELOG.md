@@ -22,6 +22,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Populate descriptive `description` strings for all generated `mise-family.tasks.toml` tasks instead of falling back to `Run family <name>`, and avoid mid-sentence dots in `mise-trust` and `sync-root` CLI summaries
+
 ### Deprecated
 
 ### Removed
