@@ -420,11 +420,9 @@ module Kettle
           tasks["local-template"] = local_template_command(member_bundle: "Gemfile")
           tasks["unreleased-template"] = local_template_command(member_bundle: "{{config_root}}/Gemfile")
 
-          neutral = neutralize_assignments
-          wiring = env_wiring_flags
+          bup_flags = bup_env_flags
           %w[bup bupb].each do |name|
-            prefix = neutral.empty? ? "" : "env -- #{neutral} "
-            tasks[name] = "#{prefix}#{tasks[name]}#{wiring}"
+            tasks[name] = "#{tasks[name]}#{bup_flags}"
           end
           tasks["update-bundler"] = tasks["bupb"]
 
@@ -466,27 +464,22 @@ module Kettle
           Shellwords.escape(value.to_s.gsub(token, marker)).gsub(marker, token)
         end
 
-        # Neutralize ambient local-path wiring so the command starts from the
-        # family config, then hand kettle-family the intended overrides.
-        def neutralize_assignments
-          pairs = {}
-          if (name = config.family_local_path_env_name)
-            pairs[name] = "false"
-          end
-          config.release_disable_local_path_env.each { |name| pairs[name] = "false" }
-          pairs.map { |name, value| "#{name}=#{value}" }.join(" ")
-        end
+        # Pass local-path neutralization and monorepo wiring as `--env` flags
+        # to kettle-family rather than wrapping `bundle exec` with `env --`.
+        # Wrapping `bundle exec` switches the launcher itself to the release
+        # `Gemfile.lock` before kettle-family boots, which aborts with
+        # Bundler::GemNotFound whenever `Gemfile.lock` is behind the local
+        # lockfile (`Gemfile.local.lock`) that `bundle install` just satisfied.
+        def bup_env_flags
+          family_env = config.family_local_path_env_name
+          pairs = ([family_env].compact + config.release_disable_local_path_env).to_h { |name| [name, "false"] }
 
-        def env_wiring_flags
-          flags = +""
-          return flags unless config.family_mode == "monorepo"
-          return flags unless (relative = members_root_relative)
-
-          if (name = config.family_local_path_env_name)
-            flags << " --env #{name}={{config_root}}/#{relative}"
+          if config.family_mode == "monorepo" && (relative = members_root_relative)
+            pairs[family_env] = "{{config_root}}/#{relative}" if family_env
+            pairs["K_JEM_TEMPLATING"] = "true"
           end
-          flags << " --env K_JEM_TEMPLATING=true"
-          flags
+
+          pairs.map { |name, value| " --env #{name}=#{value}" }.join
         end
 
         def members_root_relative

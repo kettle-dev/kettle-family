@@ -395,14 +395,14 @@ RSpec.describe Kettle::Family::MiseTasks do
       )
     end
 
-    it "wires monorepo bup/bupb from facts: neutralized local-path env plus members_root override" do
+    it "wires monorepo bup/bupb from facts: neutralized local-path env plus members_root override via --env" do
       content = described_class::ManagedSuite.new(monorepo_config).content
 
       expect(content).to include(
-        "run = \"env -- STRUCTUREDMERGE_DEV=false K_JEM_TEMPLATING=false TSLP_DEV=false " \
-        "bundle exec kettle-family bup --execute --commit " \
-        "--env STRUCTUREDMERGE_DEV={{config_root}}/gems --env K_JEM_TEMPLATING=true\""
+        "run = \"bundle exec kettle-family bup --execute --commit " \
+        "--env STRUCTUREDMERGE_DEV={{config_root}}/gems --env K_JEM_TEMPLATING=true --env TSLP_DEV=false\""
       )
+      expect(content).not_to include("env -- ")
       expect(content).not_to include("ruby -e")
       expect(content).not_to include("installed_stable")
     end
@@ -415,13 +415,16 @@ RSpec.describe Kettle::Family::MiseTasks do
       expect(content).not_to include("[release]")
     end
 
-    it "emits sibling_repos bup/bupb without members_root env" do
+    it "emits sibling_repos bup/bupb with --env neutralization so bundle exec boots from the root bundle" do
       content = described_class::ManagedSuite.new(sibling_config).content
 
       expect(content).to include(
-        "run = \"env -- KETTLE_DEV_DEV=false bundle exec kettle-family bup --execute --commit\""
+        "run = \"bundle exec kettle-family bup --execute --commit --env KETTLE_DEV_DEV=false\""
       )
-      expect(content).not_to include("--env KETTLE_DEV_DEV=")
+      expect(content).to include(
+        "run = \"bundle exec kettle-family update-bundler --execute --commit --env KETTLE_DEV_DEV=false\""
+      )
+      expect(content).not_to include("env -- KETTLE_DEV_DEV=false")
     end
 
     it "enables the kettle-gha-pins offline fallback via env switch in the generated pins task" do
@@ -432,16 +435,19 @@ RSpec.describe Kettle::Family::MiseTasks do
       )
     end
 
-    it "executes the generated env wrapper and forwards arguments to bundle" do
+    it "preserves ambient KETTLE_DEV_DEV for bundle exec while forwarding --env KETTLE_DEV_DEV=false and trailing args" do
       Dir.mktmpdir("managed-task-command") do |dir|
         File.write(File.join(dir, "bundle"), "#!/bin/sh\nprintf '%s\\n' \"$KETTLE_DEV_DEV\" \"$@\"\n")
         FileUtils.chmod(0o755, File.join(dir, "bundle"))
         analysis = ::Toml::Merge::FileAnalysis.new(described_class::ManagedSuite.new(sibling_config).content)
         task = analysis.tables.find { |table| table.table_name == "bupb" }
         command = JSON.parse(task.pairs.find { |pair| pair.key_name == "run" }.value_node.text)
-        output, status = Open3.capture2({"PATH" => [dir, ENV.fetch("PATH")].join(File::PATH_SEPARATOR)}, "sh", "-c", "#{command} --only alpha")
+        output, status = Open3.capture2(
+          {"PATH" => [dir, ENV.fetch("PATH")].join(File::PATH_SEPARATOR), "KETTLE_DEV_DEV" => "/fam"},
+          "sh", "-c", "#{command} --only alpha"
+        )
         expect(status.success?).to be(true)
-        expect(output.lines.map(&:strip)).to eq(%w[false exec kettle-family update-bundler --execute --commit --only alpha])
+        expect(output.lines.map(&:strip)).to eq(%w[/fam exec kettle-family update-bundler --execute --commit --env KETTLE_DEV_DEV=false --only alpha])
       end
     end
 
