@@ -151,9 +151,16 @@ RSpec.describe Kettle::Family::ConfigProject do
 
     Kettle::Family::CLI.call(["mise-tasks", "--root", root], out: out, err: StringIO.new)
 
+    expect(out.string).to include("committed root tooling in .github")
     expect(capture(github, "log", "-1", "--format=%s")).to eq("🔧 Refresh managed family mise tasks")
     expect(capture(github, "status", "--porcelain")).to eq("")
     expect(File.read(File.join(root, "mise.toml"))).to eq(File.read(File.join(github, "mise.toml")))
+
+    second_out = StringIO.new
+    Kettle::Family::CLI.call(["mise-tasks", "--root", root], out: second_out, err: StringIO.new)
+
+    expect(second_out.string).to include("root tooling in .github already up to date")
+    expect(second_out.string).not_to include("committed root tooling in .github")
   end
 
   it "leaves .github out of an explicit member selection" do
