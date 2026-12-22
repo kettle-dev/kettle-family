@@ -193,6 +193,89 @@ RSpec.describe Kettle::Family::ReadinessCheck do
     expect(described_class.call(member: member, config: config)).to be_ok
   end
 
+  it "reports undefined Markdown reference links in member and root READMEs" do
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+      check:
+        required_files:
+          - README.md
+        required_bins: []
+    YAML
+    File.write(File.join(@tmpdir, "README.md"), <<~MD)
+      # Family
+
+      See the [shared fixtures][structuredmerge-fixtures] and [`alpha`][defined-ref].
+
+      [defined-ref]: https://example.com/alpha
+    MD
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = ready_member("alpha")
+    File.write(File.join(member.root, "README.md"), <<~MD)
+      # Alpha
+
+      See [`guide`][missing-guide], [collapsed][], and [![badge][missing-img]][missing-link].
+    MD
+
+    result = described_class.call(member: member, config: config)
+
+    expect(result).not_to be_ok
+    expect(result.stdout).to include(
+      "README.md has undefined reference link [missing-guide]",
+      "README.md has undefined reference link [collapsed]",
+      "README.md has undefined reference link [missing-img]",
+      "README.md has undefined reference link [missing-link]",
+      "root README.md has undefined reference link [structuredmerge-fixtures]"
+    )
+    expect(result.stdout).not_to include("defined-ref")
+  end
+
+  it "ignores Markdown reference syntax in code blocks and matches labels case-insensitively" do
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+      check:
+        required_files:
+          - README.md
+        required_bins: []
+    YAML
+    File.write(File.join(@tmpdir, "README.md"), <<~MD)
+      # Family
+
+      Read the [Docs][My  Ref] and ignore `[inline][nope]` and `arr[0][1]`.
+
+      ```ruby
+      matrix[0][1]
+      # [fenced][nope]
+      ```
+
+      ~~~markdown
+      [tilde-fenced][nope]
+      ~~~
+
+      [my ref]: https://example.com/docs
+    MD
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = ready_member("alpha")
+
+    result = described_class.call(member: member, config: config)
+
+    expect(result).to be_ok
+  end
+
+  it "does not duplicate undefined README reference diagnostics when member root is the family root" do
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+      check:
+        required_files:
+          - README.md
+        required_bins: []
+    YAML
+    File.write(File.join(@tmpdir, "README.md"), "See [broken][missing-ref].\n")
+    config = Kettle::Family::Config.load(root: @tmpdir)
+    member = Kettle::Family::Member.new(name: "root", root: @tmpdir, version: "1.0.0", dependencies: [])
+
+    result = described_class.call(member: member, config: config)
+
+    expect(result).not_to be_ok
+    expect(result.stdout.lines.map(&:strip)).to eq(["README.md has undefined reference link [missing-ref]"])
+  end
+
   def ready_member(name)
     root = File.join(@tmpdir, name)
     FileUtils.mkdir_p(File.join(root, "bin"))
