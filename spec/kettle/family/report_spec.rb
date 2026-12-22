@@ -461,6 +461,47 @@ RSpec.describe Kettle::Family::Report do
     expect(text).not_to include("\"phase_start\"")
   end
 
+  it "strips interleaved test_progress NDJSON lines from test stdout in the text report" do
+    selected_member = member("alpha")
+    stdout = [
+      "11 processes for 57 specs, ~ 5 specs per process",
+      ".",
+      JSON.generate(kind: "tick", source: "turbo_tests2", examples: 1, failures: 0, pending: 0, elapsed: 1.26, type: "test_progress", event_version: 1),
+      "...",
+      JSON.generate(kind: "final", source: "turbo_tests2", examples: 4, failures: 0, pending: 0, elapsed: 2.0, type: "test_progress", event_version: 1),
+      "4 examples, 0 failures"
+    ].join("\n") + "\n"
+    test_result = Kettle::Family::CommandResult.new(
+      "alpha",
+      "test",
+      ["bundle", "exec", "kettle-test"],
+      "/repo/alpha",
+      0,
+      true,
+      stdout,
+      "",
+      2.0,
+      false,
+      nil
+    )
+    report = described_class.new(
+      family_name: "structuredmerge-ruby",
+      order_mode: "dependency",
+      members: [selected_member],
+      selected_members: [selected_member],
+      config_path: nil,
+      command: "test",
+      results: [test_result]
+    )
+
+    text = report.to_text
+
+    expect(text).to include("11 processes for 57 specs, ~ 5 specs per process")
+    expect(text).to include("4 examples, 0 failures")
+    expect(text).not_to include('"test_progress"')
+    expect(text).not_to include('"event_version"')
+  end
+
   it "summarizes failed template preparation NDJSON without dumping the raw event stream" do
     selected_member = member("alpha")
     stdout = [

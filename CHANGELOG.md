@@ -28,6 +28,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Strip relayed `test_progress` NDJSON event lines from captured test stdout so they are not interleaved into final test reports
+
 ### Security
 
 ## [1.3.83] - 2026-12-21

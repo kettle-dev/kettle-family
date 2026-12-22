@@ -1664,6 +1664,24 @@ RSpec.describe Kettle::Family::CLI do
     expect(progress).to include("member" => "alpha", "command" => "test", "examples" => 7, "failures" => 1)
   end
 
+  it "strips relayed test_progress NDJSON lines from the final text report output" do
+    write_gem("alpha")
+    File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
+      commands:
+        test: |-
+          #{RbConfig.ruby} -rjson -e 'puts "."; puts JSON.generate(kind: "tick", source: "turbo_tests2", examples: 1, failures: 0, pending: 0, elapsed: 1.0, type: "test_progress", event_version: 1); puts "1 example, 0 failures"; puts JSON.generate(kind: "final", source: "turbo_tests2", examples: 1, failures: 0, pending: 0, elapsed: 1.1, type: "test_progress", event_version: 1)'
+    YAML
+    out = StringIO.new
+    err = StringIO.new
+
+    status = described_class.call(["test", "--root", @tmpdir, "--execute"], out: out, err: err)
+
+    expect(status).to eq(0)
+    expect(out.string).to include("1 example, 0 failures")
+    expect(out.string).not_to include('"test_progress"')
+    expect(out.string).not_to include('"event_version"')
+  end
+
   {"sync" => [], "test" => [], "lint" => [], "docs" => [], "bex" => %w[true], "check" => [], "reset" => %w[Gemfile.lock], "clean-unreleased" => [], "clean-blockers" => [], "clean-installed" => [], "bump" => %w[patch --only alpha --force], "bump-version" => %w[patch --only alpha --force], "add-changelog" => %w[--section Added --entry x], "mise-trust" => [], "reconcile-releases" => [], "bup" => [], "bupb" => [], "update-bundler" => [], "gha-sha-pins" => [], "template" => []}.each do |name, extra|
     it "streams per-member NDJSON events for #{name} --execute --events" do
       write_gem("alpha")

@@ -336,7 +336,7 @@ module Kettle
         elsif release_event_stdout?(result)
           append_release_event_failure_summary(lines, result.stdout) unless result.ok?
         else
-          append_indented_output(lines, result.stdout)
+          append_indented_output(lines, Workflow.strip_test_progress_events(result.stdout))
         end
         append_result_log_path(lines, result) unless result.ok? || output_streamed?(result)
       end

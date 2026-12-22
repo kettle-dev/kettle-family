@@ -173,6 +173,19 @@ module Kettle
         rescue JSON::ParserError
           nil
         end
+
+        def test_progress_event(line)
+          return nil unless line.to_s.lstrip.start_with?("{")
+
+          event = parse_ndjson_event(line)
+          (event && event["type"] == "test_progress") ? event : nil
+        end
+
+        def strip_test_progress_events(output)
+          return output if output.nil? || !output.include?('"test_progress"')
+
+          output.each_line.reject { |line| test_progress_event(line) }.join
+        end
       end
 
       def initialize(command:, config:, members:, family_members: nil, execute: false, accept: true, commit: true, allow_dirty: false, autostash: true, template_cleanup: true, publish: false, push: false, tag: false, start_step: nil, skip_steps: nil, fast_recovery: nil, fast_recovery_members: nil, skip_ci: false, skip_changelog: false, skip_appraisals: false, local_ci: false, continue_ci_failures: false, ci_workflows: nil, ci_time_limit: nil, ci_required_workflows: nil, skip_bundle_audit: false, skip_remotes: nil, required_remotes: nil, auto_dependency_floors: nil, validate_ci_bundles: nil, gha_sha_pins_upgrade: "patch", gha_sha_pins_check: false, gha_sha_pins_ttl_days: nil, env_overrides: {}, debug: false, verbose: false, gem_signing_password: nil, secrets_provider: nil, jobs: nil, progress_io: nil, reset_target: nil, bup_args: [], bex_args: [], start_member: nil, start_branch: nil, template_branch_selection: {}, release_state_results: nil, event_tape: nil, mise_adapter: nil, branch_overrides: {}, **options)
@@ -4285,8 +4298,8 @@ module Kettle
 
       def test_progress_line_handler(reporter, member)
         lambda do |line|
-          event = line.start_with?("{") ? parse_template_event(line) : nil
-          next false unless event && event["type"] == "test_progress"
+          event = self.class.test_progress_event(line)
+          next false unless event
 
           reporter.test_progress(member, event)
           true
@@ -4312,8 +4325,13 @@ module Kettle
         end
         result = runner.call(member: member, phase: command, **call_options)
         # The handler only consumes event lines; the rspec output still needs to
-        # reach the report, so do not mark it as already streamed.
-        result.output_streamed = false if relay_tests
+        # reach the report, so do not mark it as already streamed. Strip the
+        # relayed test_progress NDJSON lines so they are not interleaved into
+        # the final report output.
+        if relay_tests
+          result.output_streamed = false
+          result.stdout = self.class.strip_test_progress_events(result.stdout)
+        end
         reporter&.step_finished(report_as, command, ok: result.ok?, elapsed_seconds: result.elapsed_seconds)
         reporter&.finish_member(report_as, success: result.ok?) if finish
         result
