@@ -30,6 +30,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Strip relayed `test_progress` NDJSON event lines from captured test stdout so they are not interleaved into final test reports
 
+- Pass local-path env neutralization to `kettle-family` via `--env` instead of wrapping `bundle exec` in `env --` in generated `bup`/`bupb`/`update-bundler` mise tasks so `bundle exec` boots from the root's active lockfile
+
 ### Security
 
 ## [1.3.83] - 2026-12-21
