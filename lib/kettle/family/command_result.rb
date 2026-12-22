@@ -69,15 +69,16 @@ module Kettle
       # a "message" string matching the human-readable line it summarizes. Always
       # an Array, never nil, so consumers need no guard.
       #
-      # Read through `self[:diagnostics]` rather than `super`: the block passed to
-      # `Struct.new` is class_eval'd onto the generated class, so this method
-      # REPLACES the generated accessor and has no superclass method to call.
-      # `Struct#[]` reads the slot directly and cannot recurse into this method.
+      # Prepend a module so `#diagnostics` overrides the Struct-generated reader
+      # without triggering Ruby's `method redefined` warning (which breaks specs
+      # asserting empty stderr when CommandResult is autoloaded inside them).
       #
       # @return [Array<Hash>]
-      def diagnostics
-        Array(self[:diagnostics])
-      end
+      prepend(Module.new do
+        def diagnostics
+          Array(super)
+        end
+      end)
 
       def ok?
         success || skipped
