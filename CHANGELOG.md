@@ -34,6 +34,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 - Pass local-path env neutralization to `kettle-family` via `--env` instead of wrapping `bundle exec` in `env --` in generated `bup`/`bupb`/`update-bundler` mise tasks so `bundle exec` boots from the root's active lockfile
 
+- Only print `committed root tooling in .github` from `kettle-family mise-tasks` when a commit is actually created; otherwise print `root tooling in .github already up to date`
+
 ### Security
 
 ## [1.3.83] - 2026-12-21

@@ -322,16 +322,27 @@ module Kettle
 
         private def commit_config_project_tooling(root, task_file_name)
           Kettle::Family::RootSync.new(root: root).run
+          config_root = Kettle::Family::ConfigProject.root(root)
+          before_head = git_head_sha(config_root)
           argv = Kettle::Family::ConfigProject.commit_argv(
             paths: ["mise.toml", task_file_name].uniq,
             message: "🔧 Refresh managed family mise tasks"
           )
-          output, status = Open3.capture2e(*argv, chdir: Kettle::Family::ConfigProject.root(root))
+          output, status = Open3.capture2e(*argv, chdir: config_root)
           if status.success?
-            stdout.puts("committed root tooling in .github")
+            if git_head_sha(config_root) == before_head
+              stdout.puts("root tooling in .github already up to date")
+            else
+              stdout.puts("committed root tooling in .github")
+            end
           else
             stderr.puts("kettle-family: could not commit root tooling in .github: #{output.strip}")
           end
+        end
+
+        private def git_head_sha(dir)
+          sha, status = Open3.capture2("git", "rev-parse", "--verify", "HEAD", chdir: dir, err: File::NULL)
+          status.success? ? sha.strip : nil
         end
 
         def run(*args)
