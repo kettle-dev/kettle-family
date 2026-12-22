@@ -10,7 +10,7 @@ GIT
 PATH
   remote: .
   specs:
-    kettle-family (1.3.82)
+    kettle-family (1.3.83)
       ast-crispr (>= 7.1.11, < 9)
       ast-crispr-ruby-prism (>= 7.1.10, < 9)
       ast-crispr-toml (>= 7.1.11, < 9)
@@ -367,7 +367,7 @@ GEM
       io-console (~> 0.9)
     require_bench (1.0.6)
       version_gem (>= 1.1.3, < 4)
-    rexml (3.4.8)
+    rexml (3.5.1)
     rspec (3.13.2)
       rspec-core (~> 3.13.0)
       rspec-expectations (~> 3.13.0)
@@ -743,7 +743,7 @@ CHECKSUMS
   kettle-changelog (1.0.30) sha256=4a93112384fe925960e1ae7848d8934cc772169b5f9f43e0bb2a6923e24beb25
   kettle-deps-floor (0.1.10) sha256=8a00b5b5f8718abe11b20a5c7b2c35be7d662eb7209bae01ef70c987e30ea414
   kettle-dev (3.1.50) sha256=4edbc0f501adab9e7beaa58b3fbc33d4ef94832da18ef44ee56f2590eda592d4
-  kettle-family (1.3.82)
+  kettle-family (1.3.83)
   kettle-gha-pins (0.3.28) sha256=818ae35b02acb0dec62f495c7e29a88723a62c4717461a4a874e87fa4a71aaae
   kettle-jem (8.0.7) sha256=8883e0442af49e2bd606a439d3edd9dcfab146d983e57b49b683bda83fa984d4
   kettle-ndjson (0.1.32) sha256=98c5804b90d4e95ee9b138d1d863a1fcdaa6a7c601432ddf458b1688802b9d63
@@ -805,7 +805,7 @@ CHECKSUMS
   regexp_parser (2.13.4) sha256=1d0547814f57e6f00946957bd0ca201bc42f42cfb08eee89df60998aedcd8a3b
   reline (0.8.0) sha256=20788797551cb692dfb7a6b7e2b7e4de8560f31ba96c13582b359c5851f59837
   require_bench (1.0.6) sha256=c7304b1401384e2d20399c810f5d41efd9286969cb36dd723ad6deab8d03a0e6
-  rexml (3.4.8) sha256=bea035564803d2b68ec88d389c0adfc04f425ce1367b10e50b6eda70622ad5ee
+  rexml (3.5.1) sha256=4403168ff667e7506ed1f325a5ac4da95ba674fd340c578635337ef84571c4fc
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
   rspec-block_is_expected (1.0.6) sha256=bbad3dc30eba93becf4dcb3fd1bff5f37f6e212ab5cbf6132c07edba6ff74282
   rspec-core (3.13.7) sha256=c64ff16d9788119805cbc6a3f4b6d87cc22417c2d25976a3330de136896b5469
