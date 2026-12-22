@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Validate member and monorepo root `README.md` files for undefined Markdown reference link definitions in `Kettle::Family::ReadinessCheck`
+
 ### Changed
 
 ### Deprecated
