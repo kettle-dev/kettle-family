@@ -276,7 +276,7 @@ module Kettle
       class MiseTrust < BaseCommand
         command_name "mise-trust"
         usage "[options]"
-        description "Trust mise.toml at the family root and selected member roots."
+        description "Trust mise config at the family root and selected member roots."
 
         def run(*args)
           unexpected_arguments!(args)
@@ -287,7 +287,7 @@ module Kettle
       class SyncRoot < BaseCommand
         command_name "sync-root"
         usage "[options]"
-        description "Sync canonical family-root tooling from the org .github checkout to the family root."
+        description "Sync canonical family-root tooling from the org GitHub config repo to the family root."
 
         option :check, long: "--check", desc: "Report drift without writing; exit 1 on drift"
 
