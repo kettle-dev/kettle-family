@@ -20,8 +20,6 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- Validate member and monorepo root `README.md` files for undefined Markdown reference link definitions in `Kettle::Family::ReadinessCheck`
-
 ### Changed
 
 ### Deprecated
@@ -31,6 +29,17 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.83] - 2026-12-21
+
+- TAG: [v1.3.83][1.3.83t]
+- COVERAGE: 93.84% -- 11627/12390 lines in 61 files
+- BRANCH COVERAGE: 78.63% -- 4953/6299 branches in 61 files
+- 41.17% documented
+
+### Added
+
+- Validate member and monorepo root `README.md` files for undefined Markdown reference link definitions in `Kettle::Family::ReadinessCheck`
 
 ## [1.3.82] - 2026-12-15
 
@@ -4255,7 +4264,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.82...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.83...HEAD
+[1.3.83]: https://github.com/kettle-dev/kettle-family/compare/v1.3.82...v1.3.83
+[1.3.83t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.83
 [1.3.82]: https://github.com/kettle-dev/kettle-family/compare/v1.3.81...v1.3.82
 [1.3.82t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.82
 [1.3.81]: https://github.com/kettle-dev/kettle-family/compare/v1.3.80...v1.3.81

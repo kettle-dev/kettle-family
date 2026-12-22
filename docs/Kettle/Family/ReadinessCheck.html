@@ -196,6 +196,41 @@
         </dt>
         <dd><pre class="code"><span class='qwords_beg'>%w[</span><span class='tstring_content'>bin/rake</span><span class='words_sep'> </span><span class='tstring_content'>bin/rspec</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_freeze'>freeze</span></pre></dd>
       
+        <dt id="FENCE_START_PATTERN-constant" class="">FENCE_START_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A {0,3}(`{3,}|~{3,})</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="INLINE_CODE_SPAN_PATTERN-constant" class="">INLINE_CODE_SPAN_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>(`+)(?!`)(?:(?!\1).)*?\1</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="LINK_DEFINITION_PATTERN-constant" class="">LINK_DEFINITION_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>\A {0,3}\[([^\]\n]+)\]:[ \t]*(?:\S|$)</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="NESTED_IMAGE_REF_PATTERN-constant" class="">NESTED_IMAGE_REF_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>(?&lt;!\\)\[!\[[^\]\n]*\]\[([^\]\n]+)\]\]\[([^\]\n]+)\](?!\()</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="INLINE_IMAGE_REF_PATTERN-constant" class="">INLINE_IMAGE_REF_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>(?&lt;!\\)\[!\[[^\]\n]*\]\([^)\n]+\)\]\[([^\]\n]+)\](?!\()</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="FULL_REF_PATTERN-constant" class="">FULL_REF_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>(?&lt;!\\)\[[^\[\]\n]+\]\[([^\]\n]+)\](?!\()</span><span class='regexp_end'>/</span></span></pre></dd>
+      
+        <dt id="COLLAPSED_REF_PATTERN-constant" class="">COLLAPSED_REF_PATTERN =
+          
+        </dt>
+        <dd><pre class="code"><span class='tstring'><span class='regexp_beg'>/</span><span class='tstring_content'>(?&lt;!\\)\[([^\[\]\n]+)\]\[\](?!\()</span><span class='regexp_end'>/</span></span></pre></dd>
+      
     </dl>
   
 
@@ -326,14 +361,14 @@
       <pre class="lines">
 
 
-13
-14
-15
-16
-17</pre>
+20
+21
+22
+23
+24</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 13</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 20</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>member:</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>allowed_local_path_roots:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='ivar'>@member</span> <span class='op'>=</span> <span class='id identifier rubyid_member'>member</span>
@@ -367,12 +402,12 @@
       <pre class="lines">
 
 
-9
-10
-11</pre>
+16
+17
+18</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 9</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 16</span>
 
 <span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span><span class='lparen'>(</span><span class='label'>member:</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>allowed_local_path_roots:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>member:</span> <span class='id identifier rubyid_member'>member</span><span class='comma'>,</span> <span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='comma'>,</span> <span class='label'>allowed_local_path_roots:</span> <span class='id identifier rubyid_allowed_local_path_roots'>allowed_local_path_roots</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_call'>call</span>
@@ -403,20 +438,21 @@
       <pre class="lines">
 
 
-19
-20
-21
-22
-23
-24
-25
 26
 27
 28
-29</pre>
+29
+30
+31
+32
+33
+34
+35
+36
+37</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 19</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/readiness_check.rb', line 26</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_call'>call</span>
   <span class='id identifier rubyid_diagnostics'>diagnostics</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
@@ -426,6 +462,7 @@
   <span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='period'>.</span><span class='id identifier rubyid_concat'>concat</span><span class='lparen'>(</span><span class='id identifier rubyid_missing_member_required_dirs'>missing_member_required_dirs</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='period'>.</span><span class='id identifier rubyid_concat'>concat</span><span class='lparen'>(</span><span class='id identifier rubyid_forbidden_tracked_member_dirs'>forbidden_tracked_member_dirs</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='period'>.</span><span class='id identifier rubyid_concat'>concat</span><span class='lparen'>(</span><span class='id identifier rubyid_missing_readme_links'>missing_readme_links</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='period'>.</span><span class='id identifier rubyid_concat'>concat</span><span class='lparen'>(</span><span class='id identifier rubyid_undefined_readme_reference_links'>undefined_readme_reference_links</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='period'>.</span><span class='id identifier rubyid_concat'>concat</span><span class='lparen'>(</span><span class='id identifier rubyid_local_path_lockfile_entries'>local_path_lockfile_entries</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_result'>result</span><span class='lparen'>(</span><span class='id identifier rubyid_diagnostics'>diagnostics</span><span class='rparen'>)</span>
 <span class='kw'>end</span></pre>
