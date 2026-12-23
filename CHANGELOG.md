@@ -22,11 +22,24 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
-- Populate descriptive `description` strings for all generated `mise-family.tasks.toml` tasks instead of falling back to `Run family <name>`, and avoid mid-sentence dots in `mise-trust` and `sync-root` CLI summaries
-
 ### Deprecated
 
 ### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.84] - 2026-12-22
+
+- TAG: [v1.3.84][1.3.84t]
+- COVERAGE: 93.87% -- 11638/12398 lines in 61 files
+- BRANCH COVERAGE: 78.72% -- 4960/6301 branches in 61 files
+- 41.14% documented
+
+### Changed
+
+- Populate descriptive `description` strings for all generated `mise-family.tasks.toml` tasks instead of falling back to `Run family <name>`, and avoid mid-sentence dots in `mise-trust` and `sync-root` CLI summaries
 
 ### Fixed
 
@@ -35,8 +48,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - Pass local-path env neutralization to `kettle-family` via `--env` instead of wrapping `bundle exec` in `env --` in generated `bup`/`bupb`/`update-bundler` mise tasks so `bundle exec` boots from the root's active lockfile
 
 - Only print `committed root tooling in .github` from `kettle-family mise-tasks` when a commit is actually created; otherwise print `root tooling in .github already up to date`
-
-### Security
 
 ## [1.3.83] - 2026-12-21
 
@@ -4272,7 +4283,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.83...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.84...HEAD
+[1.3.84]: https://github.com/kettle-dev/kettle-family/compare/v1.3.83...v1.3.84
+[1.3.84t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.84
 [1.3.83]: https://github.com/kettle-dev/kettle-family/compare/v1.3.82...v1.3.83
 [1.3.83t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.83
 [1.3.82]: https://github.com/kettle-dev/kettle-family/compare/v1.3.81...v1.3.82
