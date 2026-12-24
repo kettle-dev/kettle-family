@@ -223,6 +223,7 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bupb</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Install latest stable Bundler and update family lockfiles; pass options after --</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>update-bundler</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Install latest stable Bundler and update family lockfiles; pass options after --</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sync-root</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+  <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mise-tasks</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Refresh this managed task file from the installed kettle-family (run after upgrades)</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>clone</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Clone missing family repositories; pass --from-org --interactive after -- for org discovery</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>install</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Build and install selected local family gems</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
   <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>docs</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>Build documentation across family members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
@@ -373,12 +374,12 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
       <pre class="lines">
 
 
-402
 403
-404</pre>
+404
+405</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 402</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 403</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span>
   <span class='ivar'>@config</span> <span class='op'>=</span> <span class='id identifier rubyid_config'>config</span>
@@ -420,12 +421,12 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
       <pre class="lines">
 
 
-400
 401
-402</pre>
+402
+403</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 400</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 401</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_config'>config</span>
   <span class='ivar'>@config</span>
@@ -457,7 +458,6 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
       <pre class="lines">
 
 
-406
 407
 408
 409
@@ -502,10 +502,15 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
 448
 449
 450
-451</pre>
+451
+452
+453
+454
+455
+456</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 406</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/mise_tasks.rb', line 407</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_content'>content</span>
   <span class='id identifier rubyid_tasks'>tasks</span> <span class='op'>=</span> <span class='lbrace'>{</span>
@@ -521,7 +526,11 @@ release.disable_local_path_env, family.mode, family.members_root).</p>
 </span>    <span class='comment'># families write each member&#39;s own.
 </span>    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>changelog</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-family add-changelog --execute</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
     <span class='comment'># No --execute: sync-root always writes; --check audits drift.
-</span>    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sync-root</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-family sync-root</span><span class='tstring_end'>&quot;</span></span>
+</span>    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>sync-root</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-family sync-root</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span>
+    <span class='comment'># No --execute: mise-tasks always writes. Keeping the refresh in
+</span>    <span class='comment'># the suite makes it self-healing after kettle-family upgrades:
+</span>    <span class='comment'># the staleness audit names the missing tasks, this task runs it.
+</span>    <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>mise-tasks</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>bundle exec kettle-family mise-tasks</span><span class='tstring_end'>&quot;</span></span>
   <span class='rbrace'>}</span>
   <span class='qwords_beg'>%w[</span><span class='tstring_content'>clone</span><span class='words_sep'> </span><span class='tstring_content'>install</span><span class='words_sep'> </span><span class='tstring_content'>docs</span><span class='words_sep'> </span><span class='tstring_content'>clean-unreleased</span><span class='words_sep'> </span><span class='tstring_content'>gha-sha-pins</span><span class='words_sep'> </span><span class='tstring_content'>bex</span><span class='words_sep'> </span><span class='tstring_content'>branch-lanes</span><span class='words_sep'> </span><span class='tstring_content'>discover</span><span class='words_sep'> </span><span class='tstring_content'>metadata</span><span class='words_sep'> </span><span class='tstring_content'>report</span><span class='words_sep'> </span><span class='tstring_content'>pull</span><span class='words_sep'> </span><span class='tstring_content'>push</span><span class='words_sep'> </span><span class='tstring_content'>up</span><span class='words_sep'> </span><span class='tstring_content'>sync</span><span class='words_sep'> </span><span class='tstring_content'>fix-remotes</span><span class='words_sep'> </span><span class='tstring_content'>reset</span><span class='words_sep'> </span><span class='tstring_content'>mise-trust</span><span class='words_sep'> </span><span class='tstring_content'>reconcile-releases</span><span class='tstring_end'>]</span></span><span class='period'>.</span><span class='id identifier rubyid_each'>each</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_command'>command</span><span class='op'>|</span>
     <span class='id identifier rubyid_name'>name</span> <span class='op'>=</span> <span class='lbrace'>{</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>clean-unreleased</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>clean</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>gha-sha-pins</span><span class='tstring_end'>&quot;</span></span> <span class='op'>=&gt;</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>pins</span><span class='tstring_end'>&quot;</span></span><span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_fetch'>fetch</span><span class='lparen'>(</span><span class='id identifier rubyid_command'>command</span><span class='comma'>,</span> <span class='id identifier rubyid_command'>command</span><span class='rparen'>)</span>

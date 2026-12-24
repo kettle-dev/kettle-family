@@ -430,6 +430,29 @@ checkout natively.</p>
 </li>
 
       
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#stale_managed_tasks-instance_method" title="#stale_managed_tasks (instance method)">#<strong>stale_managed_tasks</strong>  &#x21d2; Array&lt;String&gt; </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Managed task names the installed kettle-family would generate into the canonical .github task file but which the file does not yet declare — i.e.</p>
+</div></span>
+  
+</li>
+
+      
     </ul>
     
   
@@ -750,22 +773,22 @@ status is :synced, :ok, or :drift</p>
       <pre class="lines">
 
 
-76
-77
-78
-79
-80
-81
-82
-83
-84
-85
-86
-87
-88</pre>
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119</pre>
     </td>
     <td>
-      <pre class="code"><span class="info file"># File 'lib/kettle/family/root_sync.rb', line 76</span>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/root_sync.rb', line 107</span>
 
 <span class='kw'>def</span> <span class='id identifier rubyid_run'>run</span><span class='lparen'>(</span><span class='label'>check:</span> <span class='kw'>false</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
   <span class='id identifier rubyid_entries'>entries</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='kw'>do</span> <span class='op'>|</span><span class='id identifier rubyid_rel'>rel</span><span class='op'>|</span>
@@ -779,6 +802,103 @@ status is :synced, :ok, or :drift</p>
       <span class='lbracket'>[</span><span class='symbol'>:synced</span><span class='comma'>,</span> <span class='id identifier rubyid_rel'>rel</span><span class='rbracket'>]</span>
     <span class='kw'>end</span>
   <span class='kw'>end</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+      <div class="method_details ">
+  <h3 class="signature " id="stale_managed_tasks-instance_method">
+  
+    #<strong>stale_managed_tasks</strong>  &#x21d2; <tt>Array&lt;String&gt;</tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Managed task names the installed kettle-family would generate into the<br />
+canonical .github task file but which the file does not yet declare —<br />
+i.e. the .github copy predates this kettle-family (e.g. it lacks the<br />
+<code>clone</code> task after an upgrade). Read-only: sync-root only REPORTS the<br />
+staleness; <code>kettle-family mise-tasks</code> is the refresh path, because<br />
+regeneration is version-sensitive (an older bundle must never rewrite<br />
+the canonical file) and commits to the shared org repo.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>missing managed task names, sorted; empty when<br />
+unknown or not applicable (no org checkout, no canonical task file,<br />
+no family config)</p>
+</div>
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/root_sync.rb', line 84</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_stale_managed_tasks'>stale_managed_tasks</span>
+  <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>unless</span> <span class='id identifier rubyid_checkout?'>checkout?</span>
+
+  <span class='id identifier rubyid_task_file'>task_file</span> <span class='op'>=</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_join'>join</span><span class='lparen'>(</span><span class='id identifier rubyid_github_dir'>github_dir</span><span class='comma'>,</span> <span class='const'><span class='object_link'><a href="MiseTasks.html" title="Kettle::Family::MiseTasks (module)">MiseTasks</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="MiseTasks.html#DEFAULT_TASK_FILE_NAME-constant" title="Kettle::Family::MiseTasks::DEFAULT_TASK_FILE_NAME (constant)">DEFAULT_TASK_FILE_NAME</a></span></span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>unless</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_file?'>file?</span><span class='lparen'>(</span><span class='id identifier rubyid_task_file'>task_file</span><span class='rparen'>)</span>
+
+  <span class='id identifier rubyid_config_path'>config_path</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='period'>.</span><span class='id identifier rubyid_existing_config_path_for'><span class='object_link'><a href="Config.html#existing_config_path_for-class_method" title="Kettle::Family::Config.existing_config_path_for (method)">existing_config_path_for</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='rparen'>)</span>
+  <span class='kw'>return</span> <span class='lbracket'>[</span><span class='rbracket'>]</span> <span class='kw'>unless</span> <span class='id identifier rubyid_config_path'>config_path</span>
+
+  <span class='comment'># Pass the discovered path explicitly: bare Config.load runs the
+</span>  <span class='comment'># legacy-config migration, and this audit must never write.
+</span>  <span class='id identifier rubyid_config'>config</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='period'>.</span><span class='id identifier rubyid_load'><span class='object_link'><a href="Config.html#load-class_method" title="Kettle::Family::Config.load (method)">load</a></span></span><span class='lparen'>(</span><span class='label'>root:</span> <span class='id identifier rubyid_root'><span class='object_link'><a href="../../top-level-namespace.html" title="Top Level Namespace (root)">root</a></span></span><span class='comma'>,</span> <span class='label'>path:</span> <span class='id identifier rubyid_config_path'>config_path</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_generated'>generated</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="MiseTasks.html" title="Kettle::Family::MiseTasks (module)">MiseTasks</a></span></span><span class='period'>.</span><span class='id identifier rubyid_task_names'><span class='object_link'><a href="MiseTasks.html#task_names-class_method" title="Kettle::Family::MiseTasks.task_names (method)">task_names</a></span></span><span class='lparen'>(</span><span class='const'><span class='object_link'><a href="MiseTasks.html" title="Kettle::Family::MiseTasks (module)">MiseTasks</a></span></span><span class='op'>::</span><span class='const'><span class='object_link'><a href="MiseTasks/ManagedSuite.html" title="Kettle::Family::MiseTasks::ManagedSuite (class)">ManagedSuite</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="MiseTasks/ManagedSuite.html#initialize-instance_method" title="Kettle::Family::MiseTasks::ManagedSuite#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_content'><span class='object_link'><a href="MiseTasks/ManagedSuite.html#content-instance_method" title="Kettle::Family::MiseTasks::ManagedSuite#content (method)">content</a></span></span><span class='comma'>,</span> <span class='label'>managed:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_declared'>declared</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="MiseTasks.html" title="Kettle::Family::MiseTasks (module)">MiseTasks</a></span></span><span class='period'>.</span><span class='id identifier rubyid_task_names'><span class='object_link'><a href="MiseTasks.html#task_names-class_method" title="Kettle::Family::MiseTasks.task_names (method)">task_names</a></span></span><span class='lparen'>(</span><span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_task_file'>task_file</span><span class='rparen'>)</span><span class='comma'>,</span> <span class='label'>managed:</span> <span class='kw'>true</span><span class='rparen'>)</span>
+  <span class='lparen'>(</span><span class='id identifier rubyid_generated'>generated</span> <span class='op'>-</span> <span class='id identifier rubyid_declared'>declared</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_sort'>sort</span>
+<span class='kw'>rescue</span>
+  <span class='comment'># Warn-only audit: a config or parse hiccup must never break the sync.
+</span>  <span class='lbracket'>[</span><span class='rbracket'>]</span>
 <span class='kw'>end</span></pre>
     </td>
   </tr>

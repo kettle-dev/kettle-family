@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.86] - 2026-12-24
+
+- TAG: [v1.3.86][1.3.86t]
+- COVERAGE: 93.51% -- 12018/12852 lines in 63 files
+- BRANCH COVERAGE: 78.02% -- 5095/6530 branches in 63 files
+- 42.92% documented
+
+### Added
+
 - sync-root and the root-tooling pre-flight now warn when the canonical .github/mise-family.tasks.toml predates the installed kettle-family (missing generated managed tasks, e.g. `clone` after an upgrade), pointing at `kettle-family mise-tasks` as the refresh path; `sync-root --check` audits the staleness and exits 1
 
 - Managed family mise task suite now includes a `mise-tasks` task wrapping `kettle-family mise-tasks`, so after a kettle-family upgrade the refresh named by the sync-root staleness warning is `mise run mise-tasks` (the bundle-exec form still works when the synced file itself predates the task)
@@ -31,15 +50,9 @@ Please file a bug if you notice a violation of semantic versioning.
   - dependencies (7)
   - documentation (1)
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - kettle-jem-template-20261224-001 - Removed `gemfiles/modular/duel.gemfile` from the root `Gemfile` (keeping Duel in the `perf` appraisal / `gemfiles/perf.gemfile`) so Dependabot can resolve bundles on gems with `required_ruby_version` below Ruby 3.3.
-
-### Security
 
 ## [1.3.85] - 2026-12-24
 
@@ -4327,7 +4340,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.85...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.86...HEAD
+[1.3.86]: https://github.com/kettle-dev/kettle-family/compare/v1.3.85...v1.3.86
+[1.3.86t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.86
 [1.3.85]: https://github.com/kettle-dev/kettle-family/compare/v1.3.84...v1.3.85
 [1.3.85t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.85
 [1.3.84]: https://github.com/kettle-dev/kettle-family/compare/v1.3.83...v1.3.84
