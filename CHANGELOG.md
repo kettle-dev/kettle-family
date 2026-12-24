@@ -20,6 +20,25 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+### Changed
+
+### Deprecated
+
+### Removed
+
+### Fixed
+
+### Security
+
+## [1.3.85] - 2026-12-24
+
+- TAG: [v1.3.85][1.3.85t]
+- COVERAGE: 93.49% -- 11997/12832 lines in 63 files
+- BRANCH COVERAGE: 77.95% -- 5081/6518 branches in 63 files
+- 42.86% documented
+
+### Added
+
 - Add `kettle-family clone` command and `clone` mise task with manifest mode, GraphQL org discovery (`--from-org`), `--interactive` prompts for ambiguous forks/non-gem repos, and `ast-crispr-yaml-psych` + `ReleaseWaves` updates to `family.yml` for newly cloned RubyGem members
 
 - kettle-jem-template-20261214-001 - Templating now adds new template defaults to `patterns` and `license_eye.dependency_licenses` in `.structuredmerge/kettle-jem.yml`, keeps project-added items, and drops only items the template itself removed (tracked under `config_defaults` in `.structuredmerge/kettle-jem.lock`). Empty `.github/FUNDING.yml` platform values (`open_collective`, `ko_fi`, `liberapay`, `buy_me_a_coffee`) are filled from configured funding values; existing values are never overwritten.
@@ -36,10 +55,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261215-001 - Default CI platforms to Linux for projects without a platform selection; macOS and Windows can be enabled in kettle-jem configuration.
 - kettle-jem-template-20261216-002 - Duel performance regression guards are now enabled by default for `full`-profile gems (opt out with `workflows.duel: false`), seeding a starter `duel/boot_duel.rb` (`duel_process` using `code:` for Duel 0.4.0+) when no `duel/**/*_duel.rb` benchmarks exist yet; existing projects with custom `duel_process` benchmarks should rename `ruby:` to `code:` for Duel 0.4.0.
 
-### Deprecated
-
-### Removed
-
 ### Fixed
 
 - Retry Bundler 4 `Bundler::GemspecError` missing/broken git-gemspec races in `Kettle::Family::BundlerRetry`
@@ -47,8 +62,6 @@ Please file a bug if you notice a violation of semantic versioning.
 - kettle-jem-template-20261217-001 - Copyright notices (`LICENSE.md` and related files) collapse author name aliases from kettle-jem's packaged defaults even when this project's `.structuredmerge/kettle-jem.yml` predates them, removing duplicate holder lines for the same person.
 - kettle-jem-template-20261222-001 - `.gitignore` now ignores `Gemfile.local.lock` unanchored at any depth so local-path Bundler lockfiles in standalone gems and monorepo subgems are not accidentally committed.
 - kettle-jem-template-20261223-001 - Ignore Combustion internal application test logs.
-
-### Security
 
 ## [1.3.84] - 2026-12-22
 
@@ -4303,7 +4316,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.84...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.85...HEAD
+[1.3.85]: https://github.com/kettle-dev/kettle-family/compare/v1.3.84...v1.3.85
+[1.3.85t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.85
 [1.3.84]: https://github.com/kettle-dev/kettle-family/compare/v1.3.83...v1.3.84
 [1.3.84t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.84
 [1.3.83]: https://github.com/kettle-dev/kettle-family/compare/v1.3.82...v1.3.83

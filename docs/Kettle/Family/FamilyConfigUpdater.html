@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light dark">
+<title>
+  Class: Kettle::Family::FamilyConfigUpdater
+  
+    &mdash; Documentation by YARD 0.9.47
+  
+</title>
+<script>
+  (function () {
+    try {
+      var t = localStorage.getItem("theme");
+      if (t === "light" || t === "dark") {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    } catch (e) {}
+  })();
+</script>
+
+  <link rel="stylesheet" href="../../css/style.css" type="text/css">
+
+  <link rel="stylesheet" href="../../css/common.css" type="text/css">
+
+  <link rel="stylesheet" href="../../css/yard_galtzo.css" type="text/css">
+
+<script type="text/javascript">
+  pathId = "Kettle::Family::FamilyConfigUpdater";
+  relpath = '../../';
+</script>
+
+
+  <script type="text/javascript" charset="utf-8" src="../../js/jquery.js"></script>
+
+  <script type="text/javascript" charset="utf-8" src="../../js/app.js"></script>
+
+  <script type="text/javascript" charset="utf-8" src="../../js/yard_galtzo.js"></script>
+
+
+  </head>
+  <body class="yard-galtzo-page">
+    <div id="main_progress" aria-hidden="true"></div>
+
+    <header class="yard-galtzo-header" role="banner">
+  <div class="yard-galtzo-header-bar">
+    <a class="yard-galtzo-wordmark" href="https://galtzo.com">
+      <span class="yard-galtzo-wordmark-mark" aria-hidden="true">G</span>
+      <span>Galtzo FLOSS</span>
+    </a>
+
+    <button type="button" class="yard-galtzo-menu-toggle" aria-expanded="false" aria-controls="yard-galtzo-menu" aria-label="Menu">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path class="yard-galtzo-icon-open" d="M4 7h16M4 12h16M4 17h16"/><path class="yard-galtzo-icon-close" d="M6 6l12 12M18 6L6 18"/></g></svg>
+    </button>
+
+    <div class="yard-galtzo-menu" id="yard-galtzo-menu">
+      <nav class="yard-galtzo-nav" aria-label="Galtzo navigation">
+        
+          <a
+            href="https://galtzo.com"
+            class=""
+            
+          >Galtzo</a>
+        
+          <a
+            href="../../index.html"
+            class="is-active"
+            aria-current="page"
+          >Docs</a>
+        
+          <a
+            href="https://github.com/galtzo-floss"
+            class=""
+            
+          >GitHub</a>
+        
+          <a
+            href="https://rubygems.org/profiles/pboling"
+            class=""
+            
+          >RubyGems</a>
+        
+          <a
+            href="https://discord.gg/3qme4XHNKN"
+            class=""
+            
+          >Discord</a>
+        
+      </nav>
+
+      <div class="yard-galtzo-theme-switch" role="group" aria-label="Color theme">
+        <button type="button" class="yard-galtzo-theme-btn is-active" data-galtzo-theme-choice="system" aria-pressed="true">System</button>
+        <button type="button" class="yard-galtzo-theme-btn" data-galtzo-theme-choice="light" aria-pressed="false">Light</button>
+        <button type="button" class="yard-galtzo-theme-btn" data-galtzo-theme-choice="dark" aria-pressed="false">Dark</button>
+      </div>
+    </div>
+  </div>
+
+  
+  
+</header>
+
+
+    <div class="yard-galtzo-workspace">
+      <div class="nav_wrap">
+        <iframe id="nav" title="Documentation navigation" src="../../class_list.html?1"></iframe>
+        <div id="resizer"></div>
+      </div>
+
+      <div id="main" tabindex="-1">
+        <div id="header">
+          <div id="menu">
+  
+    <a href="../../_index.html">Index (F)</a> &raquo;
+    <span class='title'><span class='object_link'><a href="../../Kettle.html" title="Kettle (module)">Kettle</a></span></span> &raquo; <span class='title'><span class='object_link'><a href="../Family.html" title="Kettle::Family (module)">Family</a></span></span>
+     &raquo; 
+    <span class="title">FamilyConfigUpdater</span>
+  
+</div>
+
+          <div id="search">
+  
+    <a class="full_list_link" id="class_list_link"
+        href="../../class_list.html">
+
+        <svg width="24" height="24">
+          <rect x="0" y="4" width="24" height="4" rx="1" ry="1"></rect>
+          <rect x="0" y="12" width="24" height="4" rx="1" ry="1"></rect>
+          <rect x="0" y="20" width="24" height="4" rx="1" ry="1"></rect>
+        </svg>
+    </a>
+  
+</div>
+          <div class="clear"></div>
+        </div>
+
+        <div id="content"><h1>Class: Kettle::Family::FamilyConfigUpdater
+  
+  
+  
+</h1>
+<div class="box_info">
+  
+  <dl>
+    <dt>Inherits:</dt>
+    <dd>
+      <span class="inheritName">Object</span>
+      
+        <ul class="fullTree">
+          <li>Object</li>
+          
+            <li class="next">Kettle::Family::FamilyConfigUpdater</li>
+          
+        </ul>
+        <a href="#" class="inheritanceTree">show all</a>
+      
+    </dd>
+  </dl>
+  
+
+  
+  
+  
+  
+  
+
+  
+
+  
+  <dl>
+    <dt>Defined in:</dt>
+    <dd>lib/kettle/family/family_config_updater.rb
+</dd>
+  </dl>
+  
+</div>
+
+<h2>Overview</h2><div class="docstring">
+  <div class="discussion">
+    <p>Surgically updates a family’s YAML config (<code>family.yml</code>) using<br />
+<code>ast-crispr-yaml-psych</code> so comments, ordering, and unrelated sections are<br />
+preserved.</p>
+
+<p>Used by <code>kettle-family clone</code> after newly cloned RubyGem repositories land<br />
+on disk: new gem members are added to <code>members.roots</code>, <code>members.order.hints</code><br />
+(when present), and <code>release.waves</code> (when present, slotted by runtime<br />
+dependency order via <code>ReleaseWaves</code>). Excluded repos chosen in<br />
+<code>--interactive</code> mode are appended to <code>members.exclude</code>.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><h2>Defined Under Namespace</h2>
+<p class="children">
+  
+    
+  
+    
+      <strong class="classes">Classes:</strong> <span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span>
+    
+  
+</p>
+
+  
+    <h2>
+      Constant Summary
+      <small><a href="#" class="constants_summary_toggle">collapse</a></small>
+    </h2>
+
+    <dl class="constants">
+      
+        <dt id="YamlSelectors-constant" class="">YamlSelectors =
+          
+        </dt>
+        <dd><pre class="code"><span class='const'>Ast</span><span class='op'>::</span><span class='const'>Crispr</span><span class='op'>::</span><span class='const'>Yaml</span><span class='op'>::</span><span class='const'>Psych</span><span class='op'>::</span><span class='const'>Selectors</span></pre></dd>
+      
+    </dl>
+  
+
+
+
+
+
+
+
+  
+    <h2>
+      Class Method Summary
+      <small><a href="#" class="summary_toggle">collapse</a></small>
+    </h2>
+
+    <ul class="summary">
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#evaluate_and_update-class_method" title="evaluate_and_update (class method)">.<strong>evaluate_and_update</strong>(config_path:, family_root:, cloned_gem_names: [], excluded_names: [], **options)  &#x21d2; Result </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>Evaluates newly cloned RubyGem repos against the family’s dependency graph and updates <code>config_path</code> in place using <code>ast-crispr-yaml-psych</code>.</p>
+</div></span>
+  
+</li>
+
+      
+    </ul>
+    
+  
+    <h2>
+      Instance Method Summary
+      <small><a href="#" class="summary_toggle">collapse</a></small>
+    </h2>
+
+    <ul class="summary">
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#initialize-instance_method" title="#initialize (instance method)">#<strong>initialize</strong>(content:, source_label: &quot;family.yml&quot;, **options)  &#x21d2; FamilyConfigUpdater </a>
+    
+
+    
+  </span>
+  
+  
+    <span class="note title constructor">constructor</span>
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'><p>A new instance of FamilyConfigUpdater.</p>
+</div></span>
+  
+</li>
+
+      
+        <li class="public ">
+  <span class="summary_signature">
+    
+      <a href="#update-instance_method" title="#update (instance method)">#<strong>update</strong>(add_roots: [], add_excludes: [], waves: nil, order_hints: nil, **options)  &#x21d2; Result </a>
+    
+
+    
+  </span>
+  
+  
+  
+  
+  
+  
+  
+
+  
+    <span class="summary_desc"><div class='inline'>
+</div></span>
+  
+</li>
+
+      
+    </ul>
+    
+  
+
+<div id="constructor_details" class="method_details_list">
+  <h2>Constructor Details</h2>
+  
+    <div class="method_details first">
+  <h3 class="signature first" id="initialize-instance_method">
+  
+    #<strong>initialize</strong>(content:, source_label: &quot;family.yml&quot;, **options)  &#x21d2; <tt><span class='object_link'><a href="" title="Kettle::Family::FamilyConfigUpdater (class)">FamilyConfigUpdater</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Returns a new instance of FamilyConfigUpdater.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+23
+24
+25
+26</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/family_config_updater.rb', line 23</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_initialize'>initialize</span><span class='lparen'>(</span><span class='label'>content:</span><span class='comma'>,</span> <span class='label'>source_label:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>family.yml</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+  <span class='ivar'>@content</span> <span class='op'>=</span> <span class='id identifier rubyid_content'>content</span><span class='period'>.</span><span class='id identifier rubyid_to_s'>to_s</span>
+  <span class='ivar'>@source_label</span> <span class='op'>=</span> <span class='id identifier rubyid_source_label'>source_label</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+  
+</div>
+
+
+  <div id="class_method_details" class="method_details_list">
+    <h2>Class Method Details</h2>
+
+    
+      <div class="method_details first">
+  <h3 class="signature first" id="evaluate_and_update-class_method">
+  
+    .<strong>evaluate_and_update</strong>(config_path:, family_root:, cloned_gem_names: [], excluded_names: [], **options)  &#x21d2; <tt><span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    <p>Evaluates newly cloned RubyGem repos against the family’s dependency<br />
+graph and updates <code>config_path</code> in place using <code>ast-crispr-yaml-psych</code>.</p>
+
+
+  </div>
+</div>
+<div class="tags">
+  <p class="tag_title">Parameters:</p>
+<ul class="param">
+  
+    <li>
+      
+        <span class='name'>config_path</span>
+      
+      
+        <span class='type'>(<tt>String</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>path to <code>.github/.kettle/family.yml</code> or <code>.kettle/family.yml</code></p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>family_root</span>
+      
+      
+        <span class='type'>(<tt>String</tt>)</span>
+      
+      
+      
+        &mdash;
+        <div class='inline'><p>path to the family root directory</p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>cloned_gem_names</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>[]</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>repo directory names containing a <code>*.gemspec</code></p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>excluded_names</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>[]</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>repo names to add to <code>members.exclude</code></p>
+</div>
+      
+    </li>
+  
+</ul>
+
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span></tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/family_config_updater.rb', line 92</span>
+
+<span class='kw'>def</span> <span class='kw'>self</span><span class='period'>.</span><span class='id identifier rubyid_evaluate_and_update'>evaluate_and_update</span><span class='lparen'>(</span><span class='label'>config_path:</span><span class='comma'>,</span> <span class='label'>family_root:</span><span class='comma'>,</span> <span class='label'>cloned_gem_names:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>excluded_names:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_original'>original</span> <span class='op'>=</span> <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_read'>read</span><span class='lparen'>(</span><span class='id identifier rubyid_config_path'>config_path</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_data'>data</span> <span class='op'>=</span> <span class='const'>YAML</span><span class='period'>.</span><span class='id identifier rubyid_safe_load'>safe_load</span><span class='lparen'>(</span><span class='id identifier rubyid_original'>original</span><span class='comma'>,</span> <span class='label'>aliases:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+  <span class='id identifier rubyid_existing_roots'>existing_roots</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>roots</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_new_roots'>new_roots</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_cloned_gem_names'>cloned_gem_names</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_uniq'>uniq</span> <span class='op'>-</span> <span class='id identifier rubyid_existing_roots'>existing_roots</span>
+
+  <span class='id identifier rubyid_waves'>waves</span> <span class='op'>=</span> <span class='kw'>nil</span>
+  <span class='id identifier rubyid_order_hints'>order_hints</span> <span class='op'>=</span> <span class='kw'>nil</span>
+
+  <span class='kw'>unless</span> <span class='id identifier rubyid_new_roots'>new_roots</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='comment'># First pass: compute updated roots in memory so Discovery loads the
+</span>    <span class='comment'># newly cloned gemspecs and ReleaseWaves / Orderer can place them.
+</span>    <span class='id identifier rubyid_staged'>staged</span> <span class='op'>=</span> <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>content:</span> <span class='id identifier rubyid_original'>original</span><span class='comma'>,</span> <span class='label'>source_label:</span> <span class='id identifier rubyid_config_path'>config_path</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_update'>update</span><span class='lparen'>(</span><span class='label'>add_roots:</span> <span class='id identifier rubyid_new_roots'>new_roots</span><span class='rparen'>)</span>
+    <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_write'>write</span><span class='lparen'>(</span><span class='id identifier rubyid_config_path'>config_path</span><span class='comma'>,</span> <span class='id identifier rubyid_staged'>staged</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span>
+    <span class='kw'>begin</span>
+      <span class='id identifier rubyid_config'>config</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Config.html" title="Kettle::Family::Config (class)">Config</a></span></span><span class='period'>.</span><span class='id identifier rubyid_load'><span class='object_link'><a href="Config.html#load-class_method" title="Kettle::Family::Config.load (method)">load</a></span></span><span class='lparen'>(</span><span class='label'>root:</span> <span class='id identifier rubyid_family_root'>family_root</span><span class='comma'>,</span> <span class='label'>path:</span> <span class='id identifier rubyid_config_path'>config_path</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_members'>members</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Discovery.html" title="Kettle::Family::Discovery (class)">Discovery</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Discovery.html#initialize-instance_method" title="Kettle::Family::Discovery#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>config:</span> <span class='id identifier rubyid_config'>config</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_members'><span class='object_link'><a href="Discovery.html#members-instance_method" title="Kettle::Family::Discovery#members (method)">members</a></span></span>
+      <span class='id identifier rubyid_ordered'>ordered</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="Orderer.html" title="Kettle::Family::Orderer (class)">Orderer</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="Orderer.html#initialize-instance_method" title="Kettle::Family::Orderer#initialize (method)">new</a></span></span><span class='lparen'>(</span><span class='label'>members:</span> <span class='id identifier rubyid_members'>members</span><span class='comma'>,</span> <span class='label'>mode:</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_order_mode'>order_mode</span><span class='comma'>,</span> <span class='label'>hints:</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_order_hints'>order_hints</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_ordered'><span class='object_link'><a href="Orderer.html#ordered-instance_method" title="Kettle::Family::Orderer#ordered (method)">ordered</a></span></span>
+      <span class='id identifier rubyid_order_hints'>order_hints</span> <span class='op'>=</span> <span class='id identifier rubyid_ordered'>ordered</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:name</span><span class='rparen'>)</span>
+      <span class='kw'>unless</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_release_waves'>release_waves</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+        <span class='id identifier rubyid_planned_waves'>planned_waves</span> <span class='op'>=</span> <span class='const'><span class='object_link'><a href="ReleaseWaves.html" title="Kettle::Family::ReleaseWaves (class)">ReleaseWaves</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="ReleaseWaves.html#initialize-instance_method" title="Kettle::Family::ReleaseWaves#initialize (method)">new</a></span></span><span class='lparen'>(</span>
+          <span class='label'>members:</span> <span class='id identifier rubyid_ordered'>ordered</span><span class='comma'>,</span>
+          <span class='label'>configured_waves:</span> <span class='id identifier rubyid_config'>config</span><span class='period'>.</span><span class='id identifier rubyid_release_waves'>release_waves</span><span class='comma'>,</span>
+          <span class='label'>strict_cycles:</span> <span class='kw'>false</span>
+        <span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_waves'><span class='object_link'><a href="ReleaseWaves.html#waves-instance_method" title="Kettle::Family::ReleaseWaves#waves (method)">waves</a></span></span>
+        <span class='id identifier rubyid_waves'>waves</span> <span class='op'>=</span> <span class='id identifier rubyid_planned_waves'>planned_waves</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_wave'>wave</span><span class='op'>|</span> <span class='id identifier rubyid_wave'>wave</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:name</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+      <span class='kw'>end</span>
+    <span class='kw'>ensure</span>
+      <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_write'>write</span><span class='lparen'>(</span><span class='id identifier rubyid_config_path'>config_path</span><span class='comma'>,</span> <span class='id identifier rubyid_original'>original</span><span class='rparen'>)</span>
+    <span class='kw'>end</span>
+  <span class='kw'>end</span>
+
+  <span class='id identifier rubyid_result'>result</span> <span class='op'>=</span> <span class='id identifier rubyid_new'>new</span><span class='lparen'>(</span><span class='label'>content:</span> <span class='id identifier rubyid_original'>original</span><span class='comma'>,</span> <span class='label'>source_label:</span> <span class='id identifier rubyid_config_path'>config_path</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_update'>update</span><span class='lparen'>(</span>
+    <span class='label'>add_roots:</span> <span class='id identifier rubyid_new_roots'>new_roots</span><span class='comma'>,</span>
+    <span class='label'>add_excludes:</span> <span class='id identifier rubyid_excluded_names'>excluded_names</span><span class='comma'>,</span>
+    <span class='label'>waves:</span> <span class='id identifier rubyid_waves'>waves</span><span class='comma'>,</span>
+    <span class='label'>order_hints:</span> <span class='id identifier rubyid_order_hints'>order_hints</span>
+  <span class='rparen'>)</span>
+  <span class='const'>File</span><span class='period'>.</span><span class='id identifier rubyid_write'>write</span><span class='lparen'>(</span><span class='id identifier rubyid_config_path'>config_path</span><span class='comma'>,</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_content'>content</span><span class='rparen'>)</span> <span class='kw'>if</span> <span class='id identifier rubyid_result'>result</span><span class='period'>.</span><span class='id identifier rubyid_changed'>changed</span>
+  <span class='id identifier rubyid_result'>result</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+  </div>
+
+  <div id="instance_method_details" class="method_details_list">
+    <h2>Instance Method Details</h2>
+
+    
+      <div class="method_details first">
+  <h3 class="signature first" id="update-instance_method">
+  
+    #<strong>update</strong>(add_roots: [], add_excludes: [], waves: nil, order_hints: nil, **options)  &#x21d2; <tt><span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span></tt> 
+  
+
+  
+
+  
+</h3><div class="docstring">
+  <div class="discussion">
+    
+
+
+  </div>
+</div>
+<div class="tags">
+  <p class="tag_title">Parameters:</p>
+<ul class="param">
+  
+    <li>
+      
+        <span class='name'>add_roots</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>[]</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>newly discovered RubyGem member dir/names</p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>add_excludes</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>[]</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>repo names/patterns to add to members.exclude</p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>waves</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;Array&lt;String&gt;&gt;</tt>, <tt>nil</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>nil</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>updated release waves (only written if release.waves already exists)</p>
+</div>
+      
+    </li>
+  
+    <li>
+      
+        <span class='name'>order_hints</span>
+      
+      
+        <span class='type'>(<tt>Array&lt;String&gt;</tt>, <tt>nil</tt>)</span>
+      
+      
+        <em class="default">(defaults to: <tt>nil</tt>)</em>
+      
+      
+        &mdash;
+        <div class='inline'><p>updated order hints (only written if members.order.hints already exists)</p>
+</div>
+      
+    </li>
+  
+</ul>
+
+<p class="tag_title">Returns:</p>
+<ul class="return">
+  
+    <li>
+      
+      
+        <span class='type'>(<tt><span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span></tt>)</span>
+      
+      
+      
+    </li>
+  
+</ul>
+
+</div><table class="source_code">
+  <tr>
+    <td>
+      <pre class="lines">
+
+
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82</pre>
+    </td>
+    <td>
+      <pre class="code"><span class="info file"># File 'lib/kettle/family/family_config_updater.rb', line 33</span>
+
+<span class='kw'>def</span> <span class='id identifier rubyid_update'>update</span><span class='lparen'>(</span><span class='label'>add_roots:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>add_excludes:</span> <span class='lbracket'>[</span><span class='rbracket'>]</span><span class='comma'>,</span> <span class='label'>waves:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='label'>order_hints:</span> <span class='kw'>nil</span><span class='comma'>,</span> <span class='op'>**</span><span class='id identifier rubyid_options'>options</span><span class='rparen'>)</span>
+  <span class='id identifier rubyid_updated'>updated</span> <span class='op'>=</span> <span class='ivar'>@content</span><span class='period'>.</span><span class='id identifier rubyid_dup'>dup</span>
+  <span class='id identifier rubyid_data'>data</span> <span class='op'>=</span> <span class='const'>YAML</span><span class='period'>.</span><span class='id identifier rubyid_safe_load'>safe_load</span><span class='lparen'>(</span><span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span> <span class='label'>aliases:</span> <span class='kw'>true</span><span class='rparen'>)</span> <span class='op'>||</span> <span class='lbrace'>{</span><span class='rbrace'>}</span>
+  <span class='id identifier rubyid_added_roots'>added_roots</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+  <span class='id identifier rubyid_added_excludes'>added_excludes</span> <span class='op'>=</span> <span class='lbracket'>[</span><span class='rbracket'>]</span>
+
+  <span class='id identifier rubyid_roots_to_add'>roots_to_add</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_add_roots'>add_roots</span><span class='rparen'>)</span> <span class='op'>-</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>roots</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='kw'>unless</span> <span class='id identifier rubyid_roots_to_add'>roots_to_add</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_merged_roots'>merged_roots</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>roots</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='id identifier rubyid_roots_to_add'>roots_to_add</span>
+    <span class='id identifier rubyid_updated'>updated</span> <span class='op'>=</span> <span class='id identifier rubyid_upsert_sequence'>upsert_sequence</span><span class='lparen'>(</span><span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span> <span class='label'>section:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>key:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>roots</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>items:</span> <span class='id identifier rubyid_merged_roots'>merged_roots</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_added_roots'>added_roots</span> <span class='op'>=</span> <span class='id identifier rubyid_roots_to_add'>roots_to_add</span>
+  <span class='kw'>end</span>
+
+  <span class='id identifier rubyid_excludes_to_add'>excludes_to_add</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_add_excludes'>add_excludes</span><span class='rparen'>)</span> <span class='op'>-</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>exclude</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+  <span class='kw'>unless</span> <span class='id identifier rubyid_excludes_to_add'>excludes_to_add</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_merged_excludes'>merged_excludes</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>exclude</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span> <span class='op'>+</span> <span class='id identifier rubyid_excludes_to_add'>excludes_to_add</span>
+    <span class='id identifier rubyid_updated'>updated</span> <span class='op'>=</span> <span class='id identifier rubyid_upsert_sequence'>upsert_sequence</span><span class='lparen'>(</span><span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span> <span class='label'>section:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>key:</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>exclude</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='label'>items:</span> <span class='id identifier rubyid_merged_excludes'>merged_excludes</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_added_excludes'>added_excludes</span> <span class='op'>=</span> <span class='id identifier rubyid_excludes_to_add'>excludes_to_add</span>
+  <span class='kw'>end</span>
+
+  <span class='kw'>if</span> <span class='id identifier rubyid_order_hints'>order_hints</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>order</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>hints</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_merged_hints'>merged_hints</span> <span class='op'>=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_order_hints'>order_hints</span><span class='rparen'>)</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_merged_hints'>merged_hints</span> <span class='op'>!=</span> <span class='id identifier rubyid_normalize_list'>normalize_list</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>members</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>order</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>hints</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span>
+      <span class='id identifier rubyid_updated'>updated</span> <span class='op'>=</span> <span class='id identifier rubyid_replace_mapping_entry'>replace_mapping_entry</span><span class='lparen'>(</span>
+        <span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span>
+        <span class='label'>path:</span> <span class='qwords_beg'>%w[</span><span class='tstring_content'>members</span><span class='words_sep'> </span><span class='tstring_content'>order</span><span class='words_sep'> </span><span class='tstring_content'>hints</span><span class='tstring_end'>]</span></span><span class='comma'>,</span>
+        <span class='label'>replacement:</span> <span class='id identifier rubyid_format_sequence'>format_sequence</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>hints</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='id identifier rubyid_merged_hints'>merged_hints</span><span class='comma'>,</span> <span class='label'>indent:</span> <span class='int'>4</span><span class='rparen'>)</span>
+      <span class='rparen'>)</span>
+    <span class='kw'>end</span>
+  <span class='kw'>end</span>
+
+  <span class='kw'>if</span> <span class='id identifier rubyid_waves'>waves</span> <span class='op'>&amp;&amp;</span> <span class='op'>!</span><span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>waves</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_empty?'>empty?</span>
+    <span class='id identifier rubyid_formatted_waves'>formatted_waves</span> <span class='op'>=</span> <span class='id identifier rubyid_waves'>waves</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_wave'>wave</span><span class='op'>|</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_wave'>wave</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span> <span class='rbrace'>}</span><span class='period'>.</span><span class='id identifier rubyid_reject'>reject</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:empty?</span><span class='rparen'>)</span>
+    <span class='id identifier rubyid_existing_waves'>existing_waves</span> <span class='op'>=</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_data'>data</span><span class='period'>.</span><span class='id identifier rubyid_dig'>dig</span><span class='lparen'>(</span><span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>release</span><span class='tstring_end'>&quot;</span></span><span class='comma'>,</span> <span class='tstring'><span class='tstring_beg'>&quot;</span><span class='tstring_content'>waves</span><span class='tstring_end'>&quot;</span></span><span class='rparen'>)</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span> <span class='lbrace'>{</span> <span class='op'>|</span><span class='id identifier rubyid_wave'>wave</span><span class='op'>|</span> <span class='const'>Array</span><span class='lparen'>(</span><span class='id identifier rubyid_wave'>wave</span><span class='rparen'>)</span><span class='period'>.</span><span class='id identifier rubyid_map'>map</span><span class='lparen'>(</span><span class='op'>&amp;</span><span class='symbol'>:to_s</span><span class='rparen'>)</span> <span class='rbrace'>}</span>
+    <span class='kw'>if</span> <span class='id identifier rubyid_formatted_waves'>formatted_waves</span> <span class='op'>!=</span> <span class='id identifier rubyid_existing_waves'>existing_waves</span>
+      <span class='id identifier rubyid_updated'>updated</span> <span class='op'>=</span> <span class='id identifier rubyid_replace_mapping_entry'>replace_mapping_entry</span><span class='lparen'>(</span>
+        <span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span>
+        <span class='label'>path:</span> <span class='qwords_beg'>%w[</span><span class='tstring_content'>release</span><span class='words_sep'> </span><span class='tstring_content'>waves</span><span class='tstring_end'>]</span></span><span class='comma'>,</span>
+        <span class='label'>replacement:</span> <span class='id identifier rubyid_format_waves'>format_waves</span><span class='lparen'>(</span><span class='id identifier rubyid_formatted_waves'>formatted_waves</span><span class='comma'>,</span> <span class='label'>indent:</span> <span class='int'>2</span><span class='rparen'>)</span>
+      <span class='rparen'>)</span>
+    <span class='kw'>end</span>
+  <span class='kw'>end</span>
+
+  <span class='const'><span class='object_link'><a href="FamilyConfigUpdater/Result.html" title="Kettle::Family::FamilyConfigUpdater::Result (class)">Result</a></span></span><span class='period'>.</span><span class='id identifier rubyid_new'><span class='object_link'><a href="#initialize-instance_method" title="Kettle::Family::FamilyConfigUpdater#initialize (method)">new</a></span></span><span class='lparen'>(</span>
+    <span class='label'>changed:</span> <span class='id identifier rubyid_updated'>updated</span> <span class='op'>!=</span> <span class='ivar'>@content</span><span class='comma'>,</span>
+    <span class='label'>content:</span> <span class='id identifier rubyid_updated'>updated</span><span class='comma'>,</span>
+    <span class='label'>added_roots:</span> <span class='id identifier rubyid_added_roots'>added_roots</span><span class='comma'>,</span>
+    <span class='label'>added_excludes:</span> <span class='id identifier rubyid_added_excludes'>added_excludes</span>
+  <span class='rparen'>)</span>
+<span class='kw'>end</span></pre>
+    </td>
+  </tr>
+</table>
+</div>
+    
+  </div>
+
+</div>
+
+        <div id="footer">
+  Generated on Thu Dec 24 05:57:45 2026 by
+  <a href="https://yardoc.org" title="Yay! A Ruby Documentation Tool" target="_parent">yard</a>
+  0.9.47 (ruby-4.0.10).
+</div>
+
+      </div>
+    </div>
+  </body>
+</html>
