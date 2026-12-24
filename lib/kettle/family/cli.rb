@@ -294,7 +294,8 @@ module Kettle
         def run(*args)
           unexpected_arguments!(args)
           root = File.expand_path(options[:root] || Dir.pwd)
-          results = Kettle::Family::RootSync.new(root: root).run(check: truthy_option?(:check))
+          sync = Kettle::Family::RootSync.new(root: root)
+          results = sync.run(check: truthy_option?(:check))
           drift = 0
           results.each do |status, rel|
             case status
@@ -305,7 +306,20 @@ module Kettle
               stdout.puts("DRIFT: #{rel}")
             end
           end
-          drift.zero? ? 0 : 1
+          # Staleness is generation-level drift: the canonical task file
+          # predates this kettle-family. sync-root only reports it — the
+          # refresh is `mise-tasks`, which regenerates from the current gem
+          # and commits the .github copy.
+          stale = sync.stale_managed_tasks
+          unless stale.empty?
+            stdout.puts("STALE: #{Kettle::Family::MiseTasks::DEFAULT_TASK_FILE_NAME} " \
+              "is missing managed tasks (#{stale.join(", ")}); " \
+              "run `kettle-family mise-tasks` to refresh the .github copy")
+          end
+          return 1 if drift.positive?
+          return 1 if truthy_option?(:check) && !stale.empty?
+
+          0
         end
       end
 
@@ -1138,11 +1152,21 @@ module Kettle
         root = File.expand_path(preflight_root(argv))
         sync = Kettle::Family::RootSync.new(root: root)
         drifted = sync.run(check: true).select { |result| result.first == :drift }.map(&:last)
-        return if drifted.empty?
+        unless drifted.empty?
+          sync.run
+          stderr.puts("kettle-family: sync-root pre-flight healed drifted root tooling: #{drifted.join(", ")}")
+          trust_healed_mise(root) if drifted.include?("mise.toml")
+        end
 
-        sync.run
-        stderr.puts("kettle-family: sync-root pre-flight healed drifted root tooling: #{drifted.join(", ")}")
-        trust_healed_mise(root) if drifted.include?("mise.toml")
+        # Generation-level drift (canonical task file predates this gem) is
+        # not healable here — regeneration is version-sensitive and commits
+        # to the org repo — so surface it and point at the refresh path.
+        stale = sync.stale_managed_tasks
+        return if stale.empty?
+
+        stderr.puts("kettle-family: .github/#{Kettle::Family::MiseTasks::DEFAULT_TASK_FILE_NAME} " \
+          "is stale (missing managed tasks: #{stale.join(", ")}); " \
+          "run `kettle-family mise-tasks` to refresh")
       end
 
       def preflight_root(argv)

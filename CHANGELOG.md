@@ -20,6 +20,10 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- sync-root and the root-tooling pre-flight now warn when the canonical .github/mise-family.tasks.toml predates the installed kettle-family (missing generated managed tasks, e.g. `clone` after an upgrade), pointing at `kettle-family mise-tasks` as the refresh path; `sync-root --check` audits the staleness and exits 1
+
+- Managed family mise task suite now includes a `mise-tasks` task wrapping `kettle-family mise-tasks`, so after a kettle-family upgrade the refresh named by the sync-root staleness warning is `mise run mise-tasks` (the bundle-exec form still works when the synced file itself predates the task)
+
 ### Changed
 
 ### Deprecated

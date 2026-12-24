@@ -415,6 +415,14 @@ RSpec.describe Kettle::Family::MiseTasks do
       expect(content).not_to include("[release]")
     end
 
+    it "includes a mise-tasks refresh task so the suite is self-healing after upgrades" do
+      content = described_class::ManagedSuite.new(sibling_config).content
+
+      expect(content).to include("[mise-tasks]")
+      expect(content).to include("run = \"bundle exec kettle-family mise-tasks\"")
+      expect(content).not_to include("kettle-family mise-tasks --execute")
+    end
+
     it "emits sibling_repos bup/bupb with --env neutralization so bundle exec boots from the root bundle" do
       content = described_class::ManagedSuite.new(sibling_config).content
 

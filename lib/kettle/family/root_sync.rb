@@ -70,6 +70,37 @@ module Kettle
           .select { |rel| File.file?(File.join(github_dir, rel)) }
       end
 
+      # Managed task names the installed kettle-family would generate into the
+      # canonical .github task file but which the file does not yet declare —
+      # i.e. the .github copy predates this kettle-family (e.g. it lacks the
+      # `clone` task after an upgrade). Read-only: sync-root only REPORTS the
+      # staleness; `kettle-family mise-tasks` is the refresh path, because
+      # regeneration is version-sensitive (an older bundle must never rewrite
+      # the canonical file) and commits to the shared org repo.
+      #
+      # @return [Array<String>] missing managed task names, sorted; empty when
+      #   unknown or not applicable (no org checkout, no canonical task file,
+      #   no family config)
+      def stale_managed_tasks
+        return [] unless checkout?
+
+        task_file = File.join(github_dir, MiseTasks::DEFAULT_TASK_FILE_NAME)
+        return [] unless File.file?(task_file)
+
+        config_path = Config.existing_config_path_for(root)
+        return [] unless config_path
+
+        # Pass the discovered path explicitly: bare Config.load runs the
+        # legacy-config migration, and this audit must never write.
+        config = Config.load(root: root, path: config_path)
+        generated = MiseTasks.task_names(MiseTasks::ManagedSuite.new(config).content, managed: true)
+        declared = MiseTasks.task_names(File.read(task_file), managed: true)
+        (generated - declared).sort
+      rescue
+        # Warn-only audit: a config or parse hiccup must never break the sync.
+        []
+      end
+
       # @param check [Boolean] when true, write nothing; report drift instead
       # @return [Array<Array(Symbol, String)>] [status, relpath] pairs where
       #   status is :synced, :ok, or :drift

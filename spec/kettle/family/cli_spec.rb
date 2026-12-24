@@ -71,6 +71,52 @@ RSpec.describe Kettle::Family::CLI do
     expect(File.read(File.join(@tmpdir, "mise.toml"))).to eq("stale\n")
   end
 
+  context "with a stale canonical task file (predates the installed kettle-family)" do
+    before do
+      skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
+      FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".git"))
+      FileUtils.mkdir_p(File.join(@tmpdir, ".github", ".kettle"))
+      File.write(File.join(@tmpdir, ".github", ".kettle", "family.yml"), "family:\n  name: fam\n  mode: sibling_repos\n")
+      File.write(File.join(@tmpdir, ".github", "mise-family.tasks.toml"), <<~TOML)
+        [sync-root]
+        description = "Sync canonical family-root tooling"
+        raw = true
+        run = "bundle exec kettle-family sync-root"
+      TOML
+    end
+
+    it "sync-root warns about missing managed tasks but still exits 0" do
+      out = StringIO.new
+
+      status = described_class.call(["sync-root", "--root", @tmpdir], out: out, err: StringIO.new)
+
+      expect(status).to eq(0)
+      expect(out.string).to include("STALE: mise-family.tasks.toml")
+      expect(out.string).to include("clone")
+      expect(out.string).to include("kettle-family mise-tasks")
+    end
+
+    it "sync-root --check audits staleness and exits 1" do
+      out = StringIO.new
+
+      status = described_class.call(["sync-root", "--root", @tmpdir, "--check"], out: out, err: StringIO.new)
+
+      expect(status).to eq(1)
+      expect(out.string).to include("STALE: mise-family.tasks.toml")
+    end
+
+    it "the sync-root pre-flight warns about the stale task file before other commands" do
+      write_gem("alpha")
+      err = StringIO.new
+
+      status = described_class.call(["discover", "--root", @tmpdir, "--json"], out: StringIO.new, err: err)
+
+      expect(status).to eq(0)
+      expect(err.string).to include("mise-family.tasks.toml is stale (missing managed tasks: ")
+      expect(err.string).to include("kettle-family mise-tasks")
+    end
+  end
+
   it "selects exact template branch sub-members through --only" do
     write_gem("alpha")
     File.write(File.join(@tmpdir, ".kettle-family.yml"), <<~YAML)
