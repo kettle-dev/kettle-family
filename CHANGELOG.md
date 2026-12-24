@@ -24,6 +24,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Changed
 
+- Declared `ast-merge` and `prism-merge` as direct runtime dependencies (previously only transitive via ast-crispr, which could drop them); `bump rec` now degrades to gemspec and changelog facts with a note naming the installed ast-merge version (via its version_gem query) when `Ast::Merge::Impact.api` is unavailable, instead of failing
+
 ### Deprecated
 
 ### Removed

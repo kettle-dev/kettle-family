@@ -222,7 +222,7 @@ module Kettle
         end
         facts.concat(self.class.changelog_facts(read(config.changelog_full_path(member))))
         level, leveled = self.class.recommend(facts, strategy: strategy, version: member.version)
-        outcome(text(tag, level, leveled), diagnostics: data(tag, level, leveled))
+        outcome(text(tag, level, leveled, notes), diagnostics: data(tag, level, leveled, notes))
       rescue Error => error
         outcome("", status: 1, stderr: error.message, reason: "bump rec failed")
       end
@@ -274,7 +274,10 @@ module Kettle
       end
 
       def analyze_api(before, after, namespaces)
-        report = impact_analyzer.api(before: source_facts(before), after: source_facts(after), internal: namespaces)
+        analyzer = impact_analyzer
+        return [] unless analyzer
+
+        report = analyzer.api(before: source_facts(before), after: source_facts(after), internal: namespaces)
         raise Error, "could not parse #{member.name}: #{report.parse_errors.first}" if report.parse_errors.any?
 
         report.facts
@@ -291,14 +294,26 @@ module Kettle
         end
       end
 
+      # The impact analyzer gates on the installed ast-merge: Impact.api
+      # ships after 8.0.6. The gem's version query comes from version_gem
+      # (the "ast-merge" entry extends its Version module with
+      # VersionGem::Basic, so Ast::Merge::Version.to_s is the version).
+      # Unavailable is not an error — bump rec then works from gemspec and
+      # changelog facts alone, and says so in the result notes.
       def impact_analyzer
-        require "ast/merge"
+        require "ast-merge"
         require "prism/merge"
         return Ast::Merge::Impact if defined?(Ast::Merge::Impact) && Ast::Merge::Impact.respond_to?(:api)
 
-        raise Error, "bump rec needs an ast-merge and prism-merge that report public API changes (Ast::Merge::Impact.api)"
+        @api_unavailable = "public API analysis skipped: Ast::Merge::Impact.api is not available in ast-merge #{Ast::Merge::Version}; upgrade ast-merge for API facts"
+        nil
       rescue LoadError => error
-        raise Error, "bump rec needs the ast-merge and prism-merge gems: #{error.message}"
+        @api_unavailable = "public API analysis skipped: ast-merge/prism-merge could not be loaded: #{error.message}"
+        nil
+      end
+
+      def notes
+        [@api_unavailable].compact
       end
 
       def source_facts(root)
@@ -313,7 +328,7 @@ module Kettle
         Kettle::Dev::VersionBump.resolve_target_version(level, member.version)
       end
 
-      def text(tag, level, facts)
+      def text(tag, level, facts, notes = [])
         lines = ["recommend: #{level} (#{member.version} -> #{next_version(level)}), strategy #{strategy.fetch(:name)}, since #{tag}"]
         LEVELS.reverse_each do |name|
           group = facts.select { |fact| fact.level == name }
@@ -327,16 +342,17 @@ module Kettle
         end
         lines << "  nothing changed since #{tag}" if facts.empty?
         lines << "  this is a floor: changed code can call for more, a changed body may be a break" unless %w[none major].include?(level)
+        notes.each { |note| lines << "  note: #{note}" }
         lines.join("\n")
       end
 
-      def data(tag, level, facts)
+      def data(tag, level, facts, notes = [])
         target = next_version(level).to_s
         [{
           "type" => "bump_recommendation", "member" => member.name,
           "message" => "#{member.name}: #{level} (#{member.version} -> #{target})",
           "level" => level, "current_version" => member.version.to_s, "next_version" => target,
-          "strategy" => strategy.fetch(:name), "since" => tag, "facts" => facts.map(&:to_h)
+          "strategy" => strategy.fetch(:name), "since" => tag, "facts" => facts.map(&:to_h), "notes" => notes
         }]
       end
     end

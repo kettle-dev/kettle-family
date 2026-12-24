@@ -232,5 +232,49 @@ RSpec.describe Kettle::Family::BumpRec do
       expect(result).not_to be_ok
       expect(result.stderr).to eq("could not parse demo: before/lib/demo.rb: unexpected end")
     end
+
+    it "degrades to gemspec and changelog facts when the impact analyzer is unavailable" do
+      # Holds on both sides of the ast-merge release that ships Impact.api:
+      # hide_const is a no-op when the constant does not exist yet.
+      hide_const("Ast::Merge::Impact")
+      member = released_member
+      write("demo.gemspec", gemspec(ruby: ">= 3.3"))
+
+      result = described_class.new(member: member, config: family_config).result
+
+      expect(result).to be_ok
+      expect(result.stdout).to include("recommend: major (1.2.3 -> 2.0.0), strategy semver, since v1.2.3")
+      expect(result.stdout).to include("ruby_floor_raised Ruby (gemspec)  3.2 -> 3.3")
+      expect(result.stdout).to match(/note: public API analysis skipped: Ast::Merge::Impact\.api is not available in ast-merge \d/)
+      expect(result.diagnostics.first.fetch("facts").map { |found| found.fetch("kind") }).to eq(["ruby_floor_raised"])
+      expect(result.diagnostics.first.fetch("notes").first).to include("Impact.api is not available")
+    end
+
+    it "degrades when ast-merge cannot be loaded at all" do
+      rec = described_class.new(member: released_member, config: family_config)
+      allow(rec).to receive(:require).and_raise(LoadError, "cannot load such file -- ast/merge")
+
+      result = rec.result
+
+      expect(result).to be_ok
+      expect(result.stdout).to include("note: public API analysis skipped: ast-merge/prism-merge could not be loaded")
+    end
+
+    it "uses the real impact analyzer when the installed ast-merge provides it",
+      if: begin
+        require "ast/merge"
+        defined?(Ast::Merge::Impact) && Ast::Merge::Impact.respond_to?(:api)
+      rescue LoadError
+        false
+      end do
+      member = released_member
+      write("lib/demo.rb", "class Demo\n  def size(deep = false)\n    deep\n  end\nend\n")
+
+      result = described_class.new(member: member, config: family_config).result
+
+      expect(result).to be_ok
+      expect(result.stdout).not_to include("note: public API analysis skipped")
+      expect(result.diagnostics.first.fetch("facts").map { |found| found.fetch("kind") }).to include("signature_widened")
+    end
   end
 end
