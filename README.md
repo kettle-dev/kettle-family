@@ -456,6 +456,7 @@ The command names below are available from `kettle-family --help`:
 | `mise-trust` | Trust mise configuration for the family. |
 | `mise-tasks` | Refresh managed family mise tasks and migrate standard root task definitions. |
 | `sync-root` | Sync canonical family-root tooling from the org `.github` checkout to the family root; `--check` audits drift. |
+| `clone` | Clone missing family repositories (manifest mode by default, `--from-org` / `--interactive` for org discovery) and register new RubyGem members in `family.yml`. |
 | `discover` | Discover members and print their execution order. |
 | `plan` | Alias for `discover`. |
 | `report` | Print family discovery and configuration details. |
