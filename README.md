@@ -443,6 +443,46 @@ RubyGems OTP values from 1Password when each MFA prompt arrives. A child
 `kettle-release` command owns its own secrets provider only when the configured
 publish command explicitly includes `--secrets-provider`.
 
+### Bump recommendations
+
+`kettle-family bump rec` reads how changes map to a bump level from `bump.rec`
+in the family config. Every key is optional.
+
+```yaml
+bump:
+  rec:
+    strategy: semver            # semver (default), semver-pragmatic, zerover
+    levels:                     # single rows that replace the strategy's
+      value_changed: minor
+    internal:                   # namespaces that are not public API
+      - MyGem::Internal
+    members:
+      my-gem:                   # the same keys for one member
+        strategy: zerover
+        internal:
+          - MyGem::Guts
+```
+
+| Strategy | Mapping |
+| --- | --- |
+| `semver` | Strict SemVer. Anything that can break a caller is major: removed or narrowed public API, a changed signature whose compatibility cannot be shown, a changed default or constant value, a raised Ruby or dependency floor, a `Removed` changelog entry. New API, deprecations and `Added`, `Changed` or `Deprecated` changelog entries are minor. Everything else is patch. Below `1.0.0` a major becomes a minor. |
+| `semver-pragmatic` | As `semver`, but a signature whose compatibility cannot be shown, a changed default or constant value, and a raised Ruby or dependency floor are minor. |
+| `zerover` | As `semver`, and below `1.0.0` a major becomes a minor and a minor becomes a patch. |
+
+`levels` maps one kind of change to `major`, `minor`, `patch` or `none`. The
+kinds are the ones `bump rec` prints: `removed`, `added`,
+`visibility_restricted`, `visibility_loosened`, `signature_narrowed`,
+`signature_widened`, `signature_changed`, `default_changed`, `value_changed`,
+`body_changed`, `load_time_changed`, `ancestor_added`, `ancestor_removed`,
+`deprecated`, `dynamic_definition_changed`, `file_added`, `file_removed`,
+`ruby_floor_raised`, `ruby_floor_lowered`, `dependency_added`,
+`dependency_removed`, `dependency_floor_raised`, `dependency_floor_lowered`,
+and `changelog_<section>` for each Unreleased changelog section with entries.
+A member's `levels` and `internal` add to the family's.
+
+Code marked `@api private`, `@private`, `:nodoc:` or `private_constant` is
+never public API; `internal` is for namespaces that carry no such mark.
+
 ## 🔧 Basic Usage
 
 ### Command reference
@@ -902,6 +942,21 @@ works as a deprecated alias.
 kettle-family bump --execute --only pending patch
 kettle-family bump --execute --only unreleased minor
 ```
+
+Ask which level each member needs with `bump rec`. It changes nothing: it
+compares each selected member's `lib`, gemspec and Unreleased changelog entries
+with the member's last release tag and prints the level and the changes behind
+it. `--strategy` overrides the configured strategy (see
+[Bump recommendations](#bump-recommendations)).
+
+```console
+kettle-family bump rec
+kettle-family bump rec --only my-gem --strategy semver-pragmatic
+```
+
+The level is a floor. A changed method body counts as a patch, and only you
+know whether it changes behavior callers rely on. `bump rec` needs `ast-merge`
+and `prism-merge` releases that provide `Ast::Merge::Impact.api`.
 
 Run `kettle-jem` templating across the selected family members. Planning shows
 the commands that would run; `--execute` runs them. Executed templating uses a

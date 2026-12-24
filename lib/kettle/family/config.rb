@@ -345,6 +345,25 @@ module Kettle
         DEFAULT_MEMBER_EXCLUDES + Array(patterns)
       end
 
+      # How `bump rec` maps what changed to a bump level, for the family
+      # and then for one member: `strategy`, `levels` (fact kind => level,
+      # replacing single rows of the strategy) and `internal` (namespaces
+      # that are not public API).
+      #
+      # @param member [Member, nil]
+      # @return [Hash]
+      def bump_rec_settings(member = nil, **_options)
+        family = fetch_path("bump", "rec")
+        family = {} unless family.is_a?(Hash)
+        own = member && family.dig("members", member.name.to_s)
+        own = {} unless own.is_a?(Hash)
+        {
+          "strategy" => own["strategy"] || family["strategy"],
+          "levels" => (family["levels"].is_a?(Hash) ? family["levels"] : {}).merge(own["levels"].is_a?(Hash) ? own["levels"] : {}),
+          "internal" => Array(family["internal"]) + Array(own["internal"])
+        }
+      end
+
       def order_mode
         fetch_path("members", "order", "mode") || "dependency"
       end

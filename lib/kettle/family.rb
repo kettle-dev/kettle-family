@@ -15,6 +15,7 @@ module Kettle
     autoload :MergedBranchCheck, "kettle/family/merged_branch_check"
     autoload :BranchLaneAudit, "kettle/family/branch_lane_audit"
     autoload :BranchTargetConfig, "kettle/family/branch_target_config"
+    autoload :BumpRec, "kettle/family/bump_rec"
     autoload :BundlerRetry, "kettle/family/bundler_retry"
     autoload :BundlerVersionCheck, "kettle/family/bundler_version_check"
     autoload :ChangelogCheck, "kettle/family/changelog_check"

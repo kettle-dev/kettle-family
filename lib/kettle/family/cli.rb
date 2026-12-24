@@ -12,6 +12,8 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
+      # The bump target that asks for a recommendation instead of a bump.
+      BUMP_REC = "rec"
       COMMANDS = %w[version mise-trust mise-tasks sync-root clone discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
@@ -810,18 +812,20 @@ module Kettle
         include CommitOptions
 
         command_name "bump"
-        usage "[options] VERSION|major|minor|patch|pre"
-        description "Check, plan, or execute family version alignment."
-        argument :target_version, required: false, usage: "VERSION|major|minor|patch|pre", desc: "Version or bump target"
+        usage "[options] VERSION|major|minor|patch|pre|rec"
+        description "Check, plan, or execute family version alignment. `rec` recommends the level from what changed since the last release."
+        argument :target_version, required: false, usage: "VERSION|major|minor|patch|pre|rec", desc: "Version or bump target, or rec to recommend one"
 
         option :check, desc: "Check whether version bumps would need edits"
         option :from, value: {type: String, usage: "VERSION"}, desc: "Require selected members to currently match VERSION"
         option :force, desc: "Allow bumping a mid-prep member whose version already leads its latest release"
+        option :strategy, value: {type: String, usage: "NAME"}, desc: "With rec: how changes map to a level (#{BumpRec::STRATEGIES.keys.join(", ")}); overrides bump.rec.strategy in the family config"
 
         def run(target_version = nil)
-          raise Error, "#{workflow_command_name} requires VERSION, major, minor, patch, or pre" unless target_version
+          raise Error, "#{workflow_command_name} requires VERSION, major, minor, patch, pre, or rec" unless target_version
+          raise Error, "--strategy goes with rec" if options[:strategy] && target_version != BUMP_REC
 
-          run_family(workflow_command_name, target_version: target_version, from_version: options[:from], force: options[:force])
+          run_family(workflow_command_name, target_version: target_version, from_version: options[:from], force: options[:force], bump_strategy: options[:strategy])
         end
 
         private
@@ -1530,6 +1534,7 @@ module Kettle
 
       def command_results_for_current_branch(command:, config:, members:, options:, family_members: members, start_at: StartAt.new(nil, nil), state_event_handler: nil, state_event_tape: nil, release_state_results: nil)
         return mise_trust_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "mise-trust"
+        return bump_rec_results(config: config, members: members, options: options) if %w[bump bump-version].include?(command) && options[:target_version] == BUMP_REC
         return bump_version_results(config: config, members: members, options: options, phase: command, release_state_results: release_state_results, event_tape: state_event_tape) if %w[bump bump-version].include?(command)
         return add_changelog_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "add-changelog"
         return clean_unreleased_results(config: config, members: members, options: options, event_tape: state_event_tape) if command == "clean-unreleased"
@@ -1930,6 +1935,11 @@ module Kettle
         raise Error, "--start-at requires BRANCH after MEMBER@" if value.include?("@") && branch.to_s.empty?
 
         StartAt.new(member, branch)
+      end
+
+      # Read-only: what bump each member needs, and why.
+      def bump_rec_results(config:, members:, options:)
+        members.map { |member| BumpRec.new(member: member, config: config, strategy: options[:bump_strategy]).result }
       end
 
       def bump_version_results(config:, members:, options:, phase:, release_state_results: nil, event_tape: nil)

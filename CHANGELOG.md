@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `kettle-family bump rec` recommends the bump level each member needs from what changed since its last release tag: public API changes, gemspec floors and dependencies, and Unreleased changelog entries. Mapping strategies (`semver`, `semver-pragmatic`, `zerover`) are selected with `--strategy` or `bump.rec` in the family config ([#183](https://github.com/kettle-dev/kettle-family/issues/183))
+
 ### Changed
 
 ### Deprecated

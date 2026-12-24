@@ -1280,7 +1280,28 @@ RSpec.describe Kettle::Family::CLI do
     status = described_class.call(["bump"], out: StringIO.new, err: err)
 
     expect(status).to eq(1)
-    expect(err.string).to include("bump requires VERSION, major, minor, patch, or pre")
+    expect(err.string).to include("bump requires VERSION, major, minor, patch, pre, or rec")
+  end
+
+  it "recommends a bump level without planning a bump", :prism do
+    write_gem("alpha")
+    system("git", "init", "--quiet", @tmpdir, exception: true)
+    out = StringIO.new
+
+    status = described_class.call(["bump", "rec", "--root", @tmpdir, "--only", "alpha", "--strategy", "zerover"], out: out, err: StringIO.new)
+
+    expect(status).to eq(0)
+    expect(out.string).to include("ok alpha bump-rec", "no release tag found for alpha; nothing to compare with")
+    expect(out.string).not_to include("bump-version")
+  end
+
+  it "accepts --strategy only with rec" do
+    err = StringIO.new
+
+    status = described_class.call(["bump", "patch", "--strategy", "zerover"], out: StringIO.new, err: err)
+
+    expect(status).to eq(1)
+    expect(err.string).to include("--strategy goes with rec")
   end
 
   it "plans version bumps across configured release target branches", :prism do
