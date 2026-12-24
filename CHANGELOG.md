@@ -30,6 +30,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Fixed
 
+- Retry Bundler 4 `Bundler::GemspecError` missing/broken git-gemspec races in `Kettle::Family::BundlerRetry`
+
 ### Security
 
 ## [1.3.84] - 2026-12-22
