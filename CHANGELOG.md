@@ -20,6 +20,8 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- Add `kettle-family clone` command and `clone` mise task with manifest mode, GraphQL org discovery (`--from-org`), `--interactive` prompts for ambiguous forks/non-gem repos, and `ast-crispr-yaml-psych` + `ReleaseWaves` updates to `family.yml` for newly cloned RubyGem members
+
 ### Changed
 
 ### Deprecated

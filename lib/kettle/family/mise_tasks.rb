@@ -377,6 +377,7 @@ module Kettle
           "bupb" => "Install latest stable Bundler and update family lockfiles; pass options after --",
           "update-bundler" => "Install latest stable Bundler and update family lockfiles; pass options after --",
           "sync-root" => "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift",
+          "clone" => "Clone missing family repositories; pass --from-org --interactive after -- for org discovery",
           "install" => "Build and install selected local family gems",
           "docs" => "Build documentation across family members",
           "clean" => "Uninstall locally installed family gem versions newer than the latest release",
@@ -418,7 +419,7 @@ module Kettle
             # No --execute: sync-root always writes; --check audits drift.
             "sync-root" => "bundle exec kettle-family sync-root"
           }
-          %w[install docs clean-unreleased gha-sha-pins bex branch-lanes discover metadata report pull push up sync fix-remotes reset mise-trust reconcile-releases].each do |command|
+          %w[clone install docs clean-unreleased gha-sha-pins bex branch-lanes discover metadata report pull push up sync fix-remotes reset mise-trust reconcile-releases].each do |command|
             name = {"clean-unreleased" => "clean", "gha-sha-pins" => "pins"}.fetch(command, command)
             flags = %w[branch-lanes discover metadata report mise-trust].include?(command) ? "" : " --execute"
             flags += " --upgrade major" if name == "pins"
