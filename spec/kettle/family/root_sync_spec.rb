@@ -103,4 +103,70 @@ RSpec.describe Kettle::Family::RootSync do
     expect(results).to be_empty
     expect(File.exist?(File.join(@root, "mise.toml"))).to be(false)
   end
+
+  describe "#stale_managed_tasks" do
+    before do
+      skip_for(engine: "ruby", versions: "head", reason: "Ruby head is permanently unsupported by tree_sitter_language_pack's released-ABI-only native gem policy")
+      write_github(".kettle/family.yml", "family:\n  name: fam\n  mode: sibling_repos\n")
+    end
+
+    def generated_content
+      Kettle::Family::MiseTasks::ManagedSuite.new(Kettle::Family::Config.load(root: @root)).content
+    end
+
+    it "returns empty when the canonical task file declares every generated task" do
+      write_github("mise-family.tasks.toml", generated_content)
+
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+    end
+
+    it "lists generated tasks missing from the canonical task file" do
+      write_github("mise-family.tasks.toml", <<~TOML)
+        [sync-root]
+        description = "Sync canonical family-root tooling"
+        raw = true
+        run = "bundle exec kettle-family sync-root"
+      TOML
+
+      stale = described_class.new(root: @root).stale_managed_tasks
+
+      expect(stale).to include("clone")
+      expect(stale).not_to include("sync-root")
+    end
+
+    it "never writes: a legacy root config is not migrated by the audit" do
+      FileUtils.rm_rf(File.join(@root, ".github", ".kettle"))
+      File.write(File.join(@root, ".kettle-family.yml"), "family:\n  mode: sibling_repos\n")
+      write_github("mise-family.tasks.toml", "[sync-root]\n")
+
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+      expect(File.exist?(File.join(@root, ".kettle-family.yml"))).to be(true)
+      expect(File.exist?(File.join(@root, ".kettle", "family.yml"))).to be(false)
+    end
+
+    it "returns empty when .github is not an org checkout" do
+      without_checkout!
+      write_github("mise-family.tasks.toml", "[sync-root]\n")
+
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+    end
+
+    it "returns empty when the canonical task file is absent" do
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+    end
+
+    it "returns empty when no family config exists" do
+      FileUtils.rm_rf(File.join(@root, ".github", ".kettle"))
+      write_github("mise-family.tasks.toml", "[sync-root]\n")
+
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+    end
+
+    it "returns empty when the audit raises (warn-only: a hiccup must never break the sync)" do
+      write_github("mise-family.tasks.toml", "[sync-root]\n")
+      allow(Kettle::Family::Config).to receive(:load).and_raise(Kettle::Family::Error, "boom")
+
+      expect(described_class.new(root: @root).stale_managed_tasks).to be_empty
+    end
+  end
 end
