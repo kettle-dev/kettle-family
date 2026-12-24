@@ -20,11 +20,7 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
-- `kettle-family bump rec` recommends the bump level each member needs from what changed since its last release tag: public API changes, gemspec floors and dependencies, and Unreleased changelog entries. Mapping strategies (`semver`, `semver-pragmatic`, `zerover`) are selected with `--strategy` or `bump.rec` in the family config ([#183](https://github.com/kettle-dev/kettle-family/issues/183))
-
 ### Changed
-
-- Declared `ast-merge` and `prism-merge` as direct runtime dependencies (previously only transitive via ast-crispr, which could drop them); `bump rec` now degrades to gemspec and changelog facts with a note naming the installed ast-merge version (via its version_gem query) when `Ast::Merge::Impact.api` is unavailable, instead of failing
 
 ### Deprecated
 
@@ -33,6 +29,21 @@ Please file a bug if you notice a violation of semantic versioning.
 ### Fixed
 
 ### Security
+
+## [1.3.87] - 2026-12-24
+
+- TAG: [v1.3.87][1.3.87t]
+- COVERAGE: 93.56% -- 12197/13037 lines in 64 files
+- BRANCH COVERAGE: 78.10% -- 5171/6621 branches in 64 files
+- 43.78% documented
+
+### Added
+
+- `kettle-family bump rec` recommends the bump level each member needs from what changed since its last release tag: public API changes, gemspec floors and dependencies, and Unreleased changelog entries. Mapping strategies (`semver`, `semver-pragmatic`, `zerover`) are selected with `--strategy` or `bump.rec` in the family config ([#183](https://github.com/kettle-dev/kettle-family/issues/183))
+
+### Changed
+
+- Declared `ast-merge` and `prism-merge` as direct runtime dependencies (previously only transitive via ast-crispr, which could drop them); `bump rec` now degrades to gemspec and changelog facts with a note naming the installed ast-merge version (via its version_gem query) when `Ast::Merge::Impact.api` is unavailable, instead of failing
 
 ## [1.3.86] - 2026-12-24
 
@@ -4344,7 +4355,9 @@ Please file a bug if you notice a violation of semantic versioning.
 - Fixed CI load failures on engines without compatible `pty` support by falling back to Open3 for interactive release commands.
 - Fixed Ruby 3.2 version-bump support by loading Prism lazily and wiring the Prism gem only for MRI versions that need it.
 
-[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.86...HEAD
+[Unreleased]: https://github.com/kettle-dev/kettle-family/compare/v1.3.87...HEAD
+[1.3.87]: https://github.com/kettle-dev/kettle-family/compare/v1.3.86...v1.3.87
+[1.3.87t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.87
 [1.3.86]: https://github.com/kettle-dev/kettle-family/compare/v1.3.85...v1.3.86
 [1.3.86t]: https://github.com/kettle-dev/kettle-family/releases/tag/v1.3.86
 [1.3.85]: https://github.com/kettle-dev/kettle-family/compare/v1.3.84...v1.3.85

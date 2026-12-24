@@ -568,6 +568,62 @@ RubyGems OTP values from 1Password when each MFA prompt arrives. A child<br>
 <code>kettle-release</code> command owns its own secrets provider only when the configured<br>
 publish command explicitly includes <code>--secrets-provider</code>.</p>
 
+<h3 id="bump-recommendations">Bump recommendations</h3>
+
+<p><code>kettle-family bump rec</code> reads how changes map to a bump level from <code>bump.rec</code><br>
+in the family config. Every key is optional.</p>
+
+<pre class="code language-yaml"><code class="language-yaml">bump:
+  rec:
+    strategy: semver            # semver (default), semver-pragmatic, zerover
+    levels:                     # single rows that replace the strategy&#39;s
+      value_changed: minor
+    internal:                   # namespaces that are not public API
+      - MyGem::Internal
+    members:
+      my-gem:                   # the same keys for one member
+        strategy: zerover
+        internal:
+          - MyGem::Guts
+</code></pre>
+
+<table>
+  <thead>
+    <tr>
+      <th>Strategy</th>
+      <th>Mapping</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>semver</code></td>
+      <td>Strict SemVer. Anything that can break a caller is major: removed or narrowed public API, a changed signature whose compatibility cannot be shown, a changed default or constant value, a raised Ruby or dependency floor, a <code>Removed</code> changelog entry. New API, deprecations and <code>Added</code>, <code>Changed</code> or <code>Deprecated</code> changelog entries are minor. Everything else is patch. Below <code>1.0.0</code> a major becomes a minor.</td>
+    </tr>
+    <tr>
+      <td><code>semver-pragmatic</code></td>
+      <td>As <code>semver</code>, but a signature whose compatibility cannot be shown, a changed default or constant value, and a raised Ruby or dependency floor are minor.</td>
+    </tr>
+    <tr>
+      <td><code>zerover</code></td>
+      <td>As <code>semver</code>, and below <code>1.0.0</code> a major becomes a minor and a minor becomes a patch.</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><code>levels</code> maps one kind of change to <code>major</code>, <code>minor</code>, <code>patch</code> or <code>none</code>. The<br>
+kinds are the ones <code>bump rec</code> prints: <code>removed</code>, <code>added</code>,<br>
+<code>visibility_restricted</code>, <code>visibility_loosened</code>, <code>signature_narrowed</code>,<br>
+<code>signature_widened</code>, <code>signature_changed</code>, <code>default_changed</code>, <code>value_changed</code>,<br>
+<code>body_changed</code>, <code>load_time_changed</code>, <code>ancestor_added</code>, <code>ancestor_removed</code>,<br>
+<code>deprecated</code>, <code>dynamic_definition_changed</code>, <code>file_added</code>, <code>file_removed</code>,<br>
+<code>ruby_floor_raised</code>, <code>ruby_floor_lowered</code>, <code>dependency_added</code>,<br>
+<code>dependency_removed</code>, <code>dependency_floor_raised</code>, <code>dependency_floor_lowered</code>,<br>
+and <code>changelog_&lt;section&gt;</code> for each Unreleased changelog section with entries.<br>
+A member’s <code>levels</code> and <code>internal</code> add to the family’s.</p>
+
+<p>Code marked <code>@api private</code>, <code>@private</code>, <code>:nodoc:</code> or <code>private_constant</code> is<br>
+never public API; <code>internal</code> is for namespaces that carry no such mark.</p>
+
 <h2 id="-basic-usage">🔧 Basic Usage</h2>
 
 <h3 id="command-reference">Command reference</h3>
@@ -1176,6 +1232,20 @@ works as a deprecated alias.</p>
 kettle-family bump --execute --only unreleased minor
 </code></pre>
 
+<p>Ask which level each member needs with <code>bump rec</code>. It changes nothing: it<br>
+compares each selected member’s <code>lib</code>, gemspec and Unreleased changelog entries<br>
+with the member’s last release tag and prints the level and the changes behind<br>
+it. <code>--strategy</code> overrides the configured strategy (see<br>
+<a href="#bump-recommendations">Bump recommendations</a>).</p>
+
+<pre class="code language-console"><code class="language-console">kettle-family bump rec
+kettle-family bump rec --only my-gem --strategy semver-pragmatic
+</code></pre>
+
+<p>The level is a floor. A changed method body counts as a patch, and only you<br>
+know whether it changes behavior callers rely on. <code>bump rec</code> needs <code>ast-merge</code><br>
+and <code>prism-merge</code> releases that provide <code>Ast::Merge::Impact.api</code>.</p>
+
 <p>Run <code>kettle-jem</code> templating across the selected family members. Planning shows<br>
 the commands that would run; <code>--execute</code> runs them. Executed templating uses a<br>
 rolling outer wave of up to half the available CPU cores, bounded by ready<br>
@@ -1368,7 +1438,7 @@ appreciate it if you suggest to your company to become a kettle-dev sponsor.</st
     <tr>
       <td>Source</td>
       <td>
-<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-12.852-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
+<a href="https://gitlab.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitLab-FBA326?style=for-the-badge&amp;logo=Gitlab&amp;logoColor=orange" alt="Source on GitLab.com"></a> <a href="https://codeberg.org/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/CodeBerg-4893CC?style=for-the-badge&amp;logo=CodeBerg&amp;logoColor=blue" alt="Source on CodeBerg.org"></a> <a href="https://github.com/kettle-dev/kettle-family"><img src="https://img.shields.io/badge/GitHub-238636?style=for-the-badge&amp;logo=GitHub&amp;logoColor=green" alt="Source on GitHub.com"></a> <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><img src="https://img.shields.io/badge/KLOC-13.037-FFDD67.svg?style=for-the-badge&amp;logo=YouTube&amp;logoColor=blue" alt="The best SHA: dQw4w9WgXcQ!"></a>
 </td>
     </tr>
     <tr>
