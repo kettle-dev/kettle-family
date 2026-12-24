@@ -377,6 +377,7 @@ module Kettle
           "bupb" => "Install latest stable Bundler and update family lockfiles; pass options after --",
           "update-bundler" => "Install latest stable Bundler and update family lockfiles; pass options after --",
           "sync-root" => "Sync canonical family-root tooling from the org .github checkout; pass --check after -- to audit drift",
+          "mise-tasks" => "Refresh this managed task file from the installed kettle-family (run after upgrades)",
           "clone" => "Clone missing family repositories; pass --from-org --interactive after -- for org discovery",
           "install" => "Build and install selected local family gems",
           "docs" => "Build documentation across family members",
@@ -417,7 +418,11 @@ module Kettle
             # families write each member's own.
             "changelog" => "bundle exec kettle-family add-changelog --execute",
             # No --execute: sync-root always writes; --check audits drift.
-            "sync-root" => "bundle exec kettle-family sync-root"
+            "sync-root" => "bundle exec kettle-family sync-root",
+            # No --execute: mise-tasks always writes. Keeping the refresh in
+            # the suite makes it self-healing after kettle-family upgrades:
+            # the staleness audit names the missing tasks, this task runs it.
+            "mise-tasks" => "bundle exec kettle-family mise-tasks"
           }
           %w[clone install docs clean-unreleased gha-sha-pins bex branch-lanes discover metadata report pull push up sync fix-remotes reset mise-trust reconcile-releases].each do |command|
             name = {"clean-unreleased" => "clean", "gha-sha-pins" => "pins"}.fetch(command, command)
