@@ -12,7 +12,7 @@ module Kettle
     class CLI < CommandKit::Command
       include CommandKit::Commands
 
-      COMMANDS = %w[version mise-trust mise-tasks sync-root discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
+      COMMANDS = %w[version mise-trust mise-tasks sync-root clone discover plan report metadata check clean-blockers clean-installed clean-unreleased reconcile-releases reset test lint docs template gha-sha-pins bup bupb update-bundler bex install bump bump-version add-changelog release push pull sync up fix-remotes branch-lanes release-state state ci prs iss sec rf].freeze
       EVENT_COMMANDS = %w[bup bupb update-bundler up push pull sync fix-remotes test install lint docs bex check reset clean-unreleased clean-blockers clean-installed bump bump-version add-changelog mise-trust reconcile-releases].freeze
       PROGRESS_COMMANDS = (%w[release template gha-sha-pins ci] + EVENT_COMMANDS).freeze
       WORKFLOW_COMMANDS = %w[check reset test lint docs template gha-sha-pins bup bupb update-bundler bex release push pull sync up fix-remotes].freeze
@@ -949,10 +949,108 @@ module Kettle
         description "Plan or execute git remote URL updates for permanently redirected repositories."
       end
 
+      class Clone < BaseCommand
+        include ExecutionOptions
+        include ParallelOptions
+
+        command_name "clone"
+        usage "[options]"
+        description "Clone missing repositories for a family and register new RubyGem members."
+
+        option :dir, value: {type: String, usage: "PATH"}, desc: "Target family root directory (created on --execute)"
+        option :org, value: {type: String, usage: "ORG"}, desc: "GitHub organization or owner to clone from"
+        option :from_org, long: "--from-org", desc: "Discover repositories from the GitHub org instead of family.yml"
+        option :protocol, value: {type: String, usage: "ssh|https"}, desc: "Clone URL protocol (default: matches .github remote or ssh)"
+        option :include_forks, long: "--include-forks", desc: "Auto-include forked RubyGem repositories during org discovery"
+        option :interactive, desc: "Prompt on ambiguous forks and non-gem repositories"
+        option :only, value: {type: String, usage: "REPOS"}, desc: "Comma-separated repository names to include"
+        option :exclude, value: {type: String, usage: "REPOS"}, desc: "Comma-separated repository names to exclude"
+
+        def run(*args)
+          unexpected_arguments!(args)
+          result = Cloner.new(
+            cwd: Dir.pwd,
+            dir: options[:dir],
+            root: options[:root],
+            config_path: options[:config],
+            org: options[:org],
+            from_org: truthy_option?(:from_org),
+            protocol: options[:protocol],
+            include_forks: truthy_option?(:include_forks),
+            interactive: truthy_option?(:interactive),
+            execute: truthy_option?(:execute),
+            only: options[:only],
+            exclude: options[:exclude],
+            jobs: options[:jobs],
+            input: stdin,
+            output: stdout
+          ).run
+
+          if truthy_option?(:json)
+            stdout.puts(JSON.pretty_generate(clone_report_hash(result)))
+          else
+            render_clone_result(result)
+          end
+          result.ok? ? 0 : 1
+        end
+
+        private
+
+        def clone_report_hash(result)
+          {
+            "command" => "clone",
+            "mode" => result.mode,
+            "target_dir" => result.target_dir,
+            "target_exists" => result.target_exists,
+            "org" => result.org,
+            "protocol" => result.protocol,
+            "entries" => result.entries.map { |entry| entry.to_h.transform_keys(&:to_s) },
+            "skipped" => result.skipped.map { |entry| entry.to_h.transform_keys(&:to_s) },
+            "ambiguous" => result.ambiguous.map { |entry| entry.to_h.transform_keys(&:to_s) },
+            "config_update" => result.config_update&.to_h&.slice(:changed, :added_roots, :added_excludes)&.transform_keys(&:to_s)
+          }
+        end
+
+        def render_clone_result(result)
+          dir_note = if result.target_exists
+            "exists"
+          elsif truthy_option?(:execute)
+            "created"
+          else
+            "will create"
+          end
+          stdout.puts("target: #{result.target_dir} (#{dir_note})")
+          stdout.puts("org: #{result.org} (mode: #{result.mode}, protocol: #{result.protocol})") if result.org
+
+          result.entries.each do |entry|
+            detail = entry.reason ? " (#{entry.reason})" : ""
+            stdout.puts("  #{entry.status} #{entry.name}#{detail}")
+          end
+
+          result.skipped.each do |entry|
+            stdout.puts("  #{entry.status} #{entry.name} (#{entry.reason})")
+          end
+
+          unless result.ambiguous.empty?
+            stdout.puts("ambiguous (pass --interactive to choose):")
+            result.ambiguous.each do |entry|
+              stdout.puts("  ? #{entry.name} (#{entry.reason})")
+            end
+          end
+
+          update = result.config_update
+          if update&.changed
+            stdout.puts("updated family.yml: added roots=#{update.added_roots.join(", ")}") unless update.added_roots.empty?
+            stdout.puts("updated family.yml: added excludes=#{update.added_excludes.join(", ")}") unless update.added_excludes.empty?
+          end
+        end
+      end
+
       command Discover
       command Version
       command MiseTrust
       command MiseTasks
+      command Clone
       command Plan
       command "report", ReportCommand
       command Metadata

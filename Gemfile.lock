@@ -14,6 +14,7 @@ PATH
       ast-crispr (>= 7.1.11, < 9)
       ast-crispr-ruby-prism (>= 7.1.10, < 9)
       ast-crispr-toml (>= 7.1.11, < 9)
+      ast-crispr-yaml-psych (>= 8.0, < 9)
       command_kit (~> 0.6)
       command_kit-completion (~> 0.1)
       kettle-changelog (~> 1.0, >= 1.0.30)
@@ -65,6 +66,10 @@ GEM
     ast-crispr-toml (8.0.6)
       ast-crispr (= 8.0.6)
       toml-merge (= 8.0.6)
+      version_gem (~> 1.1, >= 1.1.19)
+    ast-crispr-yaml-psych (8.0.6)
+      ast-crispr (= 8.0.6)
+      psych-merge (= 8.0.6)
       version_gem (~> 1.1, >= 1.1.19)
     ast-merge (8.0.6)
       benchmark
@@ -696,6 +701,7 @@ CHECKSUMS
   ast-crispr-markdown-markly (8.0.6) sha256=71fd11ba3798a98b442829295f6d72f04acce50aad02df601139495f1a6b17e0
   ast-crispr-ruby-prism (8.0.6) sha256=e372af466873fe35da593877cfbd6811edb18c9e815531aa18bf7a9e0e0dae36
   ast-crispr-toml (8.0.6) sha256=329a8347e6488bd0ca133edd7dfd13560a0f68a689aab4151d9096e79f2757b0
+  ast-crispr-yaml-psych (8.0.6) sha256=d4df80d34facdc12000abafd7ad2bd95a8e2a9866dbeec2432cc82a634a7f487
   ast-merge (8.0.6) sha256=de95e7ca9b46b5535b15d77321535a4f15e3cc87e0dd7483daf24f5d3dfc2bf4
   ast-template (8.0.6) sha256=e46e0df0d4e3ba98ab013565538b6cb76da318a363e6fe8b38b6abef75321066
   backports (3.25.3) sha256=94298d32dc3c40ca15633b54e282780b49e2db0c045f602ea1907e4f63a17235

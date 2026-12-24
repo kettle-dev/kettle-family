@@ -471,6 +471,7 @@ RSpec.describe Kettle::Family::MiseTasks do
         expect(description).not_to eq("Run family #{name}")
       end
       expect(descriptions["bex"]).to include("bundle exec")
+      expect(descriptions["clone"]).to include("Clone missing family repositories")
       expect(descriptions["deps"]).to include("without committing")
       expect(descriptions["pins"]).to include("GitHub Actions")
       expect(descriptions["readiness"]).to include("readiness")
