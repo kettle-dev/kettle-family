@@ -35,6 +35,7 @@ module Kettle
       TRANSIENT_ERRORS = [
         "isn't a Gem::Specification (NilClass instead)",
         "undefined method 'content_address' for nil",
+        "was missing or broken. Try running `gem pristine ",
         "Text file busy",
         "Text+file+busy"
       ].freeze

@@ -52,6 +52,13 @@ RSpec.describe Kettle::Family::BundlerRetry do
       transient_address = result_for(success: false, stderr: "undefined method 'content_address' for nil\n")
       expect(described_class.transient?(transient_address)).to be(true)
 
+      transient_gemspec = result_for(
+        success: false,
+        stderr: "The gemspec for rubocop-packaging-0.6.0 at /gems/bundler/gems/rubocop-packaging-3539ba858d37/rubocop-packaging.gemspec was missing or broken. Try running `gem pristine rubocop-packaging -v 0.6.0` to fix the cached spec. (Bundler::GemspecError)\n",
+        output_streamed: true
+      )
+      expect(described_class.transient?(transient_gemspec)).to be(true)
+
       transient_busy = result_for(success: false, stderr: "Errno::ETXTBSY: Text file busy - /gems/bin/kettle-jem\n")
       expect(described_class.transient?(transient_busy)).to be(true)
 
