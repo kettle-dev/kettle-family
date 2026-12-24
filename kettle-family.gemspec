@@ -109,7 +109,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("kettle-deps-floor", "~> 0.1", ">= 0.1.10")           # generic AST-based gemspec dependency floor updates
   spec.add_dependency("kettle-dev", "~> 3.1", ">= 3.1.50")                 # ruby >= 3.2.0
   spec.add_dependency("kettle-gha-pins", "~> 0.3", ">= 0.3.28")              # ruby >= 4.0.0, built-in GitHub Actions pin workflow
-  spec.add_dependency("kettle-jem", "~> 8.0", ">= 8.0.5")                        # ruby >= 4.0.0, built-in templating workflow
+  spec.add_dependency("kettle-jem", ">= 7.1.28", "< 9")                        # ruby >= 4.0.0, built-in templating workflow
   spec.add_dependency("kettle-ndjson", "~> 0.1", ">= 0.1.32")             # shared NDJSON event streams
   spec.add_dependency("kettle-test", "~> 2.0", ">= 2.0.37")              # ruby >= 2.4
   spec.add_dependency("psych-merge", ">= 7.1.4", "< 9")                        # ruby >= 4.0.0, YAML owners for kettle-jem config registration
@@ -117,7 +117,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("tsort", "~> 0.2")                                      # ruby >= 2.5.0
   spec.add_dependency("tty-screen", "~> 0.8")                                  # ruby >= 2.0.0
   spec.add_dependency("unicode-display_width", "~> 2.6")                        # ruby >= 2.3.0
-  spec.add_dependency("version_gem", "~> 1.1", ">= 1.1.17")              # ruby >= 2.2.0
+  spec.add_dependency("version_gem", "~> 1.1", ">= 1.1.19")              # ruby >= 2.2.0
 
   # NOTE: It is preferable to list development dependencies in the gemspec due to increased
   #       visibility and discoverability.
@@ -143,7 +143,7 @@ Gem::Specification.new do |spec|
 
   # Testing
   # Loads version files in anonymous namespaces for coverage without constant redefinition warnings.
-  spec.add_development_dependency("anonymous_loader", "~> 0.1", ">= 0.1.5")         # ruby >= 2.2.0
+  spec.add_development_dependency("anonymous_loader", "~> 0.1", ">= 0.1.7")         # ruby >= 2.2.0
   spec.add_development_dependency("appraisal2", "~> 3.2", ">= 3.2.9")               # ruby >= 1.8.7, for testing against multiple versions of dependencies
   spec.add_development_dependency("turbo_tests2", "~> 4.0", ">= 4.0.4")           # ruby >= 2.4.0, default kettle-test runner
 
