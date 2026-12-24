@@ -19,7 +19,7 @@ git_source(:gitlab) { |repo_name| "https://gitlab.com/#{repo_name}" }
 gemspec
 
 # Local workspace dependency wiring for *_local.gemfile overrides
-gem "nomono", "~> 1.1", ">= 1.1.26", require: false # ruby >= 3.2.0
+gem "nomono", "~> 1.1", ">= 1.1.28", require: false # ruby >= 3.2.0
 
 # Direct sibling dependencies (env-switched via KETTLE_DEV_DEV)
 direct_sibling_gems = %w[
@@ -44,7 +44,7 @@ if direct_sibling_gems.any? &&
   # Bootstrapping nomono here cannot rely on a plain `gem "nomono", ...` line.
   # Bundler records that dependency during Gemfile evaluation, but it does not
   # activate that exact version before the immediate `require "nomono/bundler"`.
-  nomono_activation_requirements = ["~> 1.1", ">= 1.1.26"]
+  nomono_activation_requirements = ["~> 1.1", ">= 1.1.28"]
   nomono_requirement = Gem::Requirement.new(nomono_activation_requirements)
   nomono_already_activated = Gem.loaded_specs["nomono"]
   nomono_eval_gemfile = Array(instance_variable_get(:@gemfiles)).first
@@ -91,7 +91,7 @@ if direct_sibling_gems.any? &&
 
     eval_nomono_gems(
       gems: direct_sibling_gems,
-      requirements: {"kettle-changelog" => ["~> 1.0", ">= 1.0.30"], "kettle-deps-floor" => ["~> 0.1", ">= 0.1.10"], "kettle-dev" => ["~> 3.1", ">= 3.1.50"], "kettle-gha-pins" => ["~> 0.3", ">= 0.3.28"], "kettle-ndjson" => ["~> 0.1", ">= 0.1.32"], "kettle-test" => ["~> 2.0", ">= 2.0.37"]},
+      requirements: {"kettle-changelog" => ["~> 1.0", ">= 1.0.31"], "kettle-deps-floor" => ["~> 0.1", ">= 0.1.11"], "kettle-dev" => ["~> 3.1", ">= 3.1.51"], "kettle-gha-pins" => ["~> 0.3", ">= 0.3.29"], "kettle-ndjson" => ["~> 0.1", ">= 0.1.33"], "kettle-test" => ["~> 2.0", ">= 2.0.38"]},
       prefix: "KETTLE_DEV",
       path_env: "KETTLE_DEV_DEV",
       root: ["src", "my", "kettle-dev"],
@@ -140,9 +140,6 @@ eval_gemfile "gemfiles/modular/changelog.gemfile"
 
 # Optional
 eval_gemfile "gemfiles/modular/optional.gemfile"
-
-# Performance regression guards (Duel requires Ruby 3.4 or later)
-eval_gemfile "gemfiles/modular/duel.gemfile"
 
 ### Std Lib Extracted Gems
 eval_gemfile "gemfiles/modular/x_std_libs.gemfile"

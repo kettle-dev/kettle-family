@@ -191,7 +191,7 @@ begin
 rescue LoadError
   desc("(stub) duel is unavailable")
   task("duel") do
-    warn("NOTE: duel isn't installed, or is disabled for #{RUBY_VERSION} in the current environment")
+    warn("NOTE: duel isn't installed, or is disabled for #{RUBY_VERSION} in the current environment (run with BUNDLE_GEMFILE=gemfiles/perf.gemfile bundle exec rake duel)")
   end
 end
 
