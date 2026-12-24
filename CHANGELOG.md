@@ -20,7 +20,11 @@ Please file a bug if you notice a violation of semantic versioning.
 
 ### Added
 
+- `kettle-family bump rec` recommends the bump level each member needs from what changed since its last release tag: public API changes, gemspec floors and dependencies, and Unreleased changelog entries. Mapping strategies (`semver`, `semver-pragmatic`, `zerover`) are selected with `--strategy` or `bump.rec` in the family config ([#183](https://github.com/kettle-dev/kettle-family/issues/183))
+
 ### Changed
+
+- Declared `ast-merge` and `prism-merge` as direct runtime dependencies (previously only transitive via ast-crispr, which could drop them); `bump rec` now degrades to gemspec and changelog facts with a note naming the installed ast-merge version (via its version_gem query) when `Ast::Merge::Impact.api` is unavailable, instead of failing
 
 ### Deprecated
 

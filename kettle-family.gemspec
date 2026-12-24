@@ -103,6 +103,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("ast-crispr-ruby-prism", ">= 7.1.10", "< 9")             # Ruby source AST adapter for computed version files
   spec.add_dependency("ast-crispr-toml", ">= 7.1.11", "< 9")                   # ruby >= 4.0.0, TOML owners for mise.toml family tasks
   spec.add_dependency("ast-crispr-yaml-psych", ">= 8.0", "< 9")               # ruby >= 4.0.0, YAML owners for family.yml updates
+  spec.add_dependency("ast-merge", ">= 8.0.6", "< 9")                         # ruby >= 4.0.0, public API impact analysis for bump rec
   spec.add_dependency("command_kit", "~> 0.6")                              # ruby >= 3.0.0
   spec.add_dependency("command_kit-completion", "~> 0.1")                   # ruby >= 3.0.0
   spec.add_dependency("kettle-changelog", "~> 1.0", ">= 1.0.31")             # ruby >= 4.0.0, release-state and family changelog commands
@@ -112,6 +113,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency("kettle-jem", ">= 7.1.28", "< 9")                        # ruby >= 4.0.0, built-in templating workflow
   spec.add_dependency("kettle-ndjson", "~> 0.1", ">= 0.1.33")             # shared NDJSON event streams
   spec.add_dependency("kettle-test", "~> 2.0", ">= 2.0.38")              # ruby >= 2.4
+  spec.add_dependency("prism-merge", ">= 8.0.6", "< 9")                       # ruby >= 4.0.0, Ruby source facts for bump rec
   spec.add_dependency("psych-merge", ">= 7.1.4", "< 9")                        # ruby >= 4.0.0, YAML owners for kettle-jem config registration
   spec.add_dependency("toml-merge", ">= 7.1.11", "< 9")                        # ruby >= 4.0.0, TOML file analysis
   spec.add_dependency("tsort", "~> 0.2")                                      # ruby >= 2.5.0
